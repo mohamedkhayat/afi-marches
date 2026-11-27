@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "afi",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "uvicorn", "afi.api:app", "--port", "8000", "--reload", "--reload-dir", "afi"],
+      "port": 8000
+    }
+  ]
+}

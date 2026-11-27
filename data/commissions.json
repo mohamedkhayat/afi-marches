@@ -1,0 +1,21 @@
+[
+  {"id": "cas", "name_fr": "Commission d'achats spécifique", "name_ar": "لجنة الشراءات الخاصة",
+   "competence": "Ouverture et évaluation des offres des marchés à procédure simplifiée, proposition d'attribution, avenants et litiges de ces marchés",
+   "composition": "Au moins 4 membres de l'acheteur public, président compris ; ne se réunit qu'en présence de tous ses membres",
+   "convocation": null, "basis": "Désignée par décision de l'acheteur public", "article": "Décret 2014-1039, art. 51"},
+  {"id": "co", "name_fr": "Commission permanente d'ouverture des offres", "name_ar": "اللجنة القارة لفتح العروض",
+   "competence": "Ouverture des offres, le jour fixé comme date limite de réception des offres",
+   "composition": "3 membres, président compris (représentant de l'acheteur public) ; quorum : majorité dont le président",
+   "convocation": "Au minimum trois jours ouvrables avant la date d'ouverture", "basis": "Désignée par l'acheteur public", "article": "Décret 2014-1039, art. 58"},
+  {"id": "ce", "name_fr": "Commission d'évaluation des offres", "name_ar": "لجنة تقييم العروض",
+   "competence": "Évaluation et analyse des offres selon la méthodologie du cahier des charges ; rapport d'évaluation signé (art. 67)",
+   "composition": null, "convocation": null, "basis": "Désignée par décision de l'acheteur public", "article": "Décret 2014-1039, art. 63 et 67"},
+  {"id": "cicm", "name_fr": "Commission interne de contrôle des marchés de l'entreprise", "name_ar": "اللجنة الداخلية لمراقبة صفقات المنشأة",
+   "competence": "Avis préalable sur les rapports d'évaluation, avenants, règlements définitifs (art. 155) dans la limite de sa compétence (art. 164) ; avis consultatif pour une entreprise publique (art. 163) ; avis sous 20 j d'un dossier complet (art. 72)",
+   "composition": "Présidée par un administrateur autre que le PDG (art. 161)", "convocation": null,
+   "basis": "Membres désignés par décision du PDG (art. 165)", "article": "Décret 2014-1039, art. 157, 161, 163"},
+  {"id": "csca", "name_fr": "Commission supérieure de contrôle et d'audit des marchés publics", "name_ar": "اللجنة العليا لمراقبة وتدقيق الصفقات العمومية",
+   "competence": "Mêmes actes que les commissions de contrôle (art. 154, 155) au-delà des seuils de compétence de l'art. 164 ; quatre commissions spécialisées (art. 148 à 152)",
+   "composition": "Commissions spécialisées présidées par un représentant du chef du Gouvernement", "convocation": null,
+   "basis": "Auprès de la haute instance de la commande publique", "article": "Décret 2014-1039, art. 148 à 155"}
+]

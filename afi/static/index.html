@@ -1,0 +1,1428 @@
+<title>AFI Marchés</title>
+<!-- impeccable-disable low-contrast -- detector pairs default black with dark-mode surfaces; in-browser scan of 944 text nodes + 59 SVG labels passes WCAG AA in light and dark -->
+<!-- impeccable-disable cramped-padding -- seg/pill/tblwrap children carry their own padding -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{const s=localStorage.getItem('afi-theme');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --f:'IBM Plex Sans','IBM Plex Sans Arabic',Arial,sans-serif;
+  --paper:#F5F8FA; --plan:#FCFDFE; --surface:#FFFFFF; --sunk:#EFF3F6;
+  --ink:#0F2A40; --ink-2:#435869; --ink-3:#586E7F;
+  --line:#D2DDE5; --hair:#E4EBF0; --grid:#EEF3F6;
+  --bar:#0F2A40; --bar-ink:#FFFFFF; --bar-ink-2:#B8CBDA; --bar-hi:rgba(255,255,255,.12);
+  --navy:#17598B; --navy-2:#0F3F66; --blue:#0A6FA9; --primary:#17598B; --on-primary:#FFFFFF;
+  --accent-bg:#E7F0F7;
+  --ok:#E2EFD9; --ok-line:#2F8A4F; --ok-t:#00702B;
+  --soon:#FFF3AE; --soon-line:#C29E00; --soon-t:#715800;
+  --late:#FCE2D7; --late-line:#E94E1B; --late-t:#AE370E;
+  --wait:#EAF0F4; --wait-line:#8A9FAF; --wait-t:#4A5F70;
+  --road:#E6ECF0; --road-mark:#FFFFFF;
+  --sel:rgba(10,111,169,.2);
+  --sh-1:0 1px 2px rgba(15,42,64,.06);
+  --sh-2:0 1px 2px rgba(15,42,64,.05),0 10px 30px -8px rgba(15,42,64,.14);
+  --sheet:#FFFFFF; --sheet-ink:#1A2B38;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#091723; --plan:#0C1E2C; --surface:#10283A; --sunk:#0B1D2B;
+  --ink:#E3ECF2; --ink-2:#A8BBCA; --ink-3:#93A9BA;
+  --line:#26445D; --hair:#1B3448; --grid:#122A3C;
+  --bar:#06121C; --bar-hi:rgba(255,255,255,.08);
+  --navy:#6AAEE3; --navy-2:#9CCBF0; --blue:#62B4EA; --primary:#2A73AD; --on-primary:#FFFFFF;
+  --accent-bg:#153249;
+  --ok:#143826; --ok-line:#4DB37B; --ok-t:#8AD8A9;
+  --soon:#373010; --soon-line:#E2C43A; --soon-t:#F0DA72;
+  --late:#42200F; --late-line:#F2733F; --late-t:#FFA17B;
+  --wait:#16293A; --wait-line:#5F7B91; --wait-t:#A8BBCA;
+  --road:#081621; --road-mark:#2B4862;
+  --sel:rgba(98,180,234,.28);
+  --sh-1:0 1px 2px rgba(0,0,0,.3); --sh-2:0 1px 2px rgba(0,0,0,.3),0 12px 32px -8px rgba(0,0,0,.5);
+  --sheet:#F4F6F8; --sheet-ink:#1A2B38;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#091723; --plan:#0C1E2C; --surface:#10283A; --sunk:#0B1D2B;
+  --ink:#E3ECF2; --ink-2:#A8BBCA; --ink-3:#93A9BA;
+  --line:#26445D; --hair:#1B3448; --grid:#122A3C;
+  --bar:#06121C; --bar-hi:rgba(255,255,255,.08);
+  --navy:#6AAEE3; --navy-2:#9CCBF0; --blue:#62B4EA; --primary:#2A73AD; --on-primary:#FFFFFF;
+  --accent-bg:#153249;
+  --ok:#143826; --ok-line:#4DB37B; --ok-t:#8AD8A9;
+  --soon:#373010; --soon-line:#E2C43A; --soon-t:#F0DA72;
+  --late:#42200F; --late-line:#F2733F; --late-t:#FFA17B;
+  --wait:#16293A; --wait-line:#5F7B91; --wait-t:#A8BBCA;
+  --road:#081621; --road-mark:#2B4862;
+  --sel:rgba(98,180,234,.28);
+  --sh-1:0 1px 2px rgba(0,0,0,.3); --sh-2:0 1px 2px rgba(0,0,0,.3),0 12px 32px -8px rgba(0,0,0,.5);
+  --sheet:#F4F6F8; --sheet-ink:#1A2B38;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 var(--f);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--sel);color:inherit}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue);text-underline-offset:3px}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13.5px;font-weight:500;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s}
+.btn:hover{border-color:var(--ink-3);background:var(--sunk)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:var(--navy-2);border-color:var(--navy-2)}
+:root[data-theme="dark"] .btn.primary:hover{background:#3583C0;border-color:#3583C0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary:hover{background:#3583C0;border-color:#3583C0}}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:6px;gap:5px}
+.btn.sm .i{width:14px;height:14px}
+.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--sunk)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.icon{width:34px;padding:0;justify-content:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--sunk)}
+.seg button{border:0;background:transparent;height:28px;padding:0 11px;border-radius:5px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--sh-1)}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.tag.legal{color:var(--navy);border-color:color-mix(in srgb,var(--navy) 35%,transparent)}
+.tag.int{color:var(--late-t);border-color:color-mix(in srgb,var(--late-line) 35%,transparent)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.st.late{color:var(--late-t)}.st.soon{color:var(--soon-t)}.st.ok{color:var(--ok-t)}.st.wait{color:var(--wait-t)}
+.sw{width:14px;height:10px;border:1px solid var(--ink-3);flex:none;display:inline-block}
+.sw.late{background:repeating-linear-gradient(135deg,var(--late) 0 3px,color-mix(in srgb,var(--late-line) 55%,var(--late)) 3px 4.5px);border-color:var(--late-line)}
+.sw.soon{background:var(--soon);border-color:var(--soon-line)}.sw.ok{background:var(--ok);border-color:var(--ok-line)}.sw.wait{background:var(--wait);border-color:var(--wait-line)}
+.sw.prov{border-style:dashed;background:transparent;border-color:var(--ink-2)}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;height:56px;background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:18px;padding:0 20px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;flex:none}
+.brand .logo{display:grid;place-items:center;background:#FFFFFF;border-radius:6px;padding:2px 6px;height:46px}
+.brand .logo img{display:block;height:42px;width:auto}
+.brand b{font-size:17px;letter-spacing:.02em}.brand>span{font-size:13px;color:var(--bar-ink-2);padding-inline-start:10px;border-inline-start:1px solid rgba(255,255,255,.18)}
+.top nav{display:flex;gap:2px}
+.top nav a{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--bar-ink-2);text-decoration:none;padding:7px 11px;border-radius:7px;font-size:13.5px}
+.top nav a:hover{color:#fff;background:var(--bar-hi)}
+.top nav a[aria-current="page"]{color:#fff;background:var(--bar-hi);font-weight:600}
+.top .r{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+.qs{display:flex;align-items:center;gap:8px;width:260px;height:34px;border-radius:7px;background:rgba(255,255,255,.08);padding:0 10px;color:var(--bar-ink-2);border:1px solid transparent}
+.qs:focus-within{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+.qs input{border:0;background:transparent;outline:0;color:#fff;width:100%;font-size:13px}
+.qs input::placeholder{color:var(--bar-ink-2)}
+.top .seg{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.top .seg button{color:var(--bar-ink-2)}
+.top .seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+.brand .demo{font-style:normal;font-size:11.5px;font-weight:600;color:var(--bar-ink);border:1px dashed rgba(255,255,255,.45);border-radius:4px;padding:2px 7px;margin-inline-start:4px;white-space:nowrap}
+.tbtn{width:34px;height:34px;display:grid;place-items:center;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--bar-ink-2);cursor:pointer}
+.tbtn:hover{color:#FFFFFF;background:var(--bar-hi)}
+.who{white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--bar-ink-2)}
+.who i{width:28px;height:28px;border-radius:50%;background:#1F6698;color:#fff;font-style:normal;font-weight:600;font-size:12px;display:grid;place-items:center}
+
+main{display:block}
+[data-view]{display:none}
+[data-view].on{display:block}
+
+/* ---------- PORTFOLIO ---------- */
+.pf{display:grid;grid-template-columns:minmax(0,1fr) 392px;min-height:calc(100vh - 56px)}
+.pf-main{padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cart{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--navy);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 4px var(--hair)}
+.cart>div{padding:12px 16px;border-inline-start:1px solid var(--line);min-width:0}
+.cart>div:first-child{border-inline-start:0}
+.cart h1{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.cart .sub{font-size:12.5px;color:var(--ink-3);margin-top:3px}
+.cart small{display:block;font-size:12px;color:var(--ink-3);font-weight:500;letter-spacing:.03em;text-transform:uppercase}
+:root[dir="rtl"] .cart small{letter-spacing:0}
+.cart .n{font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.02em;margin-top:2px;display:block}
+.cart .n.late{color:var(--late-t)}.cart .n.soon{color:var(--soon-t)}
+.cart .n em{font-style:normal;font-size:13px;font-weight:500;color:var(--ink-3);margin-inline-start:4px}
+.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.legend{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.legend button{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:transparent;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.legend button:hover{background:var(--sunk)}
+.legend .note{margin-inline-start:auto;font-size:12px;color:var(--ink-3)}
+.legend{flex-basis:100%}
+.legend button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--ink);font-weight:600;box-shadow:var(--sh-1)}
+.legend .ct{font-size:12px;font-weight:500;color:var(--ink-3)}
+.fsearch{display:flex;align-items:center;gap:8px;flex:1 1 220px;max-width:360px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink-3)}
+.fsearch:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--sel)}
+.fsearch input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:13.5px}
+.fsearch input::placeholder{color:var(--ink-3)}
+.fsearch kbd{font:600 11px/1 var(--f);padding:3px 6px;border:1px solid var(--line);border-radius:4px;color:var(--ink-3)}
+.fsearch:focus-within kbd{display:none}
+.planbox{position:relative;flex:1;min-height:520px;background:var(--plan);border:1px solid var(--line);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px}
+.planbox svg.plan{position:absolute;inset:0;width:100%;height:100%;display:block;direction:ltr}
+.lot{cursor:pointer;outline:none}
+.lot rect.body{transition:filter .15s}
+.lot:hover rect.edge,.lot:focus-visible rect.edge{stroke:var(--navy);stroke-width:2}
+.lot.dim{opacity:.18}
+.lot.hit rect.edge{stroke:var(--blue);stroke-width:2.5}
+.plan text{font-family:var(--f);pointer-events:none}
+.selbox{position:absolute;pointer-events:none;border:3px solid var(--navy);box-shadow:0 0 0 2px var(--plan);transition:all .35s cubic-bezier(.16,1,.3,1);view-transition-name:lot}
+.selbox[hidden]{display:none}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--sh-2);padding:10px 12px;font-size:12.5px;min-width:200px;max-width:260px}
+.tip b{font-size:14px;display:block}.tip p{margin:2px 0 6px;color:var(--ink-2)}
+.tip .row{display:flex;justify-content:space-between;gap:12px}
+.mark{position:absolute;inset-inline-end:18px;bottom:8px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ink-2)}
+.mark svg{width:18px;height:26px;color:var(--ink-2)}
+.tblwrap{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--surface);border:1px solid var(--line)}
+.tscroll{flex:1;overflow:auto}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;background:transparent;padding:11px 10px 9px;font-size:13px;color:var(--ink-2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;gap:6px;align-items:baseline}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--navy)}
+.tabs .ct{font-size:12px;font-weight:500;color:var(--ink-3)}
+table.data th button{border:0;background:transparent;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+table.data th button::after{content:"↕";opacity:.35;font-size:11px}
+table.data th[aria-sort="ascending"] button::after{content:"↑";opacity:1}
+table.data th[aria-sort="descending"] button::after{content:"↓";opacity:1}
+table.data th[aria-sort="ascending"],table.data th[aria-sort="descending"]{color:var(--ink)}
+table.data tr.empty td{padding:44px 14px;text-align:center;color:var(--ink-3);cursor:default}
+table.data tr.empty .btn{margin-inline-start:8px}
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data th{position:sticky;top:0;background:var(--surface);text-align:start;font-size:12px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em;padding:10px 14px;border-bottom:1px solid var(--line)}
+table.data td{padding:10px 14px;border-bottom:1px solid var(--hair);vertical-align:middle}
+table.data tbody tr{cursor:pointer}table.data tbody tr:hover{background:var(--sunk)}
+table.data .num{text-align:end}
+.ref{font-weight:600;white-space:nowrap}
+
+.side{background:var(--surface);border-inline-start:1px solid var(--line);padding:20px;display:flex;flex-direction:column;min-width:0}
+.side-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.side-h h2{font-size:17px;font-weight:600}
+.side-h span{font-size:12px;color:var(--ink-3)}
+.side .sub{font-size:12.5px;color:var(--ink-3);margin:3px 0 12px}
+.todo{list-style:none;margin:0;padding:0}
+.todo li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:13px 4px;border-top:1px solid var(--hair);cursor:pointer;border-radius:6px}
+.todo li:hover{background:var(--sunk)}
+.todo li.hit{background:var(--accent-bg)}
+.todo .sw{margin-top:5px}
+.todo b{font-size:13.5px;font-weight:600;display:block}
+.todo p{margin:2px 0 0;font-size:12.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.todo .d{text-align:end;font-size:12.5px;font-weight:600;white-space:nowrap}
+.todo .d em{display:block;font-style:normal;font-weight:400;color:var(--ink-3)}
+.todo .act{grid-column:2/4;margin-top:6px;display:flex;gap:6px}
+.insp{display:flex;flex-direction:column;gap:14px}
+.insp .refbig{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.05}
+.insp .obj{color:var(--ink-2);margin-top:4px}
+.kv{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line)}
+.kv div{padding:9px 12px;border-top:1px solid var(--hair);border-inline-start:1px solid var(--hair)}
+.kv div:nth-child(-n+2){border-top:0}.kv div:nth-child(odd){border-inline-start:0}
+.kv small{display:block;font-size:12px;color:var(--ink-3)}.kv b{font-weight:600}
+.nextbox{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--sunk)}
+.nextbox small{font-size:12px;color:var(--ink-3)}
+.nextbox b{display:block;font-size:15px;margin:2px 0 4px}
+.muted{color:var(--ink-3);font-size:12.5px}
+.foot{margin-top:auto;padding-top:16px;font-size:12px;color:var(--ink-3);display:flex;gap:8px;align-items:center}
+
+/* ---------- DOSSIER ---------- */
+.dz{padding:16px 24px 24px}
+.crumb{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-3);margin-bottom:10px}
+.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--blue);text-decoration:underline}
+:root[dir="rtl"] .crumb .i,:root[dir="rtl"] .flip{transform:scaleX(-1)}
+.dcart{background:var(--surface);border:1px solid var(--navy);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 4px var(--hair);view-transition-name:lot}
+.dcart-top{display:grid;grid-template-columns:minmax(260px,1.8fr) repeat(4,minmax(0,1fr))}
+.dcart-top>div{padding:12px 16px;border-inline-start:1px solid var(--line);min-width:0}
+.dcart-top>div:first-child{border-inline-start:0}
+.dcart .refbig{font-size:36px;font-weight:600;letter-spacing:-.025em;line-height:1}
+.dcart .obj{color:var(--ink-2);margin-top:6px;font-size:13.5px}
+.dcart small{display:block;font-size:12px;color:var(--ink-3);font-weight:500;letter-spacing:.03em;text-transform:uppercase}
+:root[dir="rtl"] .dcart small{letter-spacing:0}
+.dcart .v{font-size:16px;font-weight:600;margin-top:3px;display:block}
+.dcart .v.late{color:var(--late-t)}
+.dcart .v em{display:block;font-style:normal;font-size:12.5px;font-weight:400;color:var(--ink-3)}
+.track{display:flex;border-top:1px solid var(--line);padding:14px 16px 12px;overflow-x:auto;gap:0}
+.stp{flex:1;min-width:104px;position:relative;font-size:12.5px;padding-top:20px}
+.stp::before{content:"";position:absolute;top:6px;inset-inline-start:14px;inset-inline-end:0;border-top:2px solid var(--navy)}
+.stp:last-child::before{display:none}
+.stp.fut::before{border-top:2px dashed var(--ink-3)}
+.stp.cur::before{border-top:2px dashed var(--late-line)}
+.stp i{position:absolute;top:0;inset-inline-start:0;width:14px;height:14px;border:2px solid var(--navy);background:var(--navy)}
+.stp.cur i{background:repeating-linear-gradient(135deg,var(--late) 0 2px,var(--late-line) 2px 3.5px);border-color:var(--late-line)}
+.stp.fut i{background:var(--surface);border:1.5px dashed var(--ink-3)}
+.stp b{display:block;font-weight:600;font-size:12.5px}
+.stp span{color:var(--ink-3)}
+.stp.cur span{color:var(--late-t);font-weight:600}
+
+.dgrid{display:grid;grid-template-columns:232px minmax(0,1fr) 400px;gap:16px;margin-top:16px;align-items:start}
+.rail{display:flex;flex-direction:column;gap:16px;position:sticky;top:72px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.panel>h3{font-size:12px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;padding:11px 14px 8px}
+:root[dir="rtl"] .panel>h3{letter-spacing:0}
+.docs{list-style:none;margin:0;padding:0 6px 6px}
+.docs button{width:100%;display:flex;align-items:flex-start;gap:9px;padding:8px;border:0;background:transparent;border-radius:6px;text-align:start;cursor:pointer;font-size:13px}
+.docs button:hover{background:var(--sunk)}
+.docs button[aria-current="true"]{background:var(--accent-bg);font-weight:600}
+.docs button .i{margin-top:2px;color:var(--ink-3)}
+.docs small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.docs .add{margin-inline-start:auto;font-size:12px;color:var(--blue);font-weight:500;white-space:nowrap;opacity:0}
+.docs button:hover .add,.docs button:focus-visible .add{opacity:1}
+.dls{list-style:none;margin:0;padding:0 14px 12px;display:flex;flex-direction:column;gap:10px}
+.dls li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;font-size:12.5px}
+.dls .sw{margin-top:4px}
+.dls b{font-weight:600;display:block}.dls small{color:var(--ink-3)}
+
+.work{min-width:0}
+.ptool{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ptool .t b{font-size:15px;font-weight:600}.ptool .t small{display:block;font-size:12px;color:var(--ink-3)}
+.ptool .sp{flex:1}
+.chk{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:7px;border:1px dashed var(--late-line);background:var(--late);color:var(--late-t);font-weight:600;font-size:13px;cursor:pointer}
+.chk.done{border:1px solid var(--ok-line);background:var(--ok);color:var(--ok-t)}
+.sheet{background:var(--sheet);color:var(--sheet-ink);border-radius:3px;box-shadow:var(--sh-2);padding:48px 64px 56px;font-size:14.5px;line-height:1.75;max-width:760px;margin:0 auto;position:relative}
+.sheet .lh{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid #D6DEE4;font-size:12.5px;color:#4A5D6C}
+.sheet .lh strong{display:block;color:#17598B;font-size:13.5px}
+.stamp{display:block;margin:-48px -64px 32px;padding:9px 64px;background:#FDF1EC;border-bottom:1px dashed #B83A0F;color:#9E3209;font-size:11.5px;font-weight:700;letter-spacing:.08em}
+.para{position:relative;margin:0 0 14px;border-radius:3px;transition:background .25s}
+.para p{margin:0}
+.para.pending::before{content:"";position:absolute;inset-block:2px;inset-inline-start:-22px;width:8px;border:1.5px dashed #C29E00;border-inline-end:0}
+.para.hot{background:#FFF7CC}
+.para.applied{background:#E2EFD9}
+.para.reading::after{content:"";position:absolute;inset-block:2px;inset-inline-start:-34px;width:4px;height:4px;top:12px;border-radius:50%;background:#0A6FA9}
+.chip{-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 2px;margin:0 -2px;border-bottom:1.5px solid #2F8A4F;cursor:pointer;border-radius:2px 2px 0 0}
+.chip:hover{background:#E8F3E1}
+.chip.low{border:1.5px dashed #E94E1B;border-radius:3px;padding:0 3px;margin:0 -1px;background:#FFF1EB}
+.chip.low:hover{background:#FCE2D7}
+.chip[aria-expanded="true"]{background:#DCEAF5;box-shadow:0 0 0 1.5px #0A6FA9}
+.pop{position:absolute;z-index:20;width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-2);padding:14px;font-size:13px;line-height:1.45}
+.pop .h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.pop .h b{font-size:16px}
+.pop dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px}
+.pop dt{color:var(--ink-3)}.pop dd{margin:0}
+.pop blockquote{margin:0 0 12px;padding:9px 11px;background:var(--sunk);border-radius:6px;color:var(--ink-2);font-size:12.5px}
+.pop mark{background:color-mix(in srgb,var(--soon-line) 35%,transparent);color:inherit;padding:0 2px;border-radius:2px}
+.pop .a{display:flex;gap:6px;flex-wrap:wrap}
+.pop .a .wide{flex:1 0 100%;justify-content:center}
+.pfix input{display:block;width:100%;height:36px;border:1px solid var(--blue);border-radius:7px;padding:0 10px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 3px var(--sel);outline:0;margin-bottom:10px;font-size:14px}
+.pop .pnote{margin:10px 0 0;font-size:12px;color:var(--ink-3)}
+.pop .pnote.same{margin:0 0 10px;color:var(--ok-t)}
+.pop .alt{border:1px solid var(--line);border-inline-start:3px solid var(--blue);border-radius:6px;padding:9px 11px;margin-bottom:12px}
+.pop .alt small{display:block;font-size:12px;color:var(--ink-3)}
+.pop .alt b{display:block;font-size:15px;margin:1px 0 8px}
+.pop .alt blockquote{margin:0}
+.regen{display:flex;align-items:center;gap:9px;padding:6px 0 4px;color:var(--ink-2)}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.langnote{max-width:760px;margin:10px auto 0;font-size:12px;color:var(--ink-3);display:flex;gap:6px;align-items:center}
+
+/* agent */
+.agent{position:sticky;top:72px;height:calc(100vh - 88px);min-height:560px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ag-h{padding:12px 14px;border-bottom:1px solid var(--hair);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ag-h h2{font-size:15px;font-weight:600}
+.model{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)}
+.model i{width:7px;height:7px;border-radius:50%;background:var(--ok-line);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-line) 22%,transparent)}
+.ag-h .seg{margin-inline-start:auto}
+.ag-h .seg button{height:24px;font-size:12px;padding:0 8px}
+.ctx{padding:10px 14px;border-bottom:1px solid var(--hair);background:var(--sunk)}
+.ctx small{display:block;font-size:12px;color:var(--ink-3);margin-bottom:6px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 4px 0 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-size:12px;max-width:100%}
+.pill>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill .i{width:13px;height:13px;color:var(--ink-3)}
+.pill.live{border-color:color-mix(in srgb,var(--blue) 45%,var(--line));color:var(--navy);padding-inline-end:8px}
+.pill.live .i{color:var(--blue)}
+.pill .x{border:0;background:transparent;width:20px;height:20px;border-radius:4px;display:grid;place-items:center;cursor:pointer;color:var(--ink-3)}
+.pill .x:hover{background:var(--sunk);color:var(--ink)}
+.pill .x .i{width:12px;height:12px}
+.picker{position:relative}
+.pk{position:absolute;z-index:15;top:32px;inset-inline-start:0;width:330px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-2);padding:6px}
+.pk label{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:8px;border-radius:6px;cursor:pointer;font-size:12.5px}
+.pk label:hover{background:var(--sunk)}
+.pk input{accent-color:var(--primary);margin-top:3px}
+.pk small{display:block;color:var(--ink-3)}
+.pk .lock{font-size:11px;font-weight:600;color:var(--late-t)}
+.pk .all{display:flex;gap:8px;align-items:center;padding:8px;border-top:1px solid var(--hair);margin-top:4px;font-size:12px;color:var(--ink-3)}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.msg{font-size:13.5px;line-height:1.55}
+.msg .w{font-size:12px;font-weight:600;color:var(--ink-3);margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.msg.me{align-self:flex-end;max-width:88%;background:var(--accent-bg);border-radius:10px;padding:9px 12px}
+.msg.me .w{color:var(--navy)}
+.cite{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--navy);background:var(--accent-bg);border-radius:4px;padding:0 6px;margin-inline-start:4px;white-space:nowrap}
+.heard{display:block;margin-top:4px;font-size:12px;color:var(--ink-3)}
+.att{display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.edit{margin-top:9px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.edit .eh{display:flex;align-items:center;gap:6px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--sunk);border-bottom:1px solid var(--hair)}
+.edit .eh .s{margin-inline-start:auto;font-weight:600}
+.diff{padding:9px 11px;font-size:13px;line-height:1.55}
+.diff del,.diff ins,.clause q,.heard{unicode-bidi:plaintext;text-align:start}
+.diff del{display:block;color:var(--ink-3);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--late-line) 60%,transparent);margin-bottom:6px}
+.diff ins{display:block;text-decoration:none;color:var(--ink);background:color-mix(in srgb,var(--ok) 70%,transparent);border-radius:4px;padding:3px 6px;margin:0 -6px}
+.diff ins[contenteditable="true"]{outline:2px solid var(--blue);background:var(--surface)}
+.ea{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 10px}
+.edit.done .ea{display:none}.edit.done .diff del{display:none}
+.edit.refused .diff ins{background:transparent;color:var(--ink-3);text-decoration:line-through}
+.choices{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.rec{display:none;align-items:center;gap:8px;padding:8px 14px;font-size:12.5px;color:var(--late-t);border-top:1px solid var(--hair);background:var(--late)}
+.rec.on{display:flex}
+.rec .pulse{width:8px;height:8px;border-radius:50%;background:var(--late-line);animation:pulse 1s ease-in-out infinite}
+.rec .lang{margin-inline-start:auto;color:var(--ink-2);font-size:12px}
+@keyframes pulse{50%{opacity:.25}}
+.tray{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px}
+.tray:not(:empty){padding-top:8px}
+.comp{border-top:1px solid var(--hair);padding:10px 14px 12px}
+.comp textarea{width:100%;resize:none;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--surface);min-height:62px;font-size:13.5px;line-height:1.45;outline:0}
+.comp textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--sel)}
+.comp .row{display:flex;align-items:center;gap:6px;margin-top:8px}
+.comp .row .muted{font-size:12px}
+.comp .row .sp{flex:1}
+#mic[aria-pressed="true"]{background:var(--late-line);border-color:var(--late-line);color:#fff}
+.drop{position:absolute;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:color-mix(in srgb,var(--accent-bg) 92%,transparent);border:2px dashed var(--blue);border-radius:10px;font-weight:600;color:var(--navy)}
+.drop small{font-weight:400;color:var(--ink-2)}
+.agent.dragging .drop{display:flex}
+
+/* ---------- EXECUTION ---------- */
+.xgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;margin-top:16px;align-items:start}
+.xcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--hair)}
+.panel-h h3{font-size:15px;font-weight:600}
+.panel-h .muted{margin-inline-start:auto}
+.panel table.data th{background:var(--surface)}
+tr.due td{background:color-mix(in srgb,var(--soon) 55%,transparent)}
+.gar{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.gar>div{padding:14px 16px;border-inline-start:1px solid var(--hair)}
+.gar>div:first-child{border-inline-start:0}
+.gar b{display:block;font-size:18px;font-weight:600;margin:2px 0}
+.pen{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.clause{border:1.5px dashed var(--soon-line);border-radius:8px;padding:12px 14px;background:color-mix(in srgb,var(--soon) 40%,transparent)}
+.clause.ok{border:1px solid var(--ok-line);background:color-mix(in srgb,var(--ok) 60%,transparent)}
+.clause q{display:block;font-size:13.5px;line-height:1.6;quotes:"« " " »"}
+.clause .src{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--ink-3)}
+.calc{display:grid;grid-template-columns:1fr auto;gap:6px 14px;font-size:13.5px}
+.calc .tot{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.calc.prov{opacity:.55}
+.calc .line{grid-column:1/-1;border-top:1px solid var(--hair);margin:2px 0}
+.disc{display:flex;gap:8px;font-size:12.5px;color:var(--ink-2);background:var(--sunk);border-radius:8px;padding:10px 12px}
+.disc .i{color:var(--navy);margin-top:2px}
+
+/* ---------- IMPORT ---------- */
+.steps{display:flex;gap:0;margin:4px 0 18px;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden;max-width:880px}
+.steps li{flex:1;list-style:none;display:flex;align-items:center;gap:9px;padding:11px 14px;font-size:13px;color:var(--ink-3);border-inline-start:1px solid var(--hair)}
+.steps li:first-child{border-inline-start:0}
+.steps li b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1.5px solid var(--line)}
+.steps li.done{color:var(--ink-2)}.steps li.done b{background:var(--ok);border-color:var(--ok-line);color:var(--ok-t)}
+.steps li.cur{color:var(--ink);font-weight:600;background:var(--accent-bg)}.steps li.cur b{border-color:var(--navy);color:var(--navy)}
+.imp{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+.file{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--hair)}
+.file .ic{width:38px;height:38px;border-radius:8px;background:var(--ok);color:var(--ok-t);display:grid;place-items:center}
+.file b{display:block}.file small{color:var(--ink-3)}
+.maps{list-style:none;margin:0;padding:6px 8px 10px}
+.maps li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr);gap:8px;align-items:center;padding:7px 8px;font-size:13px;border-radius:6px}
+.maps li .col{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.maps li .i{color:var(--ink-3)}
+.maps select{width:100%;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:0 6px;font-size:12.5px}
+.maps li.doubt select{border:1.5px dashed var(--late-line)}
+.maps li .why{grid-column:1/-1;font-size:12px;color:var(--late-t);margin-top:-2px}
+.cnt{display:flex;gap:18px;padding:12px 16px;border-bottom:1px solid var(--hair);flex-wrap:wrap;align-items:center}
+.cnt span{display:inline-flex;align-items:center;gap:7px;font-size:13px}
+.cnt b{font-size:16px}
+.cnt .sp{flex:1}
+td.c-ok{background:color-mix(in srgb,var(--ok) 55%,transparent)}
+td.c-doubt{background:color-mix(in srgb,var(--late) 75%,transparent);box-shadow:inset 0 0 0 1.5px var(--late-line);cursor:help}
+td.c-doubt small{display:block;font-size:11px;color:var(--late-t)}
+td.c-prov{box-shadow:inset 0 0 0 1.5px var(--ink-3);background:transparent}
+td.c-prov small{display:block;font-size:11px;color:var(--ink-3)}
+.imp-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--hair);align-items:center}
+.okmsg{display:flex;gap:12px;align-items:center;padding:14px 16px;background:var(--ok);color:var(--ok-t);border-radius:8px;margin-bottom:14px;font-weight:500}
+.okmsg[hidden]{display:none}
+.okmsg .btn{margin-inline-start:auto}
+
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));inset-inline-start:50%;transform:translateX(-50%) translateY(16px);opacity:0;background:var(--bar);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:var(--sh-2);transition:all .3s cubic-bezier(.16,1,.3,1);z-index:50;pointer-events:none}
+:root[dir="rtl"] .toast{transform:translateX(50%) translateY(16px)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+:root[dir="rtl"] .toast.on{transform:translateX(50%) translateY(0)}
+
+::view-transition-old(lot),::view-transition-new(lot){animation-duration:.42s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* responsive */
+@media (max-width:1360px){.dgrid{grid-template-columns:minmax(0,1fr) 380px}.rail{display:none}.sheet{padding:40px 44px 48px}.stamp{margin:-40px -44px 28px;padding-inline:44px}}
+@media (max-width:1320px){.qs{display:none}}
+@media (max-width:1180px){.pf{grid-template-columns:minmax(0,1fr) 340px}.cart{grid-template-columns:repeat(4,minmax(0,1fr))}.cart>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.cart>div:nth-child(2){border-inline-start:0}.brand>span,.who span{display:none}}
+@media (max-width:1080px){.dgrid,.xgrid,.imp{grid-template-columns:minmax(0,1fr)}.agent{position:relative;top:0;height:640px}.rail{display:flex;position:static}.dcart-top{grid-template-columns:1fr 1fr}.dcart-top>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.dcart-top>div:nth-child(2n){border-inline-start:0}}
+@media (max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}.side{border-inline-start:0;border-top:1px solid var(--line)}.brand>span{display:none}}
+@media (max-width:640px){
+  .top{flex-wrap:wrap;height:auto;gap:6px 10px;padding:8px 12px 0}.top nav{order:3;flex:1 0 100%;overflow-x:auto;scrollbar-width:none;margin-inline:-6px}.top nav a{padding:9px 10px;font-size:13px}.top nav a[aria-current="page"]{background:none;box-shadow:inset 0 -2px #fff;border-radius:0}.who span{display:none}
+  .pf-main,.dz{padding:14px 16px}.side{padding:16px}
+  .cart{grid-template-columns:1fr 1fr}.cart>div:nth-child(2n+1):not(:first-child){border-inline-start:0}.cart>div:nth-child(2){border-inline-start:0}.cart>div:nth-child(4){border-inline-start:0}.cart>div:nth-child(3),.cart>div:nth-child(5){border-inline-start:1px solid var(--line)}.cart>div:nth-child(n+4){border-top:1px solid var(--line)}
+  .planbox{min-height:1180px}.legend .note{display:none}.mark{display:none}
+  .sheet{padding:28px 22px 32px;font-size:14px}.para.pending::before{inset-inline-start:-14px}.para.reading::after{display:none}.stamp{margin:-28px -22px 22px;padding:9px 22px}
+  .dcart-top{grid-template-columns:1fr}.dcart-top>div{border-inline-start:0!important;border-top:1px solid var(--line)}.dcart-top>div:first-child{border-top:0}
+  .gar{grid-template-columns:1fr}.gar>div{border-inline-start:0;border-top:1px solid var(--hair)}
+  .steps li span{display:none}.pop{width:calc(100vw - 32px)}
+}
+td, .obj, #tip p, .todo p { unicode-bidi: plaintext; }
+.pager { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px 4px 4px; }
+.pager .ct { margin-inline-end:auto; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.pager .btn { min-width:34px; justify-content:center; }
+.pager .nx { transform:scaleX(-1); }
+:root[dir="rtl"] .pager .nx { transform:none; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10"/><rect x="13" y="3" width="8" height="6"/><rect x="13" y="11" width="8" height="10"/><rect x="3" y="15" width="8" height="6"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M17 6H3M21 12H8M21 18H8M3 12v6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.02l6.5-19a.5.5 0 0 0-.64-.64l-19 6.5a.5.5 0 0 0-.02.94l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m16 6-8.41 8.59a2 2 0 0 0 2.83 2.83l8.41-8.59a4 4 0 1 0-5.66-5.66l-8.38 8.55a6 6 0 1 0 8.49 8.49l8.38-8.55"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h2M14 13h2M8 17h2M14 17h2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-lang" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-hatch" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M3 11 11 3M3 19 19 3M11 21l10-10"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#plan" aria-label="AFI Marchés, accueil">
+    <i class="logo"><img src="data:image/webp;base64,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" alt="" width="45" height="42"></i>
+    <span data-i="brand_sub">Suivi des marchés</span><em class="demo" data-i="demo">Tracker AFI importé</em>
+  </a>
+  <nav aria-label="Principal">
+    <a href="#plan" data-nav="plan"><svg class="i"><use href="#i-plan"/></svg><span data-i="nav_plan">Portefeuille</span></a>
+    <a href="#ao11" data-nav="ao11"><svg class="i"><use href="#i-file"/></svg><span>AO 11/2025</span></a>
+    <a href="#m04" data-nav="m04"><svg class="i"><use href="#i-scale"/></svg><span>M-04/2025</span></a>
+    <a href="#import" data-nav="import"><svg class="i"><use href="#i-sheet"/></svg><span data-i="nav_import">Import Excel</span></a>
+  </nav>
+  <div class="r">
+    <div class="seg" role="group" aria-label="Vue" id="role"><button type="button" aria-pressed="true" data-role="chg" data-i="role_chg">Chargé</button><button type="button" aria-pressed="false" data-role="dg" data-i="role_dg">DG</button></div>
+    <div class="seg" role="group" aria-label="Langue" id="lang"><button type="button" aria-pressed="true" data-lang="fr">FR</button><button type="button" aria-pressed="false" data-lang="ar" lang="ar">ع</button></div>
+    <button type="button" class="tbtn" id="theme" aria-label="Thème sombre"><svg class="i"><use href="#i-moon"/></svg></button>
+    <span class="who"><i id="avatar">SB</i><span id="uname">S. Ben Ali</span></span>
+  </div>
+</header>
+
+<main>
+<!-- ================= PORTFOLIO ================= -->
+<section data-view="plan" class="on">
+  <div class="pf">
+    <div class="pf-main">
+      <div class="cart">
+        <div><h1 data-i="cart_title">Portefeuille des marchés</h1><div class="sub" data-i="cart_sub">Plan au 27/11/2026 · recalculé à 09:12</div></div>
+        <div><small data-i="k_late">En retard</small><span class="n late" id="k-late">6</span></div>
+        <div><small data-i="k_soon">Sous 14 jours</small><span class="n soon" id="k-soon">4</span></div>
+        <div><small data-i="k_prov">Dates provisoires</small><span class="n" id="k-prov">4</span></div>
+        <div><small data-i="k_amt">Montant suivi</small><span class="n" id="k-amt">36,6<em data-i="mdt">MDT</em></span></div>
+      </div>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Affichage" id="pfmode"><button type="button" aria-pressed="true" data-m="plan"><svg class="i"><use href="#i-plan"/></svg><span data-i="seg_plan">Plan</span></button><button type="button" aria-pressed="false" data-m="table"><svg class="i"><use href="#i-table"/></svg><span data-i="seg_table">Tableau</span></button></div>
+        <label class="fsearch"><svg class="i"><use href="#i-search"/></svg><span class="sr" data-i="search_ph">Rechercher un dossier</span><input id="q" type="search" data-i-ph="search_ph" placeholder="Rechercher un dossier…" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+        <button type="button" class="btn sm ghost" id="clear" hidden><svg class="i"><use href="#i-x"/></svg><span data-i="clear">Effacer les filtres</span></button>
+        <div class="legend" id="legend" role="group" aria-label="Filtrer par état">
+          <button type="button" aria-pressed="true" data-s="all"><span data-i="f_all">Tous</span><b class="ct"></b></button>
+          <button type="button" aria-pressed="false" data-s="late"><span class="sw late"></span><span data-i="lg_late">En retard</span><b class="ct"></b></button>
+          <button type="button" aria-pressed="false" data-s="soon"><span class="sw soon"></span><span data-i="lg_soon">Sous 14 jours</span><b class="ct"></b></button>
+          <button type="button" aria-pressed="false" data-s="ok"><span class="sw ok"></span><span data-i="lg_ok">Dans les délais</span><b class="ct"></b></button>
+          <button type="button" aria-pressed="false" data-s="wait"><span class="sw wait"></span><span data-i="lg_wait">Programmé</span><b class="ct"></b></button>
+          <button type="button" aria-pressed="false" data-s="prov"><span class="sw prov"></span><span data-i="lg_prov">Date provisoire</span><b class="ct"></b></button>
+          <span class="note" data-i="lg_note">Surface croissante avec le montant, dans chaque phase</span>
+        </div>
+      </div>
+      <div class="planbox" id="planbox">
+        <svg class="plan" id="planmap" role="group" aria-label="Plan du portefeuille"></svg>
+        <div class="selbox" id="selbox" hidden></div>
+        <div class="tip" id="tip" hidden></div>
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 22 30"><path d="M11 2 18 22 11 17 4 22Z" fill="currentColor" fill-opacity=".85"/><text x="11" y="30" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" font-family="IBM Plex Sans,Arial">N</text></svg>
+        </div>
+      </div>
+      <div class="tblwrap" id="tblwrap" hidden>
+        <div class="tabs" id="phtabs" role="tablist" aria-label="Phase"></div>
+        <div class="tscroll"><table class="data"><thead id="thead"><tr><th data-k="ref"><button type="button" data-i="th_ref">Dossier</button></th><th data-k="obj"><button type="button" data-i="th_obj">Objet</button></th><th data-k="ph"><button type="button" data-i="th_phase">Phase</button></th><th class="num" data-k="amt"><button type="button" data-i="th_amt">Montant</button></th><th data-k="d"><button type="button" data-i="th_next">Prochaine échéance</button></th><th data-k="s"><button type="button" data-i="th_state">État</button></th></tr></thead><tbody id="tbody"></tbody></table></div>
+        <nav class="pager" id="pager" aria-label="Pagination"></nav>
+      </div>
+    </div>
+    <aside class="side" id="side" aria-live="polite"></aside>
+  </div>
+</section>
+
+<!-- ================= DOSSIER AO 11 ================= -->
+<section data-view="ao11">
+  <div class="dz">
+    <div class="crumb"><a href="#plan" data-i="nav_plan">Portefeuille</a><svg class="i"><use href="#i-chev"/></svg><span data-i="ph_2">Évaluation</span><svg class="i"><use href="#i-chev"/></svg><span>AO 11/2025</span></div>
+    <div class="dcart">
+      <div class="dcart-top">
+        <div><span class="refbig">AO 11/2025</span><div class="obj" data-i="ao_obj">Aménagement de la ZI « Oued Zitoun », voirie et réseaux</div></div>
+        <div><small data-i="insp_phase">Phase</small><span class="v late"><span data-i="ph_2">Évaluation</span><em data-i="ao_since">depuis 89 jours</em></span></div>
+        <div><small data-i="insp_amt">Montant estimé</small><span class="v">4,2 <span data-i="mdt">MDT</span><em data-i="ao_lots">lot unique</em></span></div>
+        <div><small data-i="insp_owner">Chargé</small><span class="v"><span data-i="user_chg">S. Ben Ali</span><em data-i="ao_svc">Service des marchés</em></span></div>
+        <div><small data-i="ao_j120">Validité des offres</small><span class="v">28/12/2026<em data-i="ao_j120d">J120 · dans 31 jours</em></span></div>
+      </div>
+      <div class="track" id="track"></div>
+    </div>
+
+    <div class="dgrid">
+      <div class="rail">
+        <div class="panel"><h3 data-i="rail_docs">Pièces du dossier</h3>
+          <ul class="docs" id="docs">
+            <li><button type="button" aria-current="true" data-doc="lettre"><svg class="i"><use href="#i-edit"/></svg><span><span data-i="doc_letter">Lettre de prorogation</span><small data-i="doc_letter_s">projet · v3</small></span></button></li>
+            <li><button type="button" data-doc="pv"><svg class="i"><use href="#i-file"/></svg><span>PV d'ouverture des plis<small>30/08/2026 · 4 p.</small></span><span class="add" data-i="add_ctx">+ agent</span></button></li>
+            <li><button type="button" data-doc="note"><svg class="i"><use href="#i-file"/></svg><span>Note DG 14/2026<small>03/09/2026</small></span><span class="add" data-i="add_ctx">+ agent</span></button></li>
+            <li><button type="button" data-doc="rapport"><svg class="i"><use href="#i-file"/></svg><span>Rapport d'évaluation<small data-i="doc_draft">brouillon · 20/11</small></span><span class="add" data-i="add_ctx">+ agent</span></button></li>
+            <li><button type="button" data-doc="ccap"><svg class="i"><use href="#i-file"/></svg><span>DCE · CCAP<small>42 p.</small></span><span class="add" data-i="add_ctx">+ agent</span></button></li>
+            <li><button type="button" data-doc="offres"><svg class="i"><use href="#i-lock"/></svg><span><span data-i="doc_offers">Offres financières (5)</span><small data-i="doc_conf">confidentiel</small></span><span class="add" data-i="add_ctx">+ agent</span></button></li>
+          </ul>
+        </div>
+        <div class="panel"><h3 data-i="rail_dl">Échéances</h3>
+          <ul class="dls">
+            <li><span class="sw late"></span><span><b data-i="dl_eval">Rapport d'évaluation</b><small data-i="dl_eval_r">15 j.o. après la note DG</small></span><span class="st late" data-i="jo45">+45 j.o.</span></li>
+            <li><span class="sw soon"></span><span><b data-i="dl_pro">Demande de prorogation</b><small data-i="j120m31">J120 − 31 j</small></span><span class="st soon" data-i="today">auj.</span></li>
+            <li><span class="sw ok"></span><span><b data-i="dl_j120">Validité J120</b><small>28/12/2026</small></span><span class="st ok" data-i="d31">31 j</span></li>
+            <li><span class="sw prov"></span><span><b data-i="dl_ctrl">Avis commission de contrôle</b><small data-i="dl_ctrl_r">provisoire · ~15/12</small></span><span class="st wait" data-i="d18">18 j</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="work">
+        <div class="ptool">
+          <div class="t"><b data-i="doc_letter">Lettre de prorogation</b><small data-i="doc_ver">Version 3 · modifiée par l'agent il y a 2 min</small></div>
+          <span class="sp"></span>
+          <button type="button" class="chk" id="chk"><svg class="i"><use href="#i-hatch"/></svg><span id="chk-t">3 à vérifier</span></button>
+          <button type="button" class="btn"><svg class="i"><use href="#i-down"/></svg><span data-i="export">Exporter .docx</span></button>
+          <button type="button" class="btn primary" id="submit" disabled><span data-i="submit">Transmettre au DG</span></button>
+        </div>
+        <div class="sheet" id="sheet" dir="ltr" lang="fr">
+          <span class="stamp" data-i="stamp">PROJET À VALIDER</span>
+          <div class="lh"><span><strong>Agence Foncière Industrielle</strong>Service des marchés<br>Réf. : SM/2026/1184</span><span>Tunis, le <span class="chip" role="button" tabindex="0" data-src="today">27/11/2026</span></span></div>
+          <div class="para" id="p1"><p><b>Objet :</b> Appel d'offres n° <span class="chip" role="button" tabindex="0" data-src="ref">11/2025</span>. Prorogation de la validité des offres.</p></div>
+          <div class="para" id="p2"><p>Messieurs,</p></div>
+          <div class="para" id="p3"><p>Dans le cadre de l'appel d'offres cité en objet, relatif à <span class="chip" role="button" tabindex="0" data-src="obj">l'aménagement de la zone industrielle « Oued Zitoun », voirie et réseaux</span>, dont les plis ont été ouverts le <span class="chip" role="button" tabindex="0" data-src="open">30/08/2026</span>, la validité de votre offre expire le <span class="chip" role="button" tabindex="0" data-src="j120">28/12/2026</span>.</p></div>
+          <div class="para" id="p4"><p>L'évaluation des offres étant en cours, nous vous prions de bien vouloir proroger la validité de votre offre jusqu'au <span class="chip low" role="button" tabindex="0" data-src="ext">26/02/2027</span>, soit <span class="chip low" role="button" tabindex="0" data-src="dur">60 jours</span> supplémentaires, et de proroger d'autant la <span class="chip low" role="button" tabindex="0" data-src="gar">garantie provisoire</span> correspondante.</p></div>
+          <div class="para" id="p5"><p>Nous vous saurions gré de nous faire parvenir votre accord avant le <span class="chip" role="button" tabindex="0" data-src="reply">10/12/2026</span>.</p></div>
+          <div class="para" id="p6"><p>Veuillez agréer, Messieurs, l'expression de nos salutations distinguées.</p></div>
+          <div class="para" id="p7"><p style="text-align:right">Le Directeur Général<br><span style="color:#5C6F7E;font-size:12.5px">(signature manuscrite requise)</span></p></div>
+        </div>
+        <div class="langnote"><svg class="i"><use href="#i-info"/></svg><span data-i="langnote">Le modèle fixe la langue du document : français. L'interface suit votre langue.</span></div>
+      </div>
+
+      <aside class="agent" id="agent" aria-label="Agent">
+        <div class="drop"><span data-i="drop">Déposer les fichiers ici</span><small data-i="drop_s">PDF, Word, Excel, scans · restent sur le serveur de l'AFI</small></div>
+        <div class="ag-h">
+          <h2 data-i="ag">Agent</h2>
+          <span class="model" title="llama-swap · Tailscale"><i></i><span data-i="ag_model">Modèle local · RTX 5090</span></span>
+          <div class="seg" role="group" aria-label="Portée" id="scope"><button type="button" aria-pressed="true" data-i="sc_doc">Ce document</button><button type="button" aria-pressed="false" data-i="sc_all">Tout le dossier</button></div>
+        </div>
+        <div class="ctx">
+          <small data-i="ag_sees">L'agent voit</small>
+          <div class="pills" id="ctxp">
+            <span class="pill live"><svg class="i"><use href="#i-eye"/></svg><span id="reading">Lettre · §3</span></span>
+            <span class="pill" id="selpill" hidden><svg class="i"><use href="#i-quote"/></svg><span id="seltext"></span><button class="x" type="button" id="selx" aria-label="Retirer"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <span class="pill" data-doc="pv"><svg class="i"><use href="#i-file"/></svg><span>PV d'ouverture</span><button class="x" type="button" aria-label="Retirer"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <span class="picker"><button class="btn sm ghost" type="button" id="pickbtn" aria-expanded="false"><svg class="i"><use href="#i-plus"/></svg><span data-i="pick">Documents</span></button>
+              <div class="pk" id="pk" hidden>
+                <label><input type="checkbox" data-doc="pv" checked><span>PV d'ouverture des plis<small>30/08/2026 · 4 p.</small></span><span></span></label>
+                <label><input type="checkbox" data-doc="note"><span>Note DG 14/2026<small data-i="pk_note">délai d'évaluation</small></span><span></span></label>
+                <label><input type="checkbox" data-doc="rapport"><span>Rapport d'évaluation<small data-i="doc_draft">brouillon · 20/11</small></span><span></span></label>
+                <label><input type="checkbox" data-doc="ccap"><span>DCE · CCAP<small data-i="pk_ccap">42 p. · p. 7 mal numérisée</small></span><span></span></label>
+                <label><input type="checkbox" data-doc="lettres"><span data-i="pk_prev">Lettres de prorogation 2024–2025</span><span></span></label>
+                <label><input type="checkbox" data-doc="offres"><span><span data-i="doc_offers">Offres financières (5)</span><small data-i="pk_local">traitement local uniquement</small></span><span class="lock" data-i="doc_conf">confidentiel</span></label>
+                <div class="all"><svg class="i"><use href="#i-search"/></svg><span data-i="pk_all">Sans sélection, l'agent cherche dans tout le dossier.</span></div>
+              </div>
+            </span>
+          </div>
+        </div>
+        <div class="msgs" id="msgs">
+          <div class="msg"><div class="w" data-i="ag">Agent</div><span data-i="m1">La validité des offres expire dans 31 jours. J'ai préparé la lettre de prorogation ; 3 valeurs restent à vérifier, encadrées en pointillé orange.</span></div>
+          <div class="msg me"><div class="w" data-i="you">Vous</div><span data-i="m2">Raccourcis le §3 et cite le PV d'ouverture.</span></div>
+          <div class="msg"><div class="w" data-i="ag">Agent</div><span data-i="m3">Voici une version plus courte du §3. Rien n'est appliqué sans votre accord.</span>
+            <div class="edit" data-target="p3" data-alt="0"><div class="eh"><svg class="i" style="width:13px;height:13px"><use href="#i-edit"/></svg>§3<span class="s"></span></div>
+              <div class="diff"><del>Dans le cadre de l'appel d'offres cité en objet, relatif à l'aménagement de la zone industrielle « Oued Zitoun », voirie et réseaux, dont les plis ont été ouverts le 30/08/2026, la validité de votre offre expire le 28/12/2026.</del><ins>Conformément au procès-verbal d'ouverture des plis du 30/08/2026, la validité de votre offre expire le 28/12/2026.</ins></div>
+              <div class="ea"></div></div>
+            <div style="margin-top:6px"><span class="cite"><svg class="i" style="width:12px;height:12px"><use href="#i-file"/></svg>PV d'ouverture · p. 1</span></div>
+          </div>
+          <div class="msg"><div class="w"><span data-i="ag">Agent</span> · <span data-i="sugg">suggestion</span></div><span data-i="m4">En relisant, le §5 ne dit pas comment répondre. Je propose de le préciser.</span>
+            <div class="edit" data-target="p5" data-alt="0"><div class="eh"><svg class="i" style="width:13px;height:13px"><use href="#i-edit"/></svg>§5<span class="s"></span></div>
+              <div class="diff"><del>Nous vous saurions gré de nous faire parvenir votre accord avant le 10/12/2026.</del><ins>Nous vous saurions gré de nous faire parvenir votre accord écrit, accompagné de la garantie provisoire prorogée, au Service des marchés avant le 10/12/2026.</ins></div>
+              <div class="ea"></div></div>
+          </div>
+          <div class="msg me"><div class="w" data-i="you">Vous</div><span class="att"><svg class="i" style="width:13px;height:13px"><use href="#i-file"/></svg>Courrier soumissionnaire 3.pdf</span><div data-i="m5">Ce soumissionnaire propose 30 jours seulement, ça change quoi ?</div></div>
+          <div class="msg"><div class="w" data-i="ag">Agent</div><span data-i="m6">Le courrier accepte une prorogation jusqu'au 27/01/2027, soit 30 jours, alors que la lettre en demande 60. Garder 60 jours pour tous ou adapter la lettre à ce soumissionnaire : la décision vous revient.</span><span class="cite">Courrier 3 · p. 1</span>
+            <div class="choices"><button class="btn sm" type="button" data-i="keep60">Garder 60 jours</button><button class="btn sm" type="button" data-i="variant">Préparer une variante</button></div>
+          </div>
+        </div>
+        <div class="rec" id="rec" aria-live="polite"><span class="pulse"></span><span data-i="rec">Écoute…</span><span class="lang" data-i="rec_l">derja · transcription locale</span></div>
+        <div class="tray" id="tray"></div>
+        <form class="comp" id="comp">
+          <label class="sr" for="ask" data-i="ask_ph">Demander à l'agent</label>
+          <textarea id="ask" rows="2" data-i-ph="ask_ph" placeholder="Demander à l'agent, ou dicter en derja…"></textarea>
+          <div class="row">
+            <label class="btn sm ghost icon" style="width:30px" data-i-al="attach" aria-label="Joindre"><svg class="i"><use href="#i-clip"/></svg><input type="file" id="file" multiple hidden></label>
+            <button type="button" class="btn sm icon" style="width:30px" id="mic" aria-pressed="false" data-i-al="dictate" aria-label="Dicter"><svg class="i"><use href="#i-mic"/></svg></button>
+            <span class="muted" data-i="kbd">Entrée pour envoyer</span>
+            <span class="sp"></span>
+            <button type="submit" class="btn sm primary"><svg class="i flip"><use href="#i-send"/></svg><span data-i="send">Envoyer</span></button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXECUTION M-04 ================= -->
+<section data-view="m04">
+  <div class="dz">
+    <div class="crumb"><a href="#plan" data-i="nav_plan">Portefeuille</a><svg class="i"><use href="#i-chev"/></svg><span data-i="ph_5">Exécution</span><svg class="i"><use href="#i-chev"/></svg><span>M-04/2025</span></div>
+    <div class="dcart">
+      <div class="dcart-top">
+        <div><span class="refbig">M-04/2025</span><div class="obj" data-i="m_obj">Travaux de voirie et réseaux, ZI Enfidha II, lot 1</div></div>
+        <div><small data-i="m_holder">Titulaire</small><span class="v">Sté Travaux du Sahel<em data-i="m_since">OS de commencement 15/01/2026</em></span></div>
+        <div><small data-i="insp_amt">Montant</small><span class="v">6 800 000 DT<em data-i="m_ttc">TTC · avenant : aucun</em></span></div>
+        <div><small data-i="m_delay">Délai d'exécution</small><span class="v"><span data-i="m_delay_v">14 mois</span><em data-i="d21os">+21 j (OS 3)</em></span></div>
+        <div><small data-i="m_prog">Avancement facturé</small><span class="v">55,6 %<em data-i="m_prog_v">3 décomptes sur ~6</em></span></div>
+      </div>
+      <div class="track" id="track2"></div>
+    </div>
+    <div class="xgrid">
+      <div class="xcol">
+        <div class="panel">
+          <div class="panel-h"><h3 data-i="x_dec">Décomptes</h3><span class="muted" data-i="x_dec_r">Mandatement dans les délais réglementaires · art. 103</span></div>
+          <div style="overflow-x:auto"><table class="data">
+            <thead><tr><th>N°</th><th data-i="x_period">Période</th><th class="num" data-i="x_amt">Montant TTC</th><th data-i="x_recv">Reçu le</th><th data-i="x_lim">Mandater avant</th><th data-i="th_state">État</th></tr></thead>
+            <tbody>
+              <tr><td class="ref">1</td><td data-i="x_p1">janv. – mars 2026</td><td class="num">1 020 000</td><td>10/04/2026</td><td>08/05/2026</td><td><span class="st ok"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg><span data-i="x_paid">mandaté 02/05</span></span></td></tr>
+              <tr><td class="ref">2</td><td data-i="x_p2">avr. – juin 2026</td><td class="num">1 450 000</td><td>08/07/2026</td><td>05/08/2026</td><td><span class="st ok"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg><span data-i="x_paid2">mandaté 29/07</span></span></td></tr>
+              <tr class="due"><td class="ref">3</td><td data-i="x_p3">juil. – oct. 2026</td><td class="num">1 310 000</td><td>04/11/2026</td><td><b>02/12/2026</b></td><td><span class="st soon" data-i="x_in5">dans 5 jours</span></td></tr>
+            </tbody></table></div>
+          <div class="imp-actions"><span class="muted" data-i="x_d3">Décompte 3 vérifié par le maître d'œuvre le 12/11. L'agent a préparé la fiche de mandatement.</span><span class="sp" style="flex:1"></span><button class="btn sm primary" type="button" data-toast="t_mand"><span data-i="x_prep">Ouvrir la fiche de mandatement</span></button></div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h3 data-i="x_os">Ordres de service</h3><span class="muted">3</span></div>
+          <div style="overflow-x:auto"><table class="data">
+            <thead><tr><th>N°</th><th data-i="th_obj">Objet</th><th data-i="x_date">Date</th><th data-i="x_eff">Effet sur le délai</th></tr></thead>
+            <tbody>
+              <tr><td class="ref">OS 1</td><td data-i="x_os1">Commencement des travaux</td><td>15/01/2026</td><td data-i="x_os1e">départ du délai (14 mois)</td></tr>
+              <tr><td class="ref">OS 2</td><td data-i="x_os2">Arrêt : intempéries</td><td>03/03/2026</td><td data-i="x_os2e">suspension</td></tr>
+              <tr><td class="ref">OS 3</td><td data-i="x_os3">Reprise des travaux</td><td>24/03/2026</td><td><b data-i="d21">+21 j</b> · <span data-i="x_os3e">fin contractuelle 05/04/2027</span></td></tr>
+            </tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><svg class="i"><use href="#i-shield"/></svg><h3 data-i="x_gar">Garanties et réceptions</h3></div>
+          <div class="gar">
+            <div><small class="muted" data-i="x_caution">Cautionnement définitif · 3 %</small><b>204 000 DT</b><span class="muted" data-i="x_caution_r">restitué après réception définitive</span></div>
+            <div><small class="muted" data-i="x_ret">Retenue de garantie · 10 %</small><b>378 000 DT</b><span class="muted" data-i="x_ret_r">cumulée sur 3 décomptes</span></div>
+            <div style="border-top:1px solid var(--hair)"><small class="muted" data-i="x_rp">Réception provisoire</small><b style="display:flex;align-items:center;gap:8px"><span class="sw prov"></span>05/04/2027</b><span class="muted" data-i="x_prov">provisoire : dépend des OS à venir</span></div>
+            <div style="border-top:1px solid var(--hair)"><small class="muted" data-i="x_rd">Réception définitive</small><b style="display:flex;align-items:center;gap:8px"><span class="sw prov"></span>05/04/2028</b><span class="muted" data-i="x_rd_r">délai de garantie : 12 mois</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="xcol">
+        <div class="panel">
+          <div class="panel-h"><svg class="i"><use href="#i-scale"/></svg><h3 data-i="x_pen">Pénalités de retard</h3><span class="tag int" data-i="x_ind">indicatif</span></div>
+          <div class="pen">
+            <div class="clause" id="clause">
+              <div class="muted" style="margin-bottom:6px;font-weight:600" id="clause-st" data-i="x_cl_st">Clause extraite par l'agent · à confirmer</div>
+              <q>En cas de retard dans l'exécution des travaux, il sera appliqué une pénalité de 1/1000 du montant du marché par jour calendaire de retard, plafonnée à 5 % de ce montant.</q>
+              <div class="src"><svg class="i"><use href="#i-file"/></svg>CCAP · art. 34 · p. 18</div>
+            </div>
+            <div style="display:flex;gap:6px" id="clause-act"><button class="btn sm primary" type="button" id="clause-ok"><svg class="i"><use href="#i-check"/></svg><span data-i="x_confirm">Confirmer la clause</span></button><button class="btn sm" type="button" data-toast="t_fix"><svg class="i"><use href="#i-edit"/></svg><span data-i="x_fix">Corriger</span></button></div>
+            <div class="calc prov" id="calc">
+              <span data-i="x_c1">Retard au jalon « réseaux d'assainissement »</span><b>12 j</b>
+              <span data-i="x_c2">Pénalité journalière (1/1000)</span><b>6 800 DT</b>
+              <span data-i="x_c3">Plafond (5 %)</span><b>340 000 DT</b>
+              <span class="line"></span>
+              <span data-i="x_c4">Montant indicatif</span><span class="tot">81 600 DT</span>
+            </div>
+            <div class="disc"><svg class="i"><use href="#i-info"/></svg><span data-i="x_disc">Calcul indicatif à partir du planning et du PV de constat du 18/11. Il n'est jamais appliqué automatiquement : la décision revient au maître d'ouvrage.</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h3 data-i="ag">Agent</h3><span class="model"><i></i><span data-i="ag_model">Modèle local · RTX 5090</span></span></div>
+          <div class="msgs" style="flex:none">
+            <div class="msg"><span data-i="x_ag1">Le décompte 3 doit être mandaté avant le 02/12. La direction financière est en copie. Sans action le 01/12, j'alerte le chef du service.</span></div>
+            <div class="msg"><span data-i="x_ag2">J'ai repéré la clause pénale à l'article 34 du CCAP. Confirmez-la pour que le calcul indicatif soit suivi dans le dossier.</span><span class="cite">CCAP · p. 18</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= IMPORT ================= -->
+<section data-view="import">
+  <div class="dz">
+    <div class="crumb"><a href="#plan" data-i="nav_plan">Portefeuille</a><svg class="i"><use href="#i-chev"/></svg><span data-i="nav_import">Import Excel</span></div>
+    <h1 style="font-size:24px;font-weight:600;margin:2px 0 12px" data-i="im_title">Importer le fichier de suivi</h1>
+    <ol class="steps" id="steps" style="padding:0">
+      <li class="done"><b>1</b><span data-i="im_s1">Fichier</span></li>
+      <li class="done"><b>2</b><span data-i="im_s2">Colonnes</span></li>
+      <li class="cur"><b>3</b><span data-i="im_s3">Vérification des dates</span></li>
+      <li><b>4</b><span data-i="im_s4">Import</span></li>
+    </ol>
+    <div class="okmsg" id="okmsg" hidden><svg class="i"><use href="#i-check"/></svg><span id="okmsg-t"></span><a class="btn sm" href="#plan" data-i="im_see">Voir le plan</a></div>
+    <div class="imp">
+      <div class="panel">
+        <div class="file"><span class="ic"><svg class="i"><use href="#i-sheet"/></svg></span><span><b>Suivi_marches_2025-2026.xlsx</b><small data-i="im_meta">feuille « Suivi » · 25 lignes · 14 colonnes</small></span></div>
+        <div class="panel-h" style="border-bottom:0;padding-bottom:4px"><h3 style="font-size:13.5px" data-i="im_map">Correspondance proposée par l'agent</h3></div>
+        <ul class="maps">
+          <li><span class="col">N° AO</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_ref">Référence</option></select></li>
+          <li><span class="col">Objet</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_obj">Objet</option></select></li>
+          <li><span class="col">Montant estimatif</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_amt">Montant estimé (DT)</option></select></li>
+          <li><span class="col">Date pub TUNEPS</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_pub">Date de publication</option></select></li>
+          <li><span class="col">Date ouverture</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_open">Ouverture des plis</option></select></li>
+          <li class="doubt"><span class="col">Date OS</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_os">OS de commencement</option><option data-i="f_os2">OS (autre)</option></select><span class="why" data-i="f_os_w">À vérifier : la colonne mélange plusieurs types d'OS.</span></li>
+          <li class="doubt"><span class="col">Obs.</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_obs">Observations</option><option data-i="f_ign">Ignorer</option></select><span class="why" data-i="f_obs_w">À vérifier : contient aussi des dates en texte libre.</span></li>
+          <li><span class="col">Chargé</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_owner">Chargé du dossier</option></select></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="cnt">
+          <span><span class="sw ok"></span><b id="n-ok">61</b><span data-i="im_ok">dates nettes</span></span>
+          <span><span class="sw late" style="background:var(--late)"></span><b id="n-dbt">9</b><span data-i="im_dbt">dates douteuses</span></span>
+          <span class="sp"></span><span class="muted" data-i="im_hover">Survolez une case orange pour voir la raison</span>
+        </div>
+        <div style="overflow-x:auto"><table class="data" id="itbl">
+          <thead><tr><th data-i="f_ref">Référence</th><th data-i="f_obj">Objet</th><th data-i="f_pub">Publication</th><th data-i="f_open">Ouverture</th><th data-i="f_os">OS commencement</th></tr></thead>
+          <tbody>
+            <tr><td class="ref">AO 01/2025</td><td>Bâtiments relais, Jendouba</td><td class="c-ok">12/02/2025</td><td class="c-ok">31/05/2025</td><td>—</td></tr>
+            <tr><td class="ref">AO 09/2025</td><td>Station de relevage, Sfax</td><td class="c-ok">03/06/2025</td><td class="c-doubt" data-why="w1">08/09/25<small>jour/mois ?</small></td><td>—</td></tr>
+            <tr><td class="ref">AO 11/2025</td><td>ZI Oued Zitoun, VRD</td><td class="c-ok">15/07/2026</td><td class="c-ok">30/08/2026</td><td>—</td></tr>
+            <tr><td class="ref">AO 12/2025</td><td>Clôture ZI Mornag</td><td class="c-ok">22/07/2026</td><td class="c-doubt" data-why="w2">fin août<small>texte libre</small></td><td>—</td></tr>
+            <tr><td class="ref">M-02/2025</td><td>Éclairage public, Béja</td><td class="c-ok">10/01/2025</td><td class="c-ok">14/03/2025</td><td class="c-doubt" data-why="w3">12/09<small>année ?</small></td></tr>
+            <tr><td class="ref">M-03/2025</td><td>Réseau AEP, Siliana</td><td class="c-ok">05/02/2025</td><td class="c-ok">28/04/2025</td><td class="c-doubt" data-why="w4">sem. du 15<small>texte libre</small></td></tr>
+            <tr><td class="ref">M-04/2025</td><td>VRD Enfidha II, lot 1</td><td class="c-ok">18/03/2025</td><td class="c-ok">26/06/2025</td><td class="c-ok">15/01/2026</td></tr>
+            <tr><td class="ref">C-05/2026</td><td>Études géotechniques</td><td class="c-ok">02/10/2026</td><td class="c-doubt" data-why="w5">2026-10-31 ?<small>cellule fusionnée</small></td><td>—</td></tr>
+          </tbody></table></div>
+        <div class="imp-actions" id="imp-act">
+          <span class="muted" data-i="im_more">+ 17 autres lignes</span><span style="flex:1"></span>
+          <button class="btn sm primary" type="button" id="im-ok"><svg class="i"><use href="#i-check"/></svg><span data-i="im_btn_ok">Confirmer les 61 dates nettes</span></button>
+          <button class="btn sm" type="button" id="im-prov"><span class="sw prov"></span><span data-i="im_btn_prov">Importer les 9 douteuses comme provisoires</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+/* ---------------- i18n ---------------- */
+const I18N = {
+fr:{demo:'Tracker AFI importé',pg_of:'{a}–{b} sur {n}',pg_prev:'Page précédente',pg_next:'Page suivante',brand_sub:'Suivi des marchés',nav_plan:'Portefeuille',nav_import:'Import Excel',search_ph:'Rechercher un dossier…',role_chg:'Chargé',role_dg:'DG',user_chg:'S. Ben Ali',user_dg:'Directeur Général',
+cart_title:'Portefeuille des marchés',cart_sub:'Plan au 27/11/2026 · recalculé à 09:12',k_late:'En retard',k_soon:'Sous 14 jours',k_prov:'Dates provisoires',k_amt:'Montant suivi',mdt:'MDT',
+p_fix:'Corriger',p_regen:'Régénérer',p_src2:'Source',p_save:'Enregistrer',p_cancel:'Annuler',p_fix_note:'La correction est consignée à votre nom dans l\'historique du dossier.',p_edited:'Corrigée par {u}',p_by_hand:'Saisie manuelle',p_regen_run:'L\'agent relit la source…',p_alt:'Nouvelle proposition',p_use:'Utiliser cette valeur',p_keep:'Garder l\'actuelle',p_same:'L\'agent retrouve la même valeur dans la source.',t_fixed:'Valeur corrigée et consignée.',t_regen:'Nouvelle valeur de l\'agent retenue.',theme_d:'Passer en thème sombre',theme_l:'Passer en thème clair',f_all:'Tous',clear:'Effacer les filtres',empty:'Aucun dossier ne correspond.',
+seg_plan:'Plan',seg_table:'Tableau',lg_late:'En retard',lg_soon:'Sous 14 jours',lg_ok:'Dans les délais',lg_wait:'Programmé',lg_prov:'Date provisoire',lg_note:'Surface croissante avec le montant, dans chaque phase',
+ph_0:'Programmé',ph_1:'Publication',ph_2:'Évaluation',ph_3:'Contrôle',ph_4:'Signature',ph_5:'Exécution',
+th_ref:'Dossier',th_obj:'Objet',th_phase:'Phase',th_amt:'Montant',th_next:'Prochaine échéance',th_state:'État',
+s_late:'En retard',s_soon:'Sous 14 j',s_ok:'Dans les délais',s_wait:'Programmé',prov:'provisoire',
+todo:'À traiter',todo_s:'Trié par échéance · calculé par les règles',esc:'Escalades',esc_s:'Retards transmis par les chefs de service',items:'éléments',
+insp_back:'Retour à la liste',insp_next:'Prochaine échéance',insp_phase:'Phase',insp_amt:'Montant estimé',insp_owner:'Chargé',open:'Ouvrir le dossier',open_m:'Voir le marché',insp_demo:'Aperçu seulement : ce dossier n\'est pas détaillé dans le prototype.',
+foot:'Règles : décret 2014-1039 et notes internes AFI. Chaque date affichée cite sa source.',
+b_relance:'Préparer la relance',b_open:'Ouvrir le dossier',b_review:'Relire le projet',b_mand:'Voir le décompte',b_conv:'Préparer la convocation',
+tag_c:'contractuel',tag_i:'interne AFI',today:'auj.',in_d:'dans {n} j',esc_on:'escaladé le {d}',
+ao_obj:'Aménagement de la ZI « Oued Zitoun », voirie et réseaux',ao_since:'depuis 89 jours',ao_lots:'lot unique',ao_svc:'Service des marchés',ao_j120:'Validité des offres',ao_j120d:'J120 · dans 31 jours',
+st_0:'Plan annuel',st_1:'Publication',st_2:'Ouverture des plis',st_3:'Évaluation',st_4:'Contrôle',st_5:'Attribution',st_6:'Signature',st_7:'Exécution',late_since:'en retard depuis le 24/09',
+rail_docs:'Pièces du dossier',rail_dl:'Échéances',doc_letter:'Lettre de prorogation',doc_letter_s:'projet · v3',add_ctx:'+ agent',doc_draft:'brouillon · 20/11',doc_offers:'Offres financières (5)',doc_conf:'confidentiel',
+j120m31:'J120 − 31 j',d31:'31 j',d18:'18 j',d21os:'+21 j (OS 3)',d21:'+21 j',jo45:'+45 j.o.',dl_eval:'Rapport d\'évaluation',dl_eval_r:'15 j.o. après la note DG',dl_pro:'Demande de prorogation',dl_j120:'Validité J120',dl_ctrl:'Avis commission de contrôle',dl_ctrl_r:'provisoire · ~15/12',
+doc_ver:'Version 3 · modifiée par l\'agent il y a 2 min',to_check:'{n} à vérifier',checked:'Valeurs vérifiées',export:'Exporter .docx',submit:'Transmettre au DG',stamp:'PROJET À VALIDER',
+langnote:'Le modèle fixe la langue du document : français. L\'interface suit votre langue.',
+p_org:'Origine',p_conf:'Confiance',p_ok:'Confirmer la valeur',p_src:'Ouvrir la source',p_done:'Confirmée par vous',
+drop:'Déposer les fichiers ici',drop_s:'PDF, Word, Excel, scans · restent sur le serveur de l\'AFI',ag:'Agent',ag_model:'Modèle local · RTX 5090',sc_doc:'Ce document',sc_all:'Tout le dossier',ag_sees:'L\'agent voit',reading:'Lettre · §{n}',pick:'Documents',
+pk_note:'délai d\'évaluation',pk_ccap:'42 p. · p. 7 mal numérisée',pk_prev:'Lettres de prorogation 2024–2025',pk_local:'traitement local uniquement',pk_all:'Sans sélection, l\'agent cherche dans tout le dossier.',
+you:'Vous',sugg:'suggestion',
+m1:'La validité des offres expire dans 31 jours. J\'ai préparé la lettre de prorogation ; 3 valeurs restent à vérifier, encadrées en pointillé orange.',
+m2:'Raccourcis le §3 et cite le PV d\'ouverture.',m3:'Voici une version plus courte du §3. Rien n\'est appliqué sans votre accord.',m4:'En relisant, le §5 ne dit pas comment répondre. Je propose de le préciser.',
+m5:'Ce soumissionnaire propose 30 jours seulement, ça change quoi ?',m6:'Le courrier accepte une prorogation jusqu\'au 27/01/2027, soit 30 jours, alors que la lettre en demande 60. Garder 60 jours pour tous ou adapter la lettre à ce soumissionnaire : la décision vous revient.',
+keep60:'Garder 60 jours',variant:'Préparer une variante',rec:'Écoute…',rec_l:'derja · transcription locale',ask_ph:'Demander à l\'agent, ou dicter en derja…',attach:'Joindre',dictate:'Dicter',stop:'Arrêter',kbd:'Entrée pour envoyer',send:'Envoyer',
+a_ok:'Accepter',a_no:'Refuser',a_mod:'Modifier',a_regen:'Autre version',a_apply:'Appliquer ma version',s_applied:'appliqué · journalisé',s_refused:'refusé · journalisé',s_ro:'',
+heard:'entendu',dictated:'dictée derja',r_files:'{n} fichier(s) lus et ajoutés au contexte. Que voulez-vous en faire ?',r_add:'Je propose d\'ajouter cette phrase au §5.',r_ctx:'{d} ajouté au contexte de l\'agent.',
+r_keep:'Noté : 60 jours pour tous. Je l\'indique dans le journal du dossier.',r_var:'Variante à 30 jours préparée pour le soumissionnaire 3. Elle apparaît dans les pièces après votre validation.',
+m_obj:'Travaux de voirie et réseaux, ZI Enfidha II, lot 1',m_holder:'Titulaire',m_since:'OS de commencement 15/01/2026',m_ttc:'TTC · avenant : aucun',m_delay:'Délai d\'exécution',m_delay_v:'14 mois',m_prog:'Avancement facturé',m_prog_v:'3 décomptes sur ~6',
+xs_0:'OS 1 · démarrage',xs_1:'Décompte 1',xs_2:'Décompte 2',xs_3:'Décompte 3',xs_4:'Réception provisoire',xs_5:'Réception définitive',xs_due:'mandater avant le 02/12',
+x_dec:'Décomptes',x_dec_r:'Mandatement dans les délais réglementaires · art. 103',x_period:'Période',x_amt:'Montant TTC',x_recv:'Reçu le',x_lim:'Mandater avant',x_p1:'janv. – mars 2026',x_p2:'avr. – juin 2026',x_p3:'juil. – oct. 2026',x_paid:'mandaté 02/05',x_paid2:'mandaté 29/07',x_in5:'dans 5 jours',
+x_d3:'Décompte 3 vérifié par le maître d\'œuvre le 12/11. L\'agent a préparé la fiche de mandatement.',x_prep:'Ouvrir la fiche de mandatement',
+x_os:'Ordres de service',x_date:'Date',x_eff:'Effet sur le délai',x_os1:'Commencement des travaux',x_os1e:'départ du délai (14 mois)',x_os2:'Arrêt : intempéries',x_os2e:'suspension',x_os3:'Reprise des travaux',x_os3e:'fin contractuelle 05/04/2027',
+x_gar:'Garanties et réceptions',x_caution:'Cautionnement définitif · 3 %',x_caution_r:'restitué après réception définitive',x_ret:'Retenue de garantie · 10 %',x_ret_r:'cumulée sur 3 décomptes',x_rp:'Réception provisoire',x_prov:'provisoire : dépend des OS à venir',x_rd:'Réception définitive',x_rd_r:'délai de garantie : 12 mois',
+x_pen:'Pénalités de retard',x_ind:'indicatif',x_cl_st:'Clause extraite par l\'agent · à confirmer',x_cl_ok:'Clause confirmée par S. Ben Ali · 27/11/2026',x_confirm:'Confirmer la clause',x_fix:'Corriger',
+x_c1:'Retard au jalon « réseaux d\'assainissement »',x_c2:'Pénalité journalière (1/1000)',x_c3:'Plafond (5 %)',x_c4:'Montant indicatif',
+x_disc:'Calcul indicatif à partir du planning et du PV de constat du 18/11. Il n\'est jamais appliqué automatiquement : la décision revient au maître d\'ouvrage.',
+x_ag1:'Le décompte 3 doit être mandaté avant le 02/12. La direction financière est en copie. Sans action le 01/12, j\'alerte le chef du service.',
+x_ag2:'J\'ai repéré la clause pénale à l\'article 34 du CCAP. Confirmez-la pour que le calcul indicatif soit suivi dans le dossier.',
+t_mand:'Fiche de mandatement ouverte (démo).',t_fix:'Modifiez la clause puis confirmez (démo).',
+im_title:'Importer le fichier de suivi',im_s1:'Fichier',im_s2:'Colonnes',im_s3:'Vérification des dates',im_s4:'Import',im_meta:'feuille « Suivi » · 25 lignes · 14 colonnes',im_map:'Correspondance proposée par l\'agent',
+f_ref:'Référence',f_obj:'Objet',f_amt:'Montant estimé (DT)',f_pub:'Publication',f_open:'Ouverture',f_os:'OS commencement',f_os2:'OS (autre)',f_os_w:'À vérifier : la colonne mélange plusieurs types d\'OS.',f_obs:'Observations',f_ign:'Ignorer',f_obs_w:'À vérifier : contient aussi des dates en texte libre.',f_owner:'Chargé du dossier',
+im_ok:'dates nettes',im_dbt:'dates douteuses',im_hover:'Survolez une case orange pour voir la raison',im_more:'+ 17 autres lignes',im_btn_ok:'Confirmer les 61 dates nettes',im_btn_prov:'Importer les 9 douteuses comme provisoires',im_see:'Voir le plan',
+im_done1:'61 dates confirmées. Il reste 9 dates douteuses.',im_done2:'25 dossiers importés. Les 9 dates provisoires apparaissent en pointillé sur le plan et dans les dossiers.',im_conf:'confirmée',im_provd:'provisoire',
+w1:'« 08/09/25 » : 8 septembre ou 9 août ? Lu comme 08/09/2025.',w2:'« fin août » : lu comme 31/08/2026.',w3:'« 12/09 » sans année : lu comme 12/09/2025.',w4:'« sem. du 15 » : mois déduit de la ligne, lu comme 15/09/2025.',w5:'Cellule fusionnée sur deux lignes : date attribuée à C-05/2026.'},
+ar:{demo:'ملف المتابعة مستورد',pg_of:'{a}–{b} من {n}',pg_prev:'الصفحة السابقة',pg_next:'الصفحة التالية',brand_sub:'متابعة الصفقات',nav_plan:'المحفظة',nav_import:'استيراد Excel',search_ph:'ابحث عن ملف…',role_chg:'المكلّف',role_dg:'المدير العام',user_chg:'س. بن علي',user_dg:'المدير العام',
+cart_title:'محفظة الصفقات',cart_sub:'المخطط بتاريخ 27/11/2026 · أعيد الحساب على الساعة 09:12',k_late:'متأخرة',k_soon:'خلال 14 يومًا',k_prov:'تواريخ وقتية',k_amt:'المبلغ المتابَع',mdt:'م.د',
+p_fix:'تصحيح',p_regen:'إعادة التوليد',p_src2:'المصدر',p_save:'حفظ',p_cancel:'إلغاء',p_fix_note:'يُسجَّل التصحيح باسمكم في سجل الملف.',p_edited:'صحّحها {u}',p_by_hand:'إدخال يدوي',p_regen_run:'الوكيل يعيد قراءة المصدر…',p_alt:'اقتراح جديد',p_use:'اعتماد هذه القيمة',p_keep:'الإبقاء على الحالية',p_same:'وجد الوكيل القيمة نفسها في المصدر.',t_fixed:'صُحّحت القيمة وسُجّلت.',t_regen:'اعتُمدت القيمة الجديدة للوكيل.',theme_d:'التحويل إلى الوضع الداكن',theme_l:'التحويل إلى الوضع الفاتح',f_all:'الكل',clear:'مسح المرشحات',empty:'لا يوجد ملف مطابق.',
+seg_plan:'المخطط',seg_table:'الجدول',lg_late:'متأخر',lg_soon:'أجل خلال 14 يومًا',lg_ok:'في الآجال',lg_wait:'مبرمج',lg_prov:'تاريخ وقتي',lg_note:'المساحة تكبر مع المبلغ داخل كل مرحلة',
+ph_0:'مبرمج',ph_1:'النشر',ph_2:'التقييم',ph_3:'الرقابة',ph_4:'الإمضاء',ph_5:'التنفيذ',
+th_ref:'الملف',th_obj:'الموضوع',th_phase:'المرحلة',th_amt:'المبلغ',th_next:'الأجل القادم',th_state:'الحالة',
+s_late:'متأخر',s_soon:'خلال 14 يومًا',s_ok:'في الآجال',s_wait:'مبرمج',prov:'وقتي',
+todo:'للمعالجة',todo_s:'مرتبة حسب الأجل · محسوبة وفق القواعد',esc:'التصعيدات',esc_s:'تأخيرات أحالها رؤساء المصالح',items:'عناصر',
+insp_back:'العودة إلى القائمة',insp_next:'الأجل القادم',insp_phase:'المرحلة',insp_amt:'المبلغ التقديري',insp_owner:'المكلّف',open:'فتح الملف',open_m:'عرض الصفقة',insp_demo:'معاينة فقط: هذا الملف غير مفصّل في النموذج.',
+foot:'القواعد: الأمر 2014-1039 والمذكرات الداخلية للوكالة. كل تاريخ معروض يذكر مصدره.',
+b_relance:'إعداد التذكير',b_open:'فتح الملف',b_review:'مراجعة المشروع',b_mand:'عرض الكشف',b_conv:'إعداد الاستدعاء',
+tag_c:'تعاقدي',tag_i:'داخلي',today:'اليوم',in_d:'بعد {n} يومًا',esc_on:'صُعّد في {d}',
+ao_obj:'تهيئة المنطقة الصناعية «وادي الزيتون»، الطرقات والشبكات',ao_since:'منذ 89 يومًا',ao_lots:'قسط وحيد',ao_svc:'مصلحة الصفقات',ao_j120:'صلوحية العروض',ao_j120d:'120 يومًا · بعد 31 يومًا',
+st_0:'المخطط السنوي',st_1:'النشر',st_2:'فتح العروض',st_3:'التقييم',st_4:'الرقابة',st_5:'الإسناد',st_6:'الإمضاء',st_7:'التنفيذ',late_since:'متأخر منذ 24/09',
+rail_docs:'وثائق الملف',rail_dl:'الآجال',doc_letter:'رسالة التمديد',doc_letter_s:'مشروع · النسخة 3',add_ctx:'+ الوكيل',doc_draft:'مسودة · 20/11',doc_offers:'العروض المالية (5)',doc_conf:'سرّي',
+j120m31:'J120 − 31 يومًا',d31:'31 يومًا',d18:'18 يومًا',d21os:'+21 ي (أمر 3)',d21:'+21 ي',jo45:'+45 يوم عمل',dl_eval:'تقرير التقييم',dl_eval_r:'15 يوم عمل بعد مذكرة المدير العام',dl_pro:'طلب تمديد الصلوحية',dl_j120:'صلوحية 120 يومًا',dl_ctrl:'رأي لجنة الرقابة',dl_ctrl_r:'وقتي · حوالي 15/12',
+doc_ver:'النسخة 3 · عدّلها الوكيل منذ دقيقتين',to_check:'{n} للتثبت',checked:'تم التثبت من القيم',export:'تصدير docx',submit:'إحالة إلى المدير العام',stamp:'PROJET À VALIDER',
+langnote:'النموذج يحدّد لغة الوثيقة: الفرنسية. الواجهة تتبع لغتكم.',
+p_org:'المصدر',p_conf:'درجة الثقة',p_ok:'تأكيد القيمة',p_src:'فتح المصدر',p_done:'أكّدتموها',
+drop:'أفلت الملفات هنا',drop_s:'PDF وWord وExcel وصور ممسوحة · تبقى على خادم الوكالة',ag:'الوكيل',ag_model:'نموذج محلي · RTX 5090',sc_doc:'هذه الوثيقة',sc_all:'كامل الملف',ag_sees:'يرى الوكيل',reading:'الرسالة · الفقرة {n}',pick:'الوثائق',
+pk_note:'أجل التقييم',pk_ccap:'42 صفحة · الصفحة 7 ممسوحة بشكل رديء',pk_prev:'رسائل التمديد 2024–2025',pk_local:'معالجة محلية فقط',pk_all:'دون اختيار، يبحث الوكيل في كامل الملف.',
+you:'أنتم',sugg:'اقتراح',
+m1:'تنتهي صلوحية العروض بعد 31 يومًا. أعددت رسالة التمديد؛ بقيت 3 قيم للتثبت، محاطة بإطار برتقالي متقطع.',
+m2:'اختصر الفقرة 3 واذكر محضر فتح العروض.',m3:'هذه صيغة أقصر للفقرة 3. لا يُطبَّق أي تعديل دون موافقتكم.',m4:'عند المراجعة، لا توضّح الفقرة 5 طريقة الرد. أقترح توضيحها.',
+m5:'هذا العارض يقترح 30 يومًا فقط، ما الذي يتغيّر؟',m6:'تقبل المراسلة التمديد إلى غاية 27/01/2027، أي 30 يومًا، بينما تطلب الرسالة 60 يومًا. الإبقاء على 60 يومًا للجميع أو تكييف الرسالة لهذا العارض: القرار لكم.',
+keep60:'الإبقاء على 60 يومًا',variant:'إعداد صيغة بديلة',rec:'استماع…',rec_l:'دارجة · تفريغ محلي',ask_ph:'اطلب من الوكيل، أو أملِ بالدارجة…',attach:'إرفاق',dictate:'إملاء',stop:'إيقاف',kbd:'Enter للإرسال',send:'إرسال',
+a_ok:'قبول',a_no:'رفض',a_mod:'تعديل',a_regen:'صيغة أخرى',a_apply:'تطبيق صيغتي',s_applied:'طُبّق · مسجّل',s_refused:'رُفض · مسجّل',s_ro:'',
+heard:'المسموع',dictated:'إملاء بالدارجة',r_files:'تمت قراءة {n} ملف(ات) وإضافتها إلى السياق. ماذا تريدون أن أفعل بها؟',r_add:'أقترح إضافة هذه الجملة إلى الفقرة 5.',r_ctx:'أضيف {d} إلى سياق الوكيل.',
+r_keep:'تم: 60 يومًا للجميع. سأسجّل ذلك في سجل الملف.',r_var:'أعددت صيغة بـ30 يومًا للعارض 3. تظهر في الوثائق بعد مصادقتكم.',
+m_obj:'أشغال الطرقات والشبكات، المنطقة الصناعية النفيضة 2، القسط 1',m_holder:'صاحب الصفقة',m_since:'إذن بداية الأشغال 15/01/2026',m_ttc:'باعتبار الأداءات · دون ملحق',m_delay:'أجل التنفيذ',m_delay_v:'14 شهرًا',m_prog:'نسبة الفوترة',m_prog_v:'3 كشوفات من حوالي 6',
+xs_0:'إذن 1 · الانطلاق',xs_1:'الكشف 1',xs_2:'الكشف 2',xs_3:'الكشف 3',xs_4:'القبول الوقتي',xs_5:'القبول النهائي',xs_due:'الصرف قبل 02/12',
+x_dec:'الكشوفات',x_dec_r:'الصرف في الآجال الترتيبية · الفصل 103',x_period:'الفترة',x_amt:'المبلغ',x_recv:'تاريخ الاستلام',x_lim:'الصرف قبل',x_p1:'جانفي – مارس 2026',x_p2:'أفريل – جوان 2026',x_p3:'جويلية – أكتوبر 2026',x_paid:'صُرف في 02/05',x_paid2:'صُرف في 29/07',x_in5:'بعد 5 أيام',
+x_d3:'تحقّق المهندس المشرف من الكشف 3 في 12/11. أعدّ الوكيل بطاقة الصرف.',x_prep:'فتح بطاقة الصرف',
+x_os:'أذون المصلحة',x_date:'التاريخ',x_eff:'الأثر على الأجل',x_os1:'بداية الأشغال',x_os1e:'انطلاق الأجل (14 شهرًا)',x_os2:'إيقاف: أحوال جوية',x_os2e:'تعليق',x_os3:'استئناف الأشغال',x_os3e:'النهاية التعاقدية 05/04/2027',
+x_gar:'الضمانات والقبول',x_caution:'الضمان النهائي · 3 %',x_caution_r:'يُرجع بعد القبول النهائي',x_ret:'حجز الضمان · 10 %',x_ret_r:'متراكم على 3 كشوفات',x_rp:'القبول الوقتي',x_prov:'وقتي: يتوقف على الأذون القادمة',x_rd:'القبول النهائي',x_rd_r:'أجل الضمان: 12 شهرًا',
+x_pen:'غرامات التأخير',x_ind:'تقديري',x_cl_st:'بند استخرجه الوكيل · للتأكيد',x_cl_ok:'أكّد س. بن علي البند · 27/11/2026',x_confirm:'تأكيد البند',x_fix:'تصحيح',
+x_c1:'التأخير في مرحلة «شبكات التطهير»',x_c2:'الغرامة اليومية (1/1000)',x_c3:'السقف (5 %)',x_c4:'المبلغ التقديري',
+x_disc:'حساب تقديري انطلاقًا من الرزنامة ومحضر المعاينة بتاريخ 18/11. لا يُطبَّق آليًا أبدًا: القرار لصاحب المشروع.',
+x_ag1:'يجب صرف الكشف 3 قبل 02/12. الإدارة المالية في النسخة. إن لم يتم أي إجراء يوم 01/12، أنبّه رئيس المصلحة.',
+x_ag2:'وجدت بند الغرامات في الفصل 34 من كراس الشروط الإدارية. أكّدوه ليُتابَع الحساب التقديري في الملف.',
+t_mand:'فُتحت بطاقة الصرف (عرض).',t_fix:'عدّلوا البند ثم أكّدوه (عرض).',
+im_title:'استيراد ملف المتابعة',im_s1:'الملف',im_s2:'الأعمدة',im_s3:'التثبت من التواريخ',im_s4:'الاستيراد',im_meta:'ورقة «Suivi» · 25 سطرًا · 14 عمودًا',im_map:'الربط الذي اقترحه الوكيل',
+f_ref:'المرجع',f_obj:'الموضوع',f_amt:'المبلغ التقديري (د)',f_pub:'النشر',f_open:'فتح العروض',f_os:'إذن البداية',f_os2:'إذن (آخر)',f_os_w:'للتثبت: يخلط العمود عدة أنواع من الأذون.',f_obs:'ملاحظات',f_ign:'تجاهل',f_obs_w:'للتثبت: يحتوي أيضًا على تواريخ بنص حر.',f_owner:'المكلّف بالملف',
+im_ok:'تواريخ واضحة',im_dbt:'تواريخ مشكوك فيها',im_hover:'مرّروا المؤشر على خانة برتقالية لمعرفة السبب',im_more:'+ 17 سطرًا آخر',im_btn_ok:'تأكيد 61 تاريخًا واضحًا',im_btn_prov:'استيراد 9 تواريخ مشكوك فيها كتواريخ وقتية',im_see:'عرض المخطط',
+im_done1:'تم تأكيد 61 تاريخًا. بقيت 9 تواريخ مشكوك فيها.',im_done2:'تم استيراد 25 ملفًا. تظهر التواريخ الوقتية التسعة بخط متقطع في المخطط والملفات.',im_conf:'مؤكَّد',im_provd:'وقتي',
+w1:'«08/09/25»: 8 سبتمبر أم 9 أوت؟ قُرئ 08/09/2025.',w2:'«fin août»: قُرئ 31/08/2026.',w3:'«12/09» دون سنة: قُرئ 12/09/2025.',w4:'«sem. du 15»: الشهر مستنتج من السطر، قُرئ 15/09/2025.',w5:'خانة مدمجة على سطرين: نُسب التاريخ إلى C-05/2026.'}
+};
+let LANG = 'fr';
+const t = (k, v={}) => (I18N[LANG][k] ?? I18N.fr[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+function applyLang(){
+  document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  $$('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
+  $$('[data-i-ph]').forEach(el => el.placeholder = t(el.dataset.iPh));
+  $$('[data-i-al]').forEach(el => el.setAttribute('aria-label', t(el.dataset.iAl)));
+  $$('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
+  $('#uname').textContent = t(ROLE === 'dg' ? 'user_dg' : 'user_chg');
+  renderAll();
+}
+$('#lang').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ LANG = b.dataset.lang; applyLang(); } });
+
+/* ---------------- data ---------------- */
+const NEXT = {
+  prog:{fr:'Lancement prévu au plan annuel',ar:'انطلاق مبرمج في المخطط السنوي'},
+  pub:{fr:'Ouverture des plis',ar:'فتح العروض'},
+  conv:{fr:'Convocation de la commission',ar:'استدعاء اللجنة'},
+  eval:{fr:'Rapport d\'évaluation',ar:'تقرير التقييم'},
+  avis:{fr:'Avis de la commission de contrôle',ar:'رأي لجنة الرقابة'},
+  j120:{fr:'Validité J120 dépassée, marché non signé',ar:'تجاوز صلوحية 120 يومًا دون إمضاء'},
+  dec:{fr:'Mandatement du décompte',ar:'صرف الكشف'},
+  rec:{fr:'Réception provisoire',ar:'القبول الوقتي'},
+  pen:{fr:'Retard d\'exécution · pénalités indicatives',ar:'تأخير في التنفيذ · غرامات تقديرية'}
+};
+const OBJ = {fr:['ZI Oued Zitoun, voirie et réseaux','Clôture ZI Mornag','Études géotechniques','Bâtiments relais, Jendouba','Station de relevage, Sfax','VRD Enfidha II, lot 1','Éclairage public, Béja','Réseau AEP, Siliana'],
+             ar:['المنطقة الصناعية وادي الزيتون، الطرقات والشبكات','سياج المنطقة الصناعية مرناق','دراسات جيوتقنية','مبانٍ صناعية، جندوبة','محطة ضخ، صفاقس','الطرقات والشبكات النفيضة 2، القسط 1','الإنارة العمومية، باجة','شبكة الماء الصالح للشرب، سليانة']};
+const L = (ref, ph, amt, s, next, d, o, prov) => ({ref, ph, amt, s, next, d, o, prov:!!prov});
+// d: days to next deadline (negative = overdue); o: object index or custom string
+let LOTS = [];  // filled by load() from /api/portfolio
+const objOf = l => typeof l.o === 'number' ? OBJ[LANG][l.o] : l.o;
+const ddmm = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const fmtAmt = a => a == null ? '—' : a.toFixed(a < 1 ? 3 : 1).replace('.', ',');
+const relD = d => d < 0 ? '+' + (-d) + (LANG === 'ar' ? ' ي' : ' j') : d === 0 ? t('today') : t('in_d', {n:d});
+let TODAY = new Date();
+const dateOf = d => { const x = new Date(TODAY); x.setDate(x.getDate() + d); return String(x.getDate()).padStart(2,'0') + '/' + String(x.getMonth()+1).padStart(2,'0') + '/' + x.getFullYear(); };
+const byRef = r => LOTS.find(l => l.ref === r);
+
+/* ---------------- state ---------------- */
+let ROLE = 'chg', SEL = null, MODE = 'plan';
+let STATE = 'all', PHASE = 'all', QUERY = '';
+const SORT = {k:'d', dir:1};
+const PER = 15; let PAGE = 1;
+
+/* ---------------- routing ---------------- */
+const VIEWS = ['plan','ao11','m04','import'];
+function show(){
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
+  $$('[data-view]').forEach(s => s.classList.toggle('on', s.dataset.view === v));
+  $$('[data-nav]').forEach(a => a.dataset.nav === v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  if (v === 'plan') requestAnimationFrame(drawPlan);
+  $$('section.on .track .stp.cur').forEach(st => st.scrollIntoView({inline:'center', block:'nearest'}));
+  window.scrollTo(0, 0);
+}
+function go(hash){
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => { location.hash = hash; show(); });
+  else location.hash = hash;
+}
+addEventListener('hashchange', show);
+
+/* ---------------- portfolio: counts ---------------- */
+function counts(){
+  $('#k-late').textContent = LOTS.filter(l => l.s === 'late').length;
+  $('#k-soon').textContent = LOTS.filter(l => l.s === 'soon').length;
+  $('#k-prov').textContent = LOTS.filter(l => l.prov).length;
+  $('#k-amt').innerHTML = fmtAmt(LOTS.reduce((s, l) => s + (l.amt || 0), 0)) + '<em>' + t('mdt') + '</em>';
+}
+
+/* ---------------- portfolio: plan ---------------- */
+function squarify(items, x, y, w, h){
+  const out = [], total = items.reduce((s, i) => s + i.v, 0); if (!total) return out;
+  const k = w * h / total; let rest = items.map(i => ({...i, a:i.v * k}));
+  while (rest.length){
+    const short = Math.min(w, h);
+    const worst = r => { const s = r.reduce((a, b) => a + b.a, 0), mx = Math.max(...r.map(q => q.a)), mn = Math.min(...r.map(q => q.a)); return Math.max(short*short*mx/(s*s), (s*s)/(short*short*mn)); };
+    let row = [rest[0]], i = 1;
+    while (i < rest.length && worst([...row, rest[i]]) <= worst(row)){ row.push(rest[i]); i++; }
+    const s = row.reduce((a, b) => a + b.a, 0);
+    if (w >= h){ const cw = s / h; let cy = y; row.forEach(r => { const rh = r.a / cw; out.push({...r, x, y:cy, w:cw, h:rh}); cy += rh; }); x += cw; w -= cw; }
+    else { const rh = s / w; let cx = x; row.forEach(r => { const rw = r.a / rh; out.push({...r, x:cx, y, w:rw, h:rh}); cx += rw; }); y += rh; h -= rh; }
+    rest = rest.slice(i);
+  }
+  return out;
+}
+const el = (n, a = {}, p) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const squash = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\s/.\-'’]/g, '');
+const matchQ = l => !QUERY || squash([l.ref, objOf(l), t('ph_' + l.ph), NEXT[l.next][LANG], t('s_' + l.s)].join(' ')).includes(QUERY);
+const matchS = (l, st = STATE) => st === 'all' || (st === 'prov' ? l.prov : l.s === st);
+const visible = l => matchS(l) && matchQ(l) && (MODE !== 'table' || PHASE === 'all' || l.ph === PHASE);
+let GEOM = {};
+function drawPlan(){
+  const box = $('#planbox'), svg = $('#planmap');
+  if (!box.offsetParent || MODE !== 'plan') return;
+  const W = box.clientWidth, H = box.clientHeight, rtl = LANG === 'ar', stacked = W < 600;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = '';
+  const defs = el('defs', {}, svg);
+  const pat = el('pattern', {id:'hatch', width:7, height:7, patternUnits:'userSpaceOnUse', patternTransform:'rotate(45)'}, defs);
+  el('rect', {width:7, height:7, fill:'var(--late)'}, pat);
+  el('line', {x1:0, y1:0, x2:0, y2:7, stroke:'var(--late-line)', 'stroke-width':1.6, 'stroke-opacity':.5}, pat);
+  const pad = 18, padB = stacked ? 18 : 50, road = 16, head = 30;
+  const zones = [0,1,2,3,4,5].map(p => { const lots = LOTS.filter(l => l.ph === p).map(l => ({...l, v:Math.pow(Math.max(l.amt || 0, .05), .62)}))  /* shortcut: unknown amount drawn at the 50 kDT floor until the annual plan import gives estimates */.sort((a, b) => b.v - a.v); return {p, lots, v:lots.reduce((s, l) => s + l.v, 0)}; });
+  const tot = zones.reduce((s, z) => s + z.v, 0);
+  const span = (stacked ? H - pad - padB : W - pad*2) - road*5, minS = stacked ? 160 : 100;
+  const free = Math.max(0, span - minS * 6), sizes = zones.map(z => free && tot ? minS + free * z.v / tot : span / 6);
+  // roads: the ground between zones
+  el('rect', {x:pad - road/2, y:pad - road/2, width:W - pad*2 + road, height:H - pad - padB + road, fill:'var(--road)', rx:2}, svg);
+  GEOM = {}; let cur = pad;
+  zones.forEach((z, zi) => {
+    const zs = sizes[zi];
+    let zx, zy, zw, zh;
+    if (stacked){ zx = pad; zy = cur; zw = W - pad*2; zh = zs; }
+    else { zw = zs; zh = H - pad - padB; zy = pad; zx = rtl ? W - cur - zs : cur; }
+    cur += zs + road;
+    // centre line on the road after this zone
+    if (zi < 5){
+      if (stacked) el('line', {x1:pad, x2:W - pad, y1:zy + zh + road/2, y2:zy + zh + road/2, stroke:'var(--road-mark)', 'stroke-width':1.5, 'stroke-dasharray':'8 7'}, svg);
+      else { const rx = rtl ? zx - road/2 : zx + zw + road/2; el('line', {x1:rx, x2:rx, y1:pad, y2:H - padB, stroke:'var(--road-mark)', 'stroke-width':1.5, 'stroke-dasharray':'8 7'}, svg); }
+    }
+    const g = el('g', {}, svg);
+    el('rect', {x:zx, y:zy, width:zw, height:zh, fill:'var(--plan)', stroke:'var(--navy)', 'stroke-width':2}, g);
+    el('line', {x1:zx, x2:zx + zw, y1:zy + head, y2:zy + head, stroke:'var(--line)'}, g);
+    const tx = el('text', {x:rtl ? zx + zw - 10 : zx + 10, y:zy + 19, 'font-size':12, 'font-weight':600, fill:'var(--navy)', 'text-anchor':'start', direction:rtl ? 'rtl' : 'ltr'}, g);
+    tx.textContent = t('ph_' + z.p);
+    const cnt = el('text', {x:rtl ? zx + 10 : zx + zw - 10, y:zy + 19, 'font-size':11.5, fill:'var(--ink-3)', 'text-anchor':rtl ? 'start' : 'end'}, g);
+    cnt.textContent = z.lots.length;
+    const ip = 6, rects = squarify(z.lots, zx + ip, zy + head + ip, zw - ip*2, zh - head - ip*2);
+    rects.forEach(r => {
+      const gap = 2.5, x = r.x + gap/2, y = r.y + gap/2, w = Math.max(0, r.w - gap), h = Math.max(0, r.h - gap);
+      const rx = rtl ? (zx + zx + zw) - x - w : x; // mirror inside zone for RTL
+      const lg = el('g', {class:'lot', tabindex:0, role:'button', 'data-ref':r.ref, 'aria-label':`${r.ref}, ${objOf(r)}, ${fmtAmt(r.amt)} ${t('mdt')}, ${t('s_' + r.s)}${r.prov ? ', ' + t('prov') : ''}`}, g);
+      if (!visible(r)) lg.classList.add('dim');
+      if (QUERY && visible(r)) lg.classList.add('hit');
+      el('rect', {class:'body', x:rx, y, width:w, height:h, fill:r.s === 'late' ? 'url(#hatch)' : `var(--${r.s})`}, lg);
+      el('rect', {class:'edge', x:rx + .5, y:y + .5, width:Math.max(0, w - 1), height:Math.max(0, h - 1), fill:'none', stroke:`var(--${r.s}-line)`, 'stroke-width':r.s === 'late' ? 1.5 : 1, 'stroke-dasharray':r.prov ? '5 3.5' : 'none'}, lg);
+      const fit = r.ref.length * 7.6 + 16, big = w > Math.max(92, fit) && h > 46, mid = w > fit && h > 26;
+      const ax = rtl ? rx + w - 9 : rx + 9, anchor = rtl ? 'end' : 'start';
+      if (mid){
+        const tr = el('text', {x:ax, y:y + 18, 'font-size':big && w > 150 && h > 80 ? 15 : 12.5, 'font-weight':600, fill:'var(--ink)', 'text-anchor':anchor}, lg);
+        tr.textContent = r.ref;
+        if (big){
+          const ta = el('text', {x:ax, y:y + (w > 150 && h > 80 ? 37 : 33), 'font-size':11.5, fill:`var(--${r.s}-t)`, 'font-weight':500, 'text-anchor':'start', direction:rtl ? 'rtl' : 'ltr'}, lg);
+          ta.textContent = fmtAmt(r.amt) + ' ' + t('mdt') + (r.s === 'late' || r.s === 'soon' ? ' · ' + relD(r.d) : '');
+          if (ta.getComputedTextLength() > w - 16) ta.textContent = fmtAmt(r.amt) + ' ' + t('mdt'); // narrow lot: the date lives in the tooltip
+          if (w > 170 && h > 96){ const to = el('text', {x:ax, y:y + h - 12, 'font-size':11.5, fill:'var(--ink-2)', 'text-anchor':'start', direction:rtl ? 'rtl' : 'ltr'}, lg); to.textContent = NEXT[r.next][LANG]; }
+        }
+      } else if (h > fit && w > 24){
+        const cx = rx + w/2 + 4, cy = y + h/2;
+        const tv = el('text', {x:cx, y:cy, transform:`rotate(-90 ${cx} ${cy})`, 'font-size':12, 'font-weight':600, fill:'var(--ink)', 'text-anchor':'middle'}, lg);
+        tv.textContent = r.ref;
+      }
+      GEOM[r.ref] = {x:rx, y, w, h};
+    });
+  });
+  placeSel();
+}
+function placeSel(){
+  const sb = $('#selbox'), g = SEL && GEOM[SEL];
+  if (!g || MODE !== 'plan'){ sb.hidden = true; return; }
+  sb.hidden = false; Object.assign(sb.style, {left:g.x - 3 + 'px', top:g.y - 3 + 'px', width:g.w + 6 + 'px', height:g.h + 6 + 'px'});
+}
+new ResizeObserver(() => drawPlan()).observe($('#planbox'));
+document.fonts.ready.then(drawPlan);
+
+const plan = $('#planmap'), tip = $('#tip');
+plan.addEventListener('mousemove', e => {
+  const g = e.target.closest('.lot'); if (!g){ tip.hidden = true; return; }
+  const l = byRef(g.dataset.ref), b = $('#planbox').getBoundingClientRect();
+  tip.innerHTML = `<b>${l.ref}</b><p>${esc(objOf(l))}</p><div class="row"><span>${t('th_phase')}</span><span>${t('ph_' + l.ph)}</span></div><div class="row"><span>${t('th_amt')}</span><span>${fmtAmt(l.amt)} ${t('mdt')}</span></div><div class="row"><span>${esc(NEXT[l.next][LANG])}</span><span class="st ${l.s}">${relD(l.d)}</span></div>${l.prov ? `<div class="row"><span class="muted">${t('lg_prov')}</span><span class="sw prov"></span></div>` : ''}`;
+  tip.hidden = false;
+  let x = e.clientX - b.left + 14, y = e.clientY - b.top + 14;
+  if (x + 270 > b.width) x -= 290; if (y + 140 > b.height) y -= 150;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+plan.addEventListener('mouseleave', () => tip.hidden = true);
+plan.addEventListener('click', e => { const g = e.target.closest('.lot'); if (g) select(g.dataset.ref); });
+plan.addEventListener('dblclick', e => { const g = e.target.closest('.lot'); if (g) openLot(g.dataset.ref); });
+plan.addEventListener('keydown', e => { const g = e.target.closest('.lot'); if (g && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); SEL === g.dataset.ref ? openLot(SEL) : select(g.dataset.ref); } });
+addEventListener('keydown', e => { if (e.key === 'Escape'){ if (!$('#pop')?.hidden) closePop(); else if (SEL){ SEL = null; placeSel(); renderSide(); } } });
+const OPENABLE = {'M-04/2025':'m04'};  // real dossier page: next step
+function openLot(ref){ if (OPENABLE[ref]) go(OPENABLE[ref]); }
+function select(ref){ SEL = ref; placeSel(); renderSide(); $$('.todo li').forEach(li => li.classList.toggle('hit', li.dataset.ref === ref)); }
+
+const update = () => { PAGE = 1; drawPlan(); renderTable(); };
+function clearFilters(){ STATE = 'all'; PHASE = 'all'; QUERY = ''; $('#q').value = ''; update(); }
+$('#legend').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; STATE = STATE === b.dataset.s ? 'all' : b.dataset.s; update(); });
+$('#q').addEventListener('input', e => { QUERY = squash(e.target.value); update(); });
+$('#clear').addEventListener('click', clearFilters);
+$('#phtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PHASE = b.dataset.p === 'all' ? 'all' : +b.dataset.p; PAGE = 1; renderTable(); });
+$('#thead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return; SORT.dir = SORT.k === th.dataset.k ? -SORT.dir : 1; SORT.k = th.dataset.k; PAGE = 1; renderTable(); });
+addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input,textarea,[contenteditable="true"]') && $('[data-view="plan"]').classList.contains('on')){ e.preventDefault(); $('#q').focus(); } });
+$('#pfmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; MODE = b.dataset.m; $$('#pfmode button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#planbox').hidden = MODE !== 'plan'; $('#tblwrap').hidden = MODE !== 'table'; $('.legend .note').hidden = MODE !== 'plan'; renderTable(); if (MODE === 'plan') drawPlan(); });
+
+function renderFilters(){
+  const base = LOTS.filter(matchQ), inS = base.filter(l => matchS(l));
+  $$('#legend button').forEach(b => { b.querySelector('.ct').textContent = base.filter(l => matchS(l, b.dataset.s)).length; b.setAttribute('aria-pressed', b.dataset.s === STATE); });
+  $('#phtabs').innerHTML = ['all', 0, 1, 2, 3, 4, 5].map(p => `<button type="button" role="tab" aria-selected="${p === PHASE}" data-p="${p}">${p === 'all' ? t('f_all') : t('ph_' + p)}<span class="ct">${(p === 'all' ? inS : inS.filter(l => l.ph === p)).length}</span></button>`).join('');
+  $('#clear').hidden = STATE === 'all' && PHASE === 'all' && !QUERY;
+}
+const SEV = {late:0, soon:1, ok:2, wait:3};
+const SORTKEY = {ref:l => l.ref, obj:l => objOf(l), ph:l => l.ph, amt:l => l.amt || 0, d:l => l.d, s:l => SEV[l.s] * 1000 + l.d};
+function renderTable(){
+  renderFilters();
+  const f = SORTKEY[SORT.k]; let rows = LOTS.filter(visible).sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'string' ? x.localeCompare(y, LANG, {numeric:true}) : x - y) * SORT.dir; });
+  $$('#thead th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === SORT.k ? (SORT.dir > 0 ? 'ascending' : 'descending') : 'none'));
+  const pages = Math.max(1, Math.ceil(rows.length / PER)); PAGE = Math.min(PAGE, pages);
+  const first = (PAGE - 1) * PER, all = rows; rows = rows.slice(first, first + PER);
+  const nums = Array.from({length:pages}, (_, i) => i + 1);
+  $('#pager').hidden = all.length <= PER;
+  $('#pager').innerHTML = `<span class="ct">${t('pg_of', {a:first + 1, b:first + rows.length, n:all.length})}</span>
+    <button class="btn sm ghost" type="button" data-pg="${PAGE - 1}" aria-label="${t('pg_prev')}" ${PAGE === 1 ? 'disabled' : ''}><svg class="i flip"><use href="#i-back"/></svg></button>
+    ${nums.map(n => `<button class="btn sm ${n === PAGE ? 'primary' : 'ghost'}" type="button" data-pg="${n}" ${n === PAGE ? 'aria-current="page"' : ''}>${n}</button>`).join('')}
+    <button class="btn sm ghost" type="button" data-pg="${PAGE + 1}" aria-label="${t('pg_next')}" ${PAGE === pages ? 'disabled' : ''}><svg class="i nx"><use href="#i-back"/></svg></button>`;
+  $('#tbody').innerHTML = !rows.length ? `<tr class="empty"><td colspan="6">${t('empty')}<button class="btn sm" type="button" data-clear>${t('clear')}</button></td></tr>` : rows.map(l => `<tr data-ref="${l.ref}" tabindex="0"><td class="ref">${l.ref}</td><td>${esc(objOf(l))}</td><td>${t('ph_' + l.ph)}</td><td class="num">${fmtAmt(l.amt)}</td><td>${esc(NEXT[l.next][LANG])}${l.prov ? ` <span class="sw prov" title="${t('prov')}"></span>` : ''}</td><td><span class="st ${l.s}"><span class="sw ${l.s}"></span>${relD(l.d)}</span></td></tr>`).join('');
+}
+$('#pager').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (!b || b.disabled) return; PAGE = +b.dataset.pg; renderTable(); $('#tblwrap').scrollIntoView({block:'nearest'}); });
+$('#tbody').addEventListener('keydown', e => { const r = e.target.closest('tr[data-ref]'); if (r && e.key === 'Enter') r.click(); });
+$('#tbody').addEventListener('click', e => { if (e.target.closest('[data-clear]')){ clearFilters(); return; } const r = e.target.closest('tr[data-ref]'); if (r){ select(r.dataset.ref); if (OPENABLE[r.dataset.ref]) openLot(r.dataset.ref); } });
+
+/* ---------------- portfolio: side ---------------- */
+let TODO = [];
+const tagHtml = g => g === 'r' ? `<span class="tag legal">${LANG === 'ar' ? 'ترتيبي' : 'réglementaire'}</span>` : g === 'c' ? `<span class="tag legal">${t('tag_c')}</span>` : g === 'i' ? `<span class="tag int">${t('tag_i')}</span>` : `<span class="tag legal">${LANG === 'ar' ? g.replace('art.', 'الفصل') : g}</span>`;
+function renderSide(){
+  const side = $('#side');
+  if (SEL){
+    const l = byRef(SEL), op = OPENABLE[SEL];
+    side.innerHTML = `<div class="insp">
+      <button class="btn sm ghost" type="button" id="back" style="align-self:flex-start"><svg class="i flip"><use href="#i-back"/></svg>${t('insp_back')}</button>
+      <div><div class="refbig">${l.ref}</div><div class="obj">${esc(objOf(l))}</div></div>
+      <div class="kv"><div><small>${t('insp_phase')}</small><b>${t('ph_' + l.ph)}</b></div><div><small>${t('insp_amt')}</small><b>${fmtAmt(l.amt)} ${t('mdt')}</b></div><div><small>${t('insp_owner')}</small><b>${t('user_chg')}</b></div><div><small>${t('th_state')}</small><b class="st ${l.s}"><span class="sw ${l.s}${l.prov ? ' prov' : ''}"></span>${t('s_' + l.s)}</b></div></div>
+      <div class="nextbox"><small>${t('insp_next')}</small><b>${esc(NEXT[l.next][LANG])}</b><span class="st ${l.s}">${relD(l.d)} · ${dateOf(l.d)}</span>${l.prov ? ` <span class="muted">· ${t('prov')}</span>` : ''}</div>
+      ${op ? `<button class="btn primary" type="button" id="openbtn" style="align-self:flex-start">${t(op === 'm04' ? 'open_m' : 'open')}<svg class="i flip"><use href="#i-arrow"/></svg></button>` : `<p class="muted" style="margin:0">${t('insp_demo')}</p>`}
+    </div>`;
+    $('#back').onclick = () => { SEL = null; placeSel(); renderSide(); };
+    if (op) $('#openbtn').onclick = () => openLot(SEL);
+    return;
+  }
+  const dg = ROLE === 'dg', items = dg ? TODO.filter(x => x.esc) : TODO;
+  side.innerHTML = `<div class="side-h"><h2>${t(dg ? 'esc' : 'todo')}</h2><span>${items.length} ${t('items')}</span></div><div class="sub">${t(dg ? 'esc_s' : 'todo_s')}</div>
+  <ul class="todo">${items.map(x => `<li data-ref="${x.ref}" tabindex="0"><span class="sw ${x.s}"></span><div><b>${x.ref} · ${esc(x.t[LANG])}</b><p>${esc(x.r[LANG])} ${tagHtml(x.tag)}</p></div><div class="d"><span class="st ${x.s}">${typeof x.d === 'number' ? relD(x.d) : x.d === 'today' ? t('today') : x.d[LANG]}</span><em>${dg ? t('esc_on', {d:x.esc}) : x.dd}</em></div>
+    <div class="act"><button class="btn sm ${x.b === 'b_review' || x.b === 'b_relance' ? 'primary' : ''}" type="button" data-go="${x.ref}">${t(x.b)}</button></div></li>`).join('')}</ul>
+  <div class="foot"><svg class="i"><use href="#i-info"/></svg><span>${t('foot')}</span></div>`;
+}
+$('#side').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (b){ e.stopPropagation(); OPENABLE[b.dataset.go] ? openLot(b.dataset.go) : select(b.dataset.go); return; }
+  const li = e.target.closest('.todo li'); if (li) select(li.dataset.ref);
+});
+$('#side').addEventListener('mouseover', e => { const li = e.target.closest('.todo li'); $$('.lot').forEach(g => g.classList.toggle('hit', !!li && g.dataset.ref === li.dataset.ref)); });
+$('#side').addEventListener('mouseleave', () => $$('.lot').forEach(g => g.classList.toggle('hit', !!QUERY && !g.classList.contains('dim'))));
+$('#side').addEventListener('keydown', e => { const li = e.target.closest('.todo li'); if (li && e.key === 'Enter') select(li.dataset.ref); });
+$('#role').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ROLE = b.dataset.role; $$('#role button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#uname').textContent = t(ROLE === 'dg' ? 'user_dg' : 'user_chg'); $('#avatar').textContent = ROLE === 'dg' ? 'DG' : 'SB'; SEL = null; placeSel(); renderSide(); });
+
+/* ---------------- tracks ---------------- */
+function track(id, steps){
+  $(id).innerHTML = steps.map(s => `<div class="stp ${s.c || ''}"><i></i><b>${t(s.k)}</b><span>${s.d}</span></div>`).join('');
+}
+function renderTracks(){
+  track('#track', [{k:'st_0', d:'12/01/2026'}, {k:'st_1', d:'15/07/2026'}, {k:'st_2', d:'30/08/2026'}, {k:'st_3', d:t('late_since'), c:'cur'}, {k:'st_4', d:'~15/12', c:'fut'}, {k:'st_5', d:'~05/01', c:'fut'}, {k:'st_6', d:'~20/01', c:'fut'}, {k:'st_7', d:'~02/2027', c:'fut'}]);
+  track('#track2', [{k:'xs_0', d:'15/01/2026'}, {k:'xs_1', d:'10/04/2026'}, {k:'xs_2', d:'08/07/2026'}, {k:'xs_3', d:t('xs_due'), c:'cur'}, {k:'xs_4', d:'~05/04/2027', c:'fut'}, {k:'xs_5', d:'~05/04/2028', c:'fut'}]);
+  $$('#track2 .stp.cur').forEach(s => { s.querySelector('i').style.cssText = 'background:var(--soon);border-color:var(--soon-line)'; s.querySelector('span').style.color = 'var(--soon-t)'; });
+  $('#track2 .stp:nth-child(3)').style.setProperty('--x', 1);
+}
+
+/* ---------------- dossier: values & sources ---------------- */
+const SRC = {
+  today:{o:{fr:'Date du jour',ar:'تاريخ اليوم'}, c:{fr:'Vérifiée',ar:'متثبَّت منها'}, q:'Date système du serveur AFI.'},
+  ref:{o:{fr:'Fiche dossier',ar:'بطاقة الملف'}, c:{fr:'Vérifiée',ar:'متثبَّت منها'}, q:'Fichier de suivi importé : « AO <mark>11/2025</mark> ».'},
+  obj:{o:{fr:'Avis d\'appel d\'offres TUNEPS',ar:'إعلان طلب العروض على TUNEPS'}, c:{fr:'Vérifiée',ar:'متثبَّت منها'}, q:'« Objet : <mark>Aménagement de la zone industrielle Oued Zitoun</mark>, voirie et réseaux »'},
+  open:{o:{fr:'PV d\'ouverture des plis, p. 1',ar:'محضر فتح العروض، ص 1'}, c:{fr:'Vérifiée',ar:'متثبَّت منها'}, q:'« La séance d\'ouverture s\'est tenue le <mark>30 août 2026</mark> à 10h00… »'},
+  j120:{o:{fr:'Règle : validité 120 jours depuis l\'ouverture',ar:'قاعدة: صلوحية 120 يومًا من الفتح'}, c:{fr:'Vérifiée à la source',ar:'متثبَّت منها في المصدر'}, q:'30/08/2026 + 120 jours = <mark>28/12/2026</mark>. Source : PV d\'ouverture, p. 1.'},
+  ext:{o:{fr:'Proposition de l\'agent',ar:'اقتراح الوكيل'}, c:{fr:'À vérifier : aucune durée imposée trouvée',ar:'للتثبت: لا توجد مدة مفروضة'}, q:'28/12/2026 + 60 jours = <mark>26/02/2027</mark>. La durée est un choix du service.', alt:{v:'27/01/2027', q:'Durée la plus fréquente dans les lettres 2024–2025 : 30 jours. 28/12/2026 + 30 jours = <mark>27/01/2027</mark>.'}},
+  dur:{o:{fr:'Proposition de l\'agent',ar:'اقتراح الوكيل'}, c:{fr:'À vérifier',ar:'للتثبت'}, q:'Durée observée dans <mark>4 lettres</mark> de prorogation précédentes (2024–2025).', alt:{v:'30 jours', q:'Relu : 3 lettres sur 4 prorogent de <mark>30 jours</mark>, une seule de 60 jours.'}},
+  gar:{o:{fr:'DCE, CCAP',ar:'ملف طلب العروض، كراس الشروط الإدارية'}, c:{fr:'À vérifier : article non lu par l\'OCR',ar:'للتثبت: فصل لم تقرأه تقنية التعرف الضوئي'}, q:'La page 7 du CCAP est mal numérisée. Ouvrez le document pour confirmer.', alt:{v:'garantie provisoire (CCAP, art. 12)', q:'Page 7 relue à 300 dpi : « Art. 12. La <mark>garantie provisoire</mark> reste valable jusqu\'à la signature du marché. »'}},
+  reply:{o:{fr:'Proposition de l\'agent',ar:'اقتراح الوكيل'}, c:{fr:'Vérifiée (calcul)',ar:'متثبَّت منها (حساب)'}, q:'27/11/2026 + 13 jours, avant l\'échéance J120.'}
+};
+const pop = document.createElement('div'); pop.className = 'pop'; pop.id = 'pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); document.body.appendChild(pop);
+let popChip = null;
+function openPop(c){
+  closePop(); popChip = c; c.setAttribute('aria-expanded', 'true');
+  popView(c);
+  pop.hidden = false;
+  const r = c.getBoundingClientRect(), pw = Math.min(340, innerWidth - 32);
+  let x = r.left + scrollX; x = Math.max(16, Math.min(x, innerWidth - pw - 16));
+  pop.style.left = x + 'px'; pop.style.top = r.bottom + scrollY + 8 + 'px';
+  ($('#popok') || $('#popx')).focus({preventScroll:true});
+}
+function popShell(c, inner){
+  const s = SRC[c.dataset.src], low = c.classList.contains('low');
+  const conf = c.dataset.edited ? t('p_edited', {u:t('user_chg')}) : c.dataset.ok ? t('p_done') : s.c[LANG];
+  pop.innerHTML = `<div class="h"><b>${esc(c.textContent)}</b><button class="btn sm ghost icon" style="width:28px" type="button" id="popx" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <dl><dt>${t('p_org')}</dt><dd>${esc(c.dataset.edited ? t('p_by_hand') : s.o[LANG])}</dd><dt>${t('p_conf')}</dt><dd class="st ${low ? 'late' : 'ok'}">${esc(conf)}</dd></dl>${inner}`;
+  $('#popx').onclick = closePop;
+}
+function popView(c){
+  const s = SRC[c.dataset.src], low = c.classList.contains('low');
+  popShell(c, `<blockquote dir="ltr">${s.q}</blockquote>
+    <div class="a">${low ? `<button class="btn sm primary wide" type="button" id="popok"><svg class="i"><use href="#i-check"/></svg>${t('p_ok')}</button>` : ''}<button class="btn sm" type="button" id="popfix"><svg class="i"><use href="#i-edit"/></svg>${t('p_fix')}</button><button class="btn sm" type="button" id="popre"><svg class="i"><use href="#i-redo"/></svg>${t('p_regen')}</button><button class="btn sm ghost" type="button" data-toast="t_src"><svg class="i"><use href="#i-file"/></svg>${t('p_src2')}</button></div>`);
+  const ok = $('#popok'); if (ok) ok.onclick = () => resolve(c);
+  $('#popfix').onclick = () => popEdit(c);
+  $('#popre').onclick = () => popRegen(c);
+}
+function popEdit(c){
+  popShell(c, `<form class="pfix" id="pfix"><label class="sr" for="pfin">${t('p_fix')}</label><input id="pfin" autocomplete="off">
+    <div class="a"><button class="btn sm primary" type="submit"><svg class="i"><use href="#i-check"/></svg>${t('p_save')}</button><button class="btn sm ghost" type="button" id="pfback">${t('p_cancel')}</button></div><p class="pnote">${t('p_fix_note')}</p></form>`);
+  const inp = $('#pfin'); inp.value = c.textContent; inp.focus(); inp.select();
+  $('#pfback').onclick = () => popView(c);
+  $('#pfix').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return inp.focus(); c.textContent = v; c.dataset.edited = 1; toast(t('t_fixed')); resolve(c); };
+}
+function popRegen(c){
+  const s = SRC[c.dataset.src];
+  popShell(c, `<div class="regen" role="status"><span class="spin"></span>${t('p_regen_run')}</div>`);
+  setTimeout(() => {
+    if (popChip !== c) return;
+    if (!s.alt || s.alt.v === c.textContent){ popView(c); pop.querySelector('blockquote').insertAdjacentHTML('beforebegin', `<p class="pnote same" role="status">${t('p_same')}</p>`); return; }
+    popShell(c, `<div class="alt"><small>${t('p_alt')}</small><b>${esc(s.alt.v)}</b><blockquote dir="ltr">${s.alt.q}</blockquote></div>
+      <div class="a"><button class="btn sm primary" type="button" id="popuse"><svg class="i"><use href="#i-check"/></svg>${t('p_use')}</button><button class="btn sm ghost" type="button" id="popkeep">${t('p_keep')}</button></div>`);
+    $('#popuse').focus();
+    $('#popuse').onclick = () => { c.textContent = s.alt.v; toast(t('t_regen')); resolve(c); };
+    $('#popkeep').onclick = () => popView(c);
+  }, 900);
+}
+function resolve(c){ c.classList.remove('low'); c.dataset.ok = 1; closePop(); refresh(); const n = $$('#sheet .chip.low')[0]; if (n){ n.focus(); openPop(n); } }
+function closePop(){ pop.hidden = true; if (popChip){ popChip.setAttribute('aria-expanded', 'false'); popChip = null; } }
+document.addEventListener('click', e => { if (!pop.hidden && !e.composedPath().includes(pop) && !e.target.closest('.chip')) closePop(); });
+I18N.fr.t_src = 'Le document source s\'ouvrirait à la page citée (démo).'; I18N.ar.t_src = 'تُفتح الوثيقة المصدر في الصفحة المذكورة (عرض).';
+
+const sheet = $('#sheet');
+sheet.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c){ e.stopPropagation(); popChip === c ? closePop() : openPop(c); } const p = e.target.closest('.para'); if (p) setReading(p); });
+sheet.addEventListener('mouseover', e => { const p = e.target.closest('.para'); if (p) setReading(p); });
+function setReading(p){ $$('.para').forEach(x => x.classList.toggle('reading', x === p)); $('#reading').textContent = t('reading', {n:p.id.slice(1)}); }
+$('#chk').addEventListener('click', () => { const n = $$('#sheet .chip.low')[0]; if (n){ n.scrollIntoView({block:'center', behavior:'smooth'}); setTimeout(() => { n.focus(); openPop(n); }, 250); } });
+function refresh(){
+  const low = $$('#sheet .chip.low').length, pend = $$('.edit:not(.done)').length;
+  const b = $('#chk'); b.classList.toggle('done', !low); $('#chk-t').textContent = low ? t('to_check', {n:low}) : t('checked');
+  b.querySelector('use').setAttribute('href', low ? '#i-hatch' : '#i-check');
+  $('#submit').disabled = !!(low || pend);
+  $('#submit').title = low || pend ? (LANG === 'ar' ? 'تثبّتوا من القيم وعالجوا الاقتراحات قبل الإحالة.' : 'Vérifiez les valeurs et traitez les propositions avant de transmettre.') : '';
+}
+$('#submit').addEventListener('click', () => toast(LANG === 'ar' ? 'أحيلت الرسالة إلى المدير العام للإمضاء (عرض).' : 'Lettre transmise au DG pour signature (démo).'));
+document.addEventListener('selectionchange', () => {
+  const s = getSelection(); if (!s.rangeCount || !$('[data-view="ao11"]').classList.contains('on')) return;
+  const tx = s.toString().trim(); if (!tx || !sheet.contains(s.anchorNode)) return;
+  $('#seltext').textContent = '« ' + (tx.length > 38 ? tx.slice(0, 38) + '…' : tx) + ' »'; $('#selpill').hidden = false;
+});
+$('#selx').addEventListener('click', () => $('#selpill').hidden = true);
+
+/* ---------------- dossier: context & picker ---------------- */
+const NAMES = {pv:'PV d\'ouverture', note:'Note DG 14/2026', rapport:'Rapport d\'évaluation', ccap:'DCE · CCAP', lettres:'Lettres 2024–2025', offres:'Offres financières (5)'};
+const ctxp = $('#ctxp');
+function addPill(key, name){
+  if (ctxp.querySelector(`.pill[data-doc="${CSS.escape(key)}"]`)) return;
+  const p = document.createElement('span'); p.className = 'pill'; p.dataset.doc = key;
+  p.innerHTML = `<svg class="i"><use href="#i-${key === 'offres' ? 'lock' : 'file'}"/></svg><span>${esc(name)}</span><button class="x" type="button" aria-label="Retirer"><svg class="i"><use href="#i-x"/></svg></button>`;
+  ctxp.insertBefore(p, ctxp.querySelector('.picker'));
+  const cb = $(`#pk input[data-doc="${key}"]`); if (cb) cb.checked = true;
+}
+function removePill(key){ ctxp.querySelector(`.pill[data-doc="${CSS.escape(key)}"]`)?.remove(); const cb = $(`#pk input[data-doc="${key}"]`); if (cb) cb.checked = false; }
+$('#pickbtn').addEventListener('click', e => { e.stopPropagation(); const open = $('#pk').hidden; $('#pk').hidden = !open; $('#pickbtn').setAttribute('aria-expanded', open); });
+document.addEventListener('click', e => { if (!e.target.closest('.picker')){ $('#pk').hidden = true; $('#pickbtn').setAttribute('aria-expanded', 'false'); } });
+$('#pk').addEventListener('change', e => { const k = e.target.dataset.doc; e.target.checked ? addPill(k, NAMES[k]) : removePill(k); });
+ctxp.addEventListener('click', e => { const x = e.target.closest('.pill[data-doc] .x'); if (x) removePill(x.closest('.pill').dataset.doc); });
+$('#docs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.doc === 'lettre') return; addPill(b.dataset.doc, NAMES[b.dataset.doc]); toast(t('r_ctx', {d:NAMES[b.dataset.doc]})); });
+$('#scope').addEventListener('click', e => { const b = e.target.closest('button'); if (b) $$('#scope button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+
+/* ---------------- dossier: edits ---------------- */
+const ALTS = {
+  p3:['Conformément au procès-verbal d\'ouverture des plis du 30/08/2026, la validité de votre offre expire le 28/12/2026.',
+      'Les plis ayant été ouverts le 30/08/2026 (procès-verbal d\'ouverture), votre offre reste valable jusqu\'au 28/12/2026.'],
+  p5:['Nous vous saurions gré de nous faire parvenir votre accord écrit, accompagné de la garantie provisoire prorogée, au Service des marchés avant le 10/12/2026.',
+      'Merci de transmettre au Service des marchés, avant le 10/12/2026, votre accord écrit et la garantie provisoire prorogée.']
+};
+const CHIPIFY = [['30/08/2026', 'open'], ['28/12/2026', 'j120'], ['10/12/2026', 'reply']];
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('chip')){ e.preventDefault(); e.target.click(); } });
+const chipify = tx => { let h = esc(tx); CHIPIFY.forEach(([v, k]) => h = h.replace(v, `<span class="chip" role="button" tabindex="0" data-src="${k}">${v}</span>`)); return h; };
+const ACTS = () => `<button class="btn sm primary" data-a="ok" type="button"><svg class="i"><use href="#i-check"/></svg>${t('a_ok')}</button><button class="btn sm" data-a="no" type="button"><svg class="i"><use href="#i-x"/></svg>${t('a_no')}</button><button class="btn sm" data-a="mod" type="button"><svg class="i"><use href="#i-edit"/></svg>${t('a_mod')}</button><button class="btn sm ghost" data-a="regen" type="button"><svg class="i"><use href="#i-redo"/></svg>${t('a_regen')}</button>`;
+function fillActs(){ $$('.edit:not(.done) .ea').forEach(ea => { if (!ea.querySelector('[contenteditable]') && !ea.closest('.edit').querySelector('ins[contenteditable="true"]')) ea.innerHTML = ACTS(); }); }
+function markPending(){
+  $$('.para').forEach(p => p.classList.remove('pending'));
+  $$('.edit:not(.done)').forEach(c => $('#' + c.dataset.target)?.classList.add('pending'));
+  refresh();
+}
+$('#msgs').addEventListener('click', e => {
+  const ch = e.target.closest('.choices button'); if (ch){ ch.parentElement.remove(); addMsg(`<div class="w">${t('ag')}</div>${t(ch.dataset.i === 'keep60' ? 'r_keep' : 'r_var')}`); return; }
+  const b = e.target.closest('.edit [data-a]'); if (!b) return;
+  const card = b.closest('.edit'), p = $('#' + card.dataset.target), ins = card.querySelector('ins'), st = card.querySelector('.s');
+  const a = b.dataset.a;
+  if (a === 'ok'){
+    ins.contentEditable = 'false';
+    p.querySelector('p').innerHTML = chipify(ins.textContent.trim());
+    p.classList.add('applied'); setTimeout(() => p.classList.remove('applied'), 1600);
+    card.classList.add('done'); st.textContent = t('s_applied'); st.className = 's st ok';
+  } else if (a === 'no'){
+    card.classList.add('refused', 'done'); st.textContent = t('s_refused'); st.className = 's st wait';
+  } else if (a === 'mod'){
+    ins.contentEditable = 'true'; ins.focus();
+    card.querySelector('.ea').innerHTML = `<button class="btn sm primary" data-a="ok" type="button"><svg class="i"><use href="#i-check"/></svg>${t('a_apply')}</button><button class="btn sm" data-a="no" type="button"><svg class="i"><use href="#i-x"/></svg>${t('a_no')}</button>`;
+  } else if (a === 'regen'){
+    const alts = ALTS[card.dataset.key || card.dataset.target] || [ins.textContent];
+    card.dataset.alt = (+card.dataset.alt + 1) % alts.length; ins.textContent = alts[card.dataset.alt];
+    ins.animate([{opacity:.2}, {opacity:1}], {duration:280, easing:'cubic-bezier(.16,1,.3,1)'});
+  }
+  markPending();
+});
+$('#msgs').addEventListener('mouseover', e => { const c = e.target.closest('.edit'); $$('.para').forEach(p => p.classList.toggle('hot', !!c && !c.classList.contains('done') && p.id === c.dataset.target)); });
+$('#msgs').addEventListener('mouseleave', () => $$('.para').forEach(p => p.classList.remove('hot')));
+
+function addMsg(html, me){
+  const m = document.createElement('div'); m.className = 'msg' + (me ? ' me' : ''); m.innerHTML = html;
+  $('#msgs').appendChild(m); m.scrollIntoView({block:'end', behavior:'smooth'}); return m;
+}
+let staged = [], dictated = null;
+function stage(files){ for (const f of files) staged.push(f.name);
+  $('#tray').innerHTML = staged.map((n, i) => `<span class="pill"><svg class="i"><use href="#i-file"/></svg><span>${esc(n)}</span><button class="x" type="button" data-i="${i}" aria-label="Retirer"><svg class="i"><use href="#i-x"/></svg></button></span>`).join(''); }
+$('#file').addEventListener('change', e => { stage(e.target.files); e.target.value = ''; });
+$('#tray').addEventListener('click', e => { const x = e.target.closest('.x'); if (!x) return; staged.splice(+x.dataset.i, 1); stage([]); });
+const agent = $('#agent');
+['dragenter', 'dragover'].forEach(ty => agent.addEventListener(ty, e => { e.preventDefault(); agent.classList.add('dragging'); }));
+['dragleave', 'drop'].forEach(ty => agent.addEventListener(ty, e => { e.preventDefault(); if (ty === 'drop' || !agent.contains(e.relatedTarget)) agent.classList.remove('dragging'); }));
+agent.addEventListener('drop', e => stage(e.dataTransfer.files));
+$('#ask').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('#comp').requestSubmit(); } });
+let nEdit = 0;
+$('#comp').addEventListener('submit', e => {
+  e.preventDefault();
+  const tx = $('#ask').value.trim(); if (!tx && !staged.length) return;
+  const atts = staged.map(n => `<span class="att"><svg class="i" style="width:13px;height:13px"><use href="#i-file"/></svg>${esc(n)}</span> `).join('');
+  addMsg(`<div class="w">${t('you')}${dictated ? ' · ' + t('dictated') : ''}</div>${atts}<div>${esc(tx)}</div>${dictated ? `<span class="heard" dir="ltr">${t('heard')} : ${esc(dictated)}</span>` : ''}`, true);
+  staged.forEach(n => addPill('up-' + n, n)); const nf = staged.length; staged = []; stage([]);
+  $('#ask').value = ''; dictated = null;
+  setTimeout(() => {
+    if (!tx){ addMsg(`<div class="w">${t('ag')}</div>${t('r_files', {n:nf})}`); return; }
+    const old = $('#p5 p').textContent.trim(), key = 'p5x' + (++nEdit);
+    const neu = old + ' Sans réponse de votre part à cette date, nous vous adresserons une relance.';
+    ALTS[key] = [neu, old + ' À défaut de réponse à cette date, une relance vous sera adressée.'];
+    addMsg(`<div class="w">${t('ag')}</div>${t('r_add')}<div class="edit" data-target="p5" data-key="${key}" data-alt="0"><div class="eh"><svg class="i" style="width:13px;height:13px"><use href="#i-edit"/></svg>§5<span class="s"></span></div><div class="diff"><del>${esc(old)}</del><ins>${esc(neu)}</ins></div><div class="ea">${ACTS()}</div></div>`);
+    markPending();
+  }, 550);
+});
+
+/* dictation: simulated here; real build uses local Whisper fine-tuned on derja, through the 5090 */
+const SAY = 'zid jomla f §5 tqoul elli ken ma jawbouch qbal 10/12 n3awdou nab3thoulhom';
+const TR = {fr:'Ajoute au §5 : sans réponse avant le 10/12, nous les relancerons.', ar:'أضف إلى الفقرة 5: إن لم يردّوا قبل 10/12، نعيد مراسلتهم.'};
+let timer = null;
+$('#mic').addEventListener('click', () => {
+  const mic = $('#mic'), on = mic.getAttribute('aria-pressed') !== 'true';
+  mic.setAttribute('aria-pressed', on); mic.querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-mic');
+  mic.setAttribute('aria-label', t(on ? 'stop' : 'dictate')); $('#rec').classList.toggle('on', on);
+  clearInterval(timer);
+  if (on){ let i = 0; $('#ask').value = ''; $('#ask').dir = 'ltr';
+    timer = setInterval(() => { i += 3; $('#ask').value = SAY.slice(0, i); if (i >= SAY.length){ clearInterval(timer); setTimeout(() => { if (mic.getAttribute('aria-pressed') === 'true') mic.click(); }, 450); } }, 45);
+  } else if ($('#ask').value){ dictated = $('#ask').value; $('#ask').dir = ''; $('#ask').value = TR[LANG]; $('#ask').focus(); }
+});
+
+/* ---------------- execution ---------------- */
+$('#clause-ok').addEventListener('click', () => {
+  $('#clause').classList.add('ok'); $('#clause-st').dataset.i = 'x_cl_ok'; $('#clause-st').textContent = t('x_cl_ok'); $('#clause-st').style.color = 'var(--ok-t)';
+  $('#clause-act').remove(); $('#calc').classList.remove('prov');
+});
+
+/* ---------------- import ---------------- */
+let impStage = 0;
+$('#itbl').addEventListener('mouseover', e => { const c = e.target.closest('td[data-why]'); if (c) c.title = t(c.dataset.why); });
+$('#im-ok').addEventListener('click', () => {
+  $$('#itbl td.c-ok').forEach(c => c.title = t('im_conf'));
+  $('#im-ok').disabled = true; impStage = 1;
+  $('#okmsg').hidden = false; $('#okmsg-t').textContent = t('im_done1'); $('#okmsg .btn').hidden = true; $('#n-ok').textContent = '61 ✓'.replace(' ✓', '');
+});
+$('#im-prov').addEventListener('click', () => {
+  $$('#itbl td.c-doubt').forEach(c => { c.className = 'c-prov'; c.querySelector('small').textContent = t('im_provd'); });
+  $('#im-ok').disabled = true; $('#im-prov').disabled = true; impStage = 2;
+  $$('#steps li').forEach(li => { li.className = 'done'; });
+  $('#okmsg').hidden = false; $('#okmsg-t').textContent = t('im_done2'); $('#okmsg .btn').hidden = false;
+  $('#n-dbt').textContent = '0';
+});
+
+/* ---------------- misc ---------------- */
+let tt;
+function toast(msg){ const el2 = $('#toast'); el2.textContent = msg; el2.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el2.classList.remove('on'), 2600); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-toast]'); if (b) toast(t(b.dataset.toast)); });
+
+const mqDark = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (document.documentElement.dataset.theme || (mqDark.matches ? 'dark' : 'light')) === 'dark';
+function syncTheme(){ const d = isDark(), b = $('#theme'); b.querySelector('use').setAttribute('href', d ? '#i-sun' : '#i-moon'); b.setAttribute('aria-label', t(d ? 'theme_l' : 'theme_d')); b.title = t(d ? 'theme_l' : 'theme_d'); }
+$('#theme').addEventListener('click', () => { const v = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = v; try { localStorage.setItem('afi-theme', v); } catch (e) {} syncTheme(); });
+mqDark.addEventListener('change', syncTheme);
+function renderAll(){
+  syncTheme(); counts(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
+  $$('.edit.done .s').forEach(s => s.textContent = t(s.closest('.edit').classList.contains('refused') ? 's_refused' : 's_applied'));
+  if (impStage){ $('#okmsg-t').textContent = t(impStage === 2 ? 'im_done2' : 'im_done1'); $$('#itbl td.c-prov small').forEach(s => s.textContent = t('im_provd')); }
+  if (!pop.hidden && popChip) openPop(popChip);
+}
+async function load(){
+  try {
+    const r = await fetch('/api/portfolio'); if (!r.ok) throw new Error(r.status);
+    const p = await r.json();
+    TODAY = new Date(p.today + 'T00:00:00');
+    LOTS = p.items.map(i => {
+      const n = i.next, key = 'n' + i.id;
+      NEXT[key] = n ? {fr:n.label_fr, ar:n.label_ar} : {fr:'Lancement prévu au plan annuel', ar:'انطلاق مبرمج في المخطط السنوي'};
+      return {...L(i.ref, i.phase, i.amount == null ? null : i.amount / 1e6, i.state, key, n && n.days != null ? n.days : 0, i.objet, i.provisional), id:i.id, item:i};
+    });
+    TODO = p.items.filter(i => i.next && (i.state === 'late' || i.state === 'soon'))
+      .sort((a, b) => a.next.days - b.next.days)
+      .map(i => ({ref:i.ref, s:i.state, t:{fr:i.next.label_fr, ar:i.next.label_ar},
+        r:{fr:i.objet, ar:i.objet}, tag:i.next.category === 'reglementaire' ? 'r' : i.next.category === 'contractuel' ? 'c' : 'i',
+        d:i.next.days, dd:ddmm(i.next.due), b:i.j120_expired ? 'b_relance' : 'b_open', esc:i.state === 'late' ? ddmm(i.next.due) : null}));
+  } catch (e) {
+    $('#side').innerHTML = `<div class="foot"><span>${LANG === 'ar' ? 'تعذّر تحميل الملفات من الخادم.' : 'Impossible de charger les dossiers depuis le serveur.'} (${esc(String(e.message || e))})</span></div>`;
+  }
+  renderAll();
+}
+applyLang(); markPending(); setReading($('#p3')); show(); load();
+</script>

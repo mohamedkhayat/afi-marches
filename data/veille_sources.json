@@ -1,0 +1,8 @@
+[
+  {"name": "Présidence du Gouvernement : références légales des marchés publics", "url": "https://cgdp.pm.gov.tn/fr/articles-references-legales/49", "kind": "liste_textes",
+   "note": "Référence 3 du cahier des charges. Premier instantané : data/veille/snapshots/cgdp_references_2026-11-27.json"},
+  {"name": "Observatoire national des marchés publics (ONMP)", "url": "https://www.marchespublics.gov.tn/", "kind": "liste_textes",
+   "note": "Certificat TLS expiré au 27/11/2026 : la veille doit signaler « source inaccessible (certificat expiré) » et ne pas contourner la vérification. Aucun instantané."},
+  {"name": "lois.tn : décret 2014-1039 et textes modificatifs", "url": "https://www.lois.tn/doc/16035", "kind": "consolidation",
+   "note": "Source de data/legal/articles.jsonl ; un nouveau texte modificatif dans la liste signale un article à mettre à jour."}
+]

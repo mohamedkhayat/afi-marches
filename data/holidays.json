@@ -1,0 +1,261 @@
+{
+ "note": "Jours fériés chômés et payés en Tunisie. Week-end : samedi et dimanche. Le 14 janvier n'est plus férié depuis 2021 (Fête de la Révolution fixée au 17 décembre). Fêtes religieuses : dates estimées (estimate=true) à confirmer selon l'annonce officielle, ±1 j ; un jour supplémentaire peut être décrété.",
+ "weekend": [
+  5,
+  6
+ ],
+ "holidays": [
+  {
+   "date": "2025-01-01",
+   "name_fr": "Jour de l'an",
+   "name_ar": "رأس السنة الإدارية",
+   "estimate": false
+  },
+  {
+   "date": "2025-03-20",
+   "name_fr": "Fête de l'Indépendance",
+   "name_ar": "عيد الاستقلال",
+   "estimate": false
+  },
+  {
+   "date": "2025-03-30",
+   "name_fr": "Aïd el-Fitr",
+   "name_ar": "عيد الفطر",
+   "estimate": true
+  },
+  {
+   "date": "2025-03-31",
+   "name_fr": "Aïd el-Fitr",
+   "name_ar": "عيد الفطر",
+   "estimate": true
+  },
+  {
+   "date": "2025-04-09",
+   "name_fr": "Journée des Martyrs",
+   "name_ar": "عيد الشهداء",
+   "estimate": false
+  },
+  {
+   "date": "2025-05-01",
+   "name_fr": "Fête du Travail",
+   "name_ar": "عيد الشغل",
+   "estimate": false
+  },
+  {
+   "date": "2025-06-06",
+   "name_fr": "Aïd el-Idha",
+   "name_ar": "عيد الأضحى",
+   "estimate": true
+  },
+  {
+   "date": "2025-06-07",
+   "name_fr": "Aïd el-Idha",
+   "name_ar": "عيد الأضحى",
+   "estimate": true
+  },
+  {
+   "date": "2025-06-26",
+   "name_fr": "Nouvel an de l'Hégire",
+   "name_ar": "رأس السنة الهجرية",
+   "estimate": true
+  },
+  {
+   "date": "2025-07-25",
+   "name_fr": "Fête de la République",
+   "name_ar": "عيد الجمهورية",
+   "estimate": false
+  },
+  {
+   "date": "2025-08-13",
+   "name_fr": "Fête de la Femme",
+   "name_ar": "عيد المرأة",
+   "estimate": false
+  },
+  {
+   "date": "2025-09-04",
+   "name_fr": "Mouled",
+   "name_ar": "المولد النبوي الشريف",
+   "estimate": true
+  },
+  {
+   "date": "2025-10-15",
+   "name_fr": "Fête de l'Évacuation",
+   "name_ar": "عيد الجلاء",
+   "estimate": false
+  },
+  {
+   "date": "2025-12-17",
+   "name_fr": "Fête de la Révolution",
+   "name_ar": "عيد الثورة",
+   "estimate": false
+  },
+  {
+   "date": "2026-01-01",
+   "name_fr": "Jour de l'an",
+   "name_ar": "رأس السنة الإدارية",
+   "estimate": false
+  },
+  {
+   "date": "2026-03-20",
+   "name_fr": "Fête de l'Indépendance",
+   "name_ar": "عيد الاستقلال",
+   "estimate": false
+  },
+  {
+   "date": "2026-03-20",
+   "name_fr": "Aïd el-Fitr",
+   "name_ar": "عيد الفطر",
+   "estimate": true
+  },
+  {
+   "date": "2026-03-21",
+   "name_fr": "Aïd el-Fitr",
+   "name_ar": "عيد الفطر",
+   "estimate": true
+  },
+  {
+   "date": "2026-04-09",
+   "name_fr": "Journée des Martyrs",
+   "name_ar": "عيد الشهداء",
+   "estimate": false
+  },
+  {
+   "date": "2026-05-01",
+   "name_fr": "Fête du Travail",
+   "name_ar": "عيد الشغل",
+   "estimate": false
+  },
+  {
+   "date": "2026-05-27",
+   "name_fr": "Aïd el-Idha",
+   "name_ar": "عيد الأضحى",
+   "estimate": true
+  },
+  {
+   "date": "2026-05-28",
+   "name_fr": "Aïd el-Idha",
+   "name_ar": "عيد الأضحى",
+   "estimate": true
+  },
+  {
+   "date": "2026-06-16",
+   "name_fr": "Nouvel an de l'Hégire",
+   "name_ar": "رأس السنة الهجرية",
+   "estimate": true
+  },
+  {
+   "date": "2026-07-25",
+   "name_fr": "Fête de la République",
+   "name_ar": "عيد الجمهورية",
+   "estimate": false
+  },
+  {
+   "date": "2026-08-13",
+   "name_fr": "Fête de la Femme",
+   "name_ar": "عيد المرأة",
+   "estimate": false
+  },
+  {
+   "date": "2026-08-25",
+   "name_fr": "Mouled",
+   "name_ar": "المولد النبوي الشريف",
+   "estimate": true
+  },
+  {
+   "date": "2026-10-15",
+   "name_fr": "Fête de l'Évacuation",
+   "name_ar": "عيد الجلاء",
+   "estimate": false
+  },
+  {
+   "date": "2026-12-17",
+   "name_fr": "Fête de la Révolution",
+   "name_ar": "عيد الثورة",
+   "estimate": false
+  },
+  {
+   "date": "2027-01-01",
+   "name_fr": "Jour de l'an",
+   "name_ar": "رأس السنة الإدارية",
+   "estimate": false
+  },
+  {
+   "date": "2027-03-10",
+   "name_fr": "Aïd el-Fitr",
+   "name_ar": "عيد الفطر",
+   "estimate": true
+  },
+  {
+   "date": "2027-03-11",
+   "name_fr": "Aïd el-Fitr",
+   "name_ar": "عيد الفطر",
+   "estimate": true
+  },
+  {
+   "date": "2027-03-20",
+   "name_fr": "Fête de l'Indépendance",
+   "name_ar": "عيد الاستقلال",
+   "estimate": false
+  },
+  {
+   "date": "2027-04-09",
+   "name_fr": "Journée des Martyrs",
+   "name_ar": "عيد الشهداء",
+   "estimate": false
+  },
+  {
+   "date": "2027-05-01",
+   "name_fr": "Fête du Travail",
+   "name_ar": "عيد الشغل",
+   "estimate": false
+  },
+  {
+   "date": "2027-05-16",
+   "name_fr": "Aïd el-Idha",
+   "name_ar": "عيد الأضحى",
+   "estimate": true
+  },
+  {
+   "date": "2027-05-17",
+   "name_fr": "Aïd el-Idha",
+   "name_ar": "عيد الأضحى",
+   "estimate": true
+  },
+  {
+   "date": "2027-06-06",
+   "name_fr": "Nouvel an de l'Hégire",
+   "name_ar": "رأس السنة الهجرية",
+   "estimate": true
+  },
+  {
+   "date": "2027-07-25",
+   "name_fr": "Fête de la République",
+   "name_ar": "عيد الجمهورية",
+   "estimate": false
+  },
+  {
+   "date": "2027-08-13",
+   "name_fr": "Fête de la Femme",
+   "name_ar": "عيد المرأة",
+   "estimate": false
+  },
+  {
+   "date": "2027-08-14",
+   "name_fr": "Mouled",
+   "name_ar": "المولد النبوي الشريف",
+   "estimate": true
+  },
+  {
+   "date": "2027-10-15",
+   "name_fr": "Fête de l'Évacuation",
+   "name_ar": "عيد الجلاء",
+   "estimate": false
+  },
+  {
+   "date": "2027-12-17",
+   "name_fr": "Fête de la Révolution",
+   "name_ar": "عيد الثورة",
+   "estimate": false
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+[
+  {"category": "travaux", "label_fr": "Travaux", "label_ar": "الأشغال",
+   "floor_ttc": 200000, "ceiling_ttc": 500000, "inclusive": true, "article": "Décret 2014-1039, art. 50",
+   "quote": "De deux cent mille (200.000) dinars à cinq cent mille (500 000) dinars pour les travaux."},
+  {"category": "etudes_tic", "label_fr": "Études et fournitures ou services informatique / TIC", "label_ar": "الدراسات والتزود بمواد أو خدمات في قطاع الإعلامية وتكنولوجيات الاتصال",
+   "floor_ttc": 100000, "ceiling_ttc": 200000, "inclusive": true, "article": "Décret 2014-1039, art. 50",
+   "quote": "De cent mille (100 000) dinars à deux cents milles (200 000) dinars pour les études et la fourniture de biens ou de services dans le secteur de l'informatique et des technologies de la communication"},
+  {"category": "fournitures_services", "label_fr": "Fournitures ou services, autres secteurs", "label_ar": "التزود بمواد أو خدمات في القطاعات الأخرى",
+   "floor_ttc": 100000, "ceiling_ttc": 300000, "inclusive": true, "article": "Décret 2014-1039, art. 50",
+   "quote": "De cent mille (100.000) dinars à trois cent milles (300 000) dinars pour la fourniture de biens ou de services dans les autres secteurs"},
+  {"category": "etudes_autres", "label_fr": "Études, autres secteurs", "label_ar": "الدراسات في القطاعات الأخرى",
+   "floor_ttc": 50000, "ceiling_ttc": 100000, "inclusive": true, "article": "Décret 2014-1039, art. 50",
+   "quote": "De cinquante mille (50 000) dinars à cent mille (100.000) dinars pour les études dans d'autres secteurs."}
+]
