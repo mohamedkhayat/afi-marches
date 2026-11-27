@@ -33,6 +33,19 @@ def test_amended_articles_carry_their_new_version():
         assert old["id"] in ARTICLES[f"2014-1039/art{n}@2018-416"]["replaces"]
 
 
+def test_structure_graph_is_complete_and_points_inside_the_decree():
+    heading = re.compile(r"(^|\n)(TITRE|Chapitre|Section|Sous\s*[-–]\s*[Ss]ection)\b|الرائد الرسمي للجمهورية التونسية –– 18 مارس")
+    for r in ARTICLES.values():
+        assert r["path_fr"] and all(c in ARTICLES for c in r["cites"]), r["id"]
+        assert not heading.search(r["text_fr"]), r["id"]  # structure goes to path_fr, never into the text
+    assert "2014-1039/art102" in ARTICLES["2014-1039/art103"]["cites"]
+    assert ARTICLES["2014-1039/art104"]["path_fr"][-1] == "Sous-section 3 – Le règlement définitif"
+    toc, leaves = json.loads((DATA / "legal" / "toc.json").read_text()), []
+    walk = lambda n: leaves.append(n["article"]) if "article" in n else [walk(c) for c in n["children"]]
+    walk(toc)
+    assert leaves == [f"2014-1039/art{n}" for n in range(1, 195)]
+
+
 def test_regulatory_rules_cite_articles_that_exist():
     for r in RULES:
         if r["category"] == "reglementaire":

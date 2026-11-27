@@ -371,7 +371,14 @@ A local web application that follows each dossier from the annual plan to final 
 
    Accepting a date_reference proposal confirms the date and recomputes the échéances.
 6. **Agent tasks.** `extract(document)`, `draft(modele, dossier)`, `propose_edit(selection, instruction)`, `answer(question, dossier?)`, `transcribe(audio)`. All go through the one model client, and all return proposals or sourced answers, never side effects. Replies are in the interface language. Derja is understood but never written.
-7. **Legal library.** Texts are split article by article, with source and category. Hybrid search uses SQLite FTS5 plus embeddings. The answer prompt only receives retrieved articles, and the response lists the article ids it used. The API rejects an answer that cites an article not in the retrieved set.
+7. **Legal library: structure-aware retrieval, no LLM-built graph.** Texts are split article by article, with source, category (réglementaire, doctrine, interne) and their place in the text. The decree's own structure is the graph; nothing in it is generated.
+   - **Nodes and edges** (built by `data/legal/split_decree.py`, deterministic): each article has `path_fr` / `path_ar` (titre › chapitre › section › sous-section), `cites` (the articles of the decree it refers to, « articles 58 à 62 du présent décret »; references to other texts are left out) and `amended_by` / `replaces` for versions. Doctrine rows (ONMP FAQ, guides) get `interprets: [article ids]` when they name an article.
+   - **Search route:** SQLite FTS5 (BM25) plus embeddings, merged by reciprocal rank fusion. Then expand one hop: the articles each hit `cites`, and the version of each article in force on the procedure's date (art. 53 and 77 have a 2018-416 version). The expanded set is the retrieved set.
+   - **Table-of-contents route (PageIndex style):** `data/legal/toc.json` is the decree's table of contents (headings in FR and AR, then each article's opening words, all copied). The agent gets two tools, `toc(node_id)` (children of a node) and `open_articles(ids)`, and navigates the way a juriste reads the decree. Articles it opens join the retrieved set. Used when the search route returns weak hits, and for « what does the decree say about X » questions that span a section.
+   - **Answer and guard:** the answer prompt only receives retrieved articles, and the response lists the article ids it used. The API rejects an answer that cites an article not in the retrieved set. d1-3b checks that each quoted passage supports the claim.
+   - **Source rank in the answer:** réglementaire first, then doctrine (labelled « éclairage ONMP », never presented as a rule), then interne; a conflict between them is shown with both sources and a request for human validation (brief §II).
+   - **Shown to the user:** the path the agent followed (« art. 104 → art. 102 cité → version 2014 applicable »), each step clickable.
+   - **Not used, on purpose:** Microsoft GraphRAG, LightRAG and RAPTOR build their graph or summaries with an LLM. That is generated text, nondeterministic, slow to index on the shared GPU, and unnecessary for a 41k-token decree whose structure is already explicit. Stuffing the whole decree into the context is the fallback when retrieval fails, not the default, because it makes the citation guard meaningless.
 8. **Modèles and document generation.** DOCX modèles with named slots; each slot maps to a dossier value or an agent-drafted passage. The modèle fixes the language. Drafts carry "PROJET À VALIDER" until validated. Export goes to DOCX, then PDF.
 9. **Alerts.** Alerts are derived from échéances on each recompute and on a daily tick:
    - recipients: the owner role plus the chargé;
@@ -383,11 +390,11 @@ A local web application that follows each dossier from the annual plan to final 
 12. **Procedure and commission check.** `check_procedure(nature, amount_ttc) → {eligible, category, threshold, article, commission, basis}`. Pure, reads `data/thresholds.json` and `data/commissions.json`. Returns a proposal, never a decision.
 13. **Compliance checks (agent).** Two agent tasks that return proposals:
     - `check_pieces(dossier) → [Anomaly{piece, status, article, quote?}]` against `data/pieces_art29_30.json`;
-    - `check_criteria(cdc_doc, report_doc) → {published: [Criterion], used: [Criterion], added: [...], changed: [...], arithmetic: [...], low_offers: [...]}`, where `Criterion = {name, sub, weight, threshold, quote, page}`. Extraction is done by the model; the comparison and the arithmetic are plain code, so the red flag is deterministic once the lists are confirmed.
+    - `check_criteria(cdc_doc, report_doc) → {published: [Criterion], used: [Criterion], added: [...], changed: [...], arithmetic: [...], low_offers: [...]}`, where `Criterion = {name, sub, weight, threshold, quote, page}`. Extraction is done by the model; the comparison and the arithmetic are plain code, so the red flag is deterministic once the lists are confirmed. Split: B's `extract_criteria(document_id) → [Criterion]` does the extraction; A's `afi/criteria.py` holds `compare_criteria(published, used) → {added, changed, removed}` and `check_criteria`, which calls one then the other.
 14. **Morning sweep.** `run_sweep(today) → SweepRun{id, started_at, steps: [{kind, dossier, detail, ms}], drafts: [draft_id]}`. For each open alert: look up the modèle mapped to the rule (`data/rules.json` field `modele`), skip if a draft already exists for that alert, call `draft(modele, dossier)`, run the judge, store the draft with status `pending_review`. Every step is written to the run trace. Triggered by a daily tick at 7:30 and by a button.
 15. **Simulation.** `simulate(overrides, today) → {echeances_before, echeances_after, expiring, prorogations_needed}`. Runs the rules engine on a copy of the facts with the overrides (meeting date, ordre de service, suspension); never writes. Saving produces a dated HTML/DOCX document listing assumptions, rules and results.
 16. **Delay reference.** Renders `data/rules.json` as an HTML page and a DOCX file, grouped by category, with each rule's trigger, piece, method, mode, source and owner. Rules with an unconfirmed source show "fondement à confirmer".
-17. **Veille.** `run_veille() → VeilleReport{run_at, sources: [{url, status, new: [Item], changed: [Item]}], summary}`. Fetches each source in `data/veille_sources.json`, extracts the publication list, diffs it against the last stored snapshot and stores the report. An empty diff writes « aucune nouvelle publication détectée ». New items become library proposals. If the portal is unreachable from the venue, the run says so and the demo uses a stored snapshot pair.
+17. **Veille.** `run_veille() → VeilleReport{run_at, sources: [{url, status, new: [Item], changed: [Item]}], summary}`. Fetches each source in `data/veille_sources.json`, extracts the publication list, diffs it against the last stored snapshot and stores the report. An empty diff writes « aucune nouvelle publication détectée ». New items become library proposals. If the portal is unreachable from the venue, the run says so and the demo uses a stored snapshot pair. A source with an expired certificate (ONMP, expired 16/11/2026) is fetched only if the server's certificate matches the SHA-256 fingerprint pinned in `veille_sources.json`; the report then says « certificat expiré, empreinte vérifiée ». Any other certificate is refused, and verification is never switched off globally.
 
 ### Shared data files (`data/`)
 
@@ -395,15 +402,16 @@ Workstream D produces these; the code loads them at start-up. Formats are fixed 
 
 | File | Format | Consumer |
 |---|---|---|
-| `legal/articles.jsonl` | one line per article: `{id: "2014-1039/art72", text_fr, text_ar?, version, date_effet, amended_by?, repealed_by?, source_url, category: "reglementaire"\|"doctrine"\|"interne"}` | legal library (B) |
+| `legal/articles.jsonl` | one line per article: `{id: "2014-1039/art72", text_fr, text_ar?, path_fr, path_ar, cites: [ids], version, date_effet, amended_by?, repealed_by?, replaces?, interprets?, source_url, category: "reglementaire"\|"doctrine"\|"interne"}`; regenerated by `legal/split_decree.py` | legal library (B) |
+| `legal/toc.json` | the decree's table of contents: `{id, title_fr, title_ar, children}` down to leaves `{article, start_fr}`; generated with `articles.jsonl` | table-of-contents route (B) |
 | `thresholds.json` | `[{category, label_fr, label_ar, floor_ttc, ceiling_ttc, inclusive, article, quote}]` (four entries) | procedure check (A) |
 | `commissions.json` | `[{id, name_fr, name_ar, competence, composition, convocation, basis, article}]`; the art. 164 competence thresholds (a table the text extraction garbles) are D's to add | procedure check (A) |
 | `rules.json` | the rule table above, one object per rule, plus `modele` (or null) | rules engine (A), sweep (B), reference (A) |
 | `holidays.json` | `{note, weekend: [5, 6], holidays: [{date, name_fr, name_ar, estimate}]}` for 2025–2027 (lunar holidays flagged as estimates) | rules engine (A) |
 | `pieces_art29_30.json` | `[{piece, required_when, article, quote}]` | pieces check (B) |
 | `modeles/*.docx` | DOCX with `{{slot}}` placeholders; slot names listed in `modeles/slots.json` | drafting (B) |
-| `veille_sources.json` | `[{name, url, kind}]` | veille (A) |
-| `fixtures/` | synthetic documents only: a cahier des charges with published criteria, an evaluation report that adds one criterion, a PV d'ouverture for AO 11/2026, a dossier de consultation missing two pieces | demo and tests (B, C) |
+| `veille_sources.json` | `[{name, url, kind: "liste_textes"\|"faq"\|"plan_du_site"\|"consolidation", category, tls_pin_sha256?, tls_expired_on?, note}]`: cgdp, the six ONMP pages of brief §3.2 and lois.tn | veille (A) |
+| `fixtures/` | synthetic documents only: a cahier des charges with published criteria, an evaluation report that adds one criterion, a PV d'ouverture for AO 11/2026, a dossier de consultation missing two pieces | demo and tests (A, B, C) |
 | `tests/legal_qa.jsonl` | `{lang: "fr"\|"ar"\|"derja", question, expected_articles: [...], must_not_say?}` | trilingual test set, BF01/BF02 (B) |
 
 No real supplier name, amount or offer goes into `data/`.
@@ -494,7 +502,7 @@ Four people. A, B and C each drive a coding agent and own one vertical slice end
 
 ### Ground rules
 
-- **One repo, one branch per workstream** (`ws-a`, `ws-b`, `ws-c`), merged into `main` at each checkpoint by C. The project is not under git yet: at H0, C runs `git init` and adds a `.gitignore` that excludes `afi.db`, `Cycle de vie des marchés publics/`, `Chatbot Dalila/`, `Hackathon Agentic/`, `*.ods` and every AFI file. The repo stays private; the tracker never goes in it.
+- **One repo, one branch per workstream** (`ws-a`, `ws-b`, `ws-c`), merged into `main` at each checkpoint by C. The repo was initialised on 27/11 with a `.gitignore` that excludes `afi.db`, `Cycle de vie des marchés publics/`, `Chatbot Dalila/`, `Hackathon Agentic/`, `*.ods`, `*.xlsx` and every AFI file. The repo stays private; the tracker never goes in it. Each person downloads the AFI folders from the organisers' Drive folder « Agentic hackathon » (see HANDOFF.md).
 - **File ownership prevents conflicts.** Each workstream writes only its own files (listed below). The three shared files take one-line additions only: `afi/api.py` gets `app.include_router(...)`, `afi/db.py` gets an import of the owner's model module, `afi/static/index.html` gets a nav link.
 - **Stubs first.** By H1, every cross-workstream function exists and returns canned data, so nobody waits on anybody: B's agent functions return fixtures, A's new rules return fixed échéances, C's shell is ready for A and B's pages.
 - **Data files fail loudly.** `uv run python -m afi.check_data` (owned by A) validates every file in `data/` against the formats in [Shared data files](#shared-data-files-data). D's files go through it before they are merged.
@@ -502,7 +510,7 @@ Four people. A, B and C each drive a coding agent and own one vertical slice end
 
 ### A: Rules, compliance and the DG (coding agent)
 
-Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/simulate.py`, `afi/referentiel.py`, `afi/veille.py`, `afi/check_data.py`, `afi/routes_rules.py`, `afi/static/dg.html`, `afi/static/referentiel.html`, `afi/static/veille.html`, `tests/test_rules*.py`, `tests/test_procedure.py`, `tests/test_simulate.py`, `tests/test_veille.py`.
+Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/simulate.py`, `afi/referentiel.py`, `afi/veille.py`, `afi/check_data.py`, `afi/routes_rules.py`, `afi/criteria.py`, `afi/static/dg.html`, `afi/static/referentiel.html`, `afi/static/veille.html`, `afi/static/js/criteria.js`, `tests/test_rules*.py`, `tests/test_criteria.py`, `tests/test_procedure.py`, `tests/test_simulate.py`, `tests/test_veille.py`.
 
 - **Must**
   - Move rule parameters into `data/rules.json` (port the current six rules) and relabel J120 `contractuel`. Keep the golden test green.
@@ -511,6 +519,7 @@ Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/simulate.py`
   - Procedure and commission check, API and a small form page (stories 102–105), boundary tests generated from `data/thresholds.json`.
   - Delay reference page and DOCX export (stories 126–127).
   - DG simulation page: pick a meeting date, see expiring offers and prorogations needed, save as a document (stories 123, 125).
+  - Criteria-drift check (stories 109–110): `compare_criteria` (pure: added, changed and removed criteria, weights and thresholds), the `POST /api/dossiers/{ref}/checks/criteria` route calling B's `extract_criteria`, and the side-by-side component with the red « critère ajouté après publication » that C mounts in the dossier page. Built on B's stub until extraction lands.
   - `afi.check_data` validator.
 - **Should**
   - Commission transmissions: model, API and a timeline block that C mounts in the dossier page (story 113).
@@ -522,7 +531,7 @@ Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/simulate.py`
 
 ### B: The agent (coding agent)
 
-Owns `afi/agent/` (`client.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/routes_agent.py`, `afi/static/js/agent-panel.js`, `afi/static/js/criteria.js`, `tests/test_agent*.py` (with a fake model client).
+Owns `afi/agent/` (`client.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/routes_agent.py`, `afi/static/js/agent-panel.js`, `tests/test_agent*.py` (with a fake model client).
 
 - **Must**
   - Model client: OpenAI-compatible, base URL and model names in config, timeouts, typed "agent indisponible" result (story 100). A fake client for tests.
@@ -531,14 +540,15 @@ Owns `afi/agent/` (`client.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`,
   - Proposals API: accept, correct with optional reason, refuse, regenerate by confidence reason (stories 50–53).
   - `draft(modele, dossier)`: fills a DOCX modèle from `data/modeles/`, every value a sourced chip, "PROJET À VALIDER", validate and export (stories 56, 61–62). The sweep (C) calls this function.
   - Judge: d1-3B checks every extracted or drafted value against its quote (story 64).
-  - Criteria-drift check and its side-by-side component (stories 109–110).
-  - Legal Q&A over `data/legal/articles.jsonl` with the citation guard (stories 65–68).
+  - `extract_criteria(document_id) → [Criterion]` for a cahier des charges or an evaluation report: criteria, sub-criteria, weights and thresholds, each with quote and page (stories 109–110). By H1, a stub that returns the lists of D's fixtures; A builds the comparison and the UI on it.
+  - Legal Q&A over `data/legal/articles.jsonl` with the citation guard (stories 65–68): search route (FTS5 + embeddings) with one-hop expansion over `cites` and versions (module 7).
   - The agent panel component that C mounts in the dossier page (stories 46–47).
 - **Should**
   - Edit proposals as a diff with accept, refuse, modify and regenerate (story 57).
   - Derja dictation through Whisper (story 58).
   - Arithmetic and abnormally-low-offer flags (story 111).
   - Pieces check against `data/pieces_art29_30.json` (stories 107–108).
+  - Table-of-contents route over `data/legal/toc.json` (`toc`, `open_articles` tools) and the clickable retrieval path in the answer (module 7).
 - **Could**
   - Wrong-answer report (story 134).
   - Run the trilingual test set and show its score in the pitch.
@@ -548,7 +558,7 @@ Owns `afi/agent/` (`client.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`,
 Owns `afi/static/index.html`, `afi/static/app.css`, `afi/static/js/common.js`, `afi/static/dossier.html`, `afi/sweep.py`, `afi/alerts.py`, `afi/routes_sweep.py`, `afi/seed.py`, `tests/test_sweep.py`, `tests/ui/`. C is also the merge owner and the demo-machine owner.
 
 - **Must**
-  - H0–H1: `git init`, `.gitignore`, branches. Extract the shared CSS, i18n, theme and header from `index.html` into `app.css` and `common.js` so A and B build their pages in the same design.
+  - H0–H1: branches `ws-a`, `ws-b`, `ws-c` from `main`. Extract the shared CSS, i18n, theme and header from `index.html` into `app.css` and `common.js` so A and B build their pages in the same design.
   - Dossier page on the real API for AO 11/2026: header, procedure track, échéances with their calculation, documents, value popover (confirm, correct, regenerate), with B's agent panel mounted (stories 37–42, 54–55).
   - Morning sweep: backend, « Brouillons prêts » inbox on the home page, run trace view, "Lancer la tournée maintenant", no duplicates (stories 117–122). Calls B's `draft()`; uses the stub until B's lands.
   - Demo reset: one command that reseeds the DB to the demo state.
