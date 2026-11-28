@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { CatTag, Crumb, Icon, Track, api, dmy, nf, useApp } from '../lib.jsx';
 
+// B's pieces file cites article ids (« 2014-1039/art29 »); the stub already used the label form.
+const artLabel = a => a.replace(/^(\d{4}-\d+)\/art(\d+)$/, 'Décret $1, art. $2');
+
 const CATS = ['etudes_tic', 'fournitures_services', 'travaux', 'etudes_autres'];
 const digits = v => v.replace(/\D/g, '');
 
@@ -42,7 +45,7 @@ function Result({ r, need }) {
       {r.pieces.length > 0 && <div className="panel">
         <div className="panel-h"><h2>{t('pa_pieces')}</h2><span className="muted">{r.pieces.length}</span></div>
         <ul className="dls" style={{ paddingTop: 12 }}>{r.pieces.map(x => (
-          <li key={x.piece}><span className="sw wait" /><span><b>{x.piece}</b></span><small>{x.article}</small></li>))}</ul>
+          <li key={x.piece} title={x.quote}><span className="sw wait" /><span><b style={{ textTransform: 'none' }}>{x.piece.charAt(0).toUpperCase() + x.piece.slice(1)}</b>{x.required_when && <small>{x.required_when}</small>}</span><small>{artLabel(x.article)}</small></li>))}</ul>
         {r.modeles.length > 0 && <div className="imp-actions"><span className="muted">{t('pa_mods')} : {r.modeles.map(m => t(`mod_${m}`)).join(' · ')}</span></div>}
       </div>}
 

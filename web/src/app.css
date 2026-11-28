@@ -532,3 +532,4 @@ td, .obj, #tip p, .todo p { unicode-bidi: plaintext; }
 .sheet button.chip{font:inherit;color:inherit;background:none;border:0;border-bottom:1.5px solid #2F8A4F}
 .sheet button.chip.low{border:1px dashed #E94E1B;background:#FDF1EC;border-radius:2px;padding:0 3px}
 @media (max-width:760px){.sheet{padding:32px 22px 40px}.stamp{margin:-32px -22px 24px;padding:9px 22px}}
+body:not(.agent-docked) main{padding-bottom:76px}  /* keeps the last button clear of the floating « Assistant marchés » */
