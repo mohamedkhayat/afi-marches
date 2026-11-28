@@ -9,6 +9,7 @@ import Dg from './pages/Dg.jsx';
 import Import from './pages/Import.jsx';
 import Referentiel from './pages/Referentiel.jsx';
 import AgentDrawer from './components/AgentDrawer.jsx';
+import { useLive } from './live.js';
 
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
@@ -25,6 +26,7 @@ export default function App() {
 
   const reload = useCallback(() => api('/api/portfolio').then(p => { setPf(p); setErr(null); }).catch(e => setErr(e.message)), []);
   useEffect(() => { reload(); }, [reload]);
+  const live = useLive(reload);
   useEffect(() => {
     const on = () => { setHash(route()); window.scrollTo(0, 0); };
     addEventListener('hashchange', on);
@@ -42,8 +44,8 @@ export default function App() {
     // the server's date as is: toISOString() would shift a local midnight to the previous day east of UTC
     const todayIso = pf?.today ?? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const go = h => { location.hash = h; };
-    return { lang, t, relD, today, todayIso, role, pf, reload, go };
-  }, [lang, role, pf, reload]);
+    return { lang, t, relD, today, todayIso, role, pf, reload, go, liveAt: live.at };
+  }, [lang, role, pf, reload, live.at]);
   const { t } = ctx;
 
   const demoId = pf?.items.find(i => i.ref === DEMO_REF)?.id;
@@ -80,6 +82,7 @@ export default function App() {
           <button type="button" className="tbtn" onClick={toggleTheme} aria-label={t(theme === 'dark' ? 'theme_l' : 'theme_d')} title={t(theme === 'dark' ? 'theme_l' : 'theme_d')}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
+          <span className={`live${live.online ? '' : ' off'}`} role="status" title={live.at ? t('live_at', { h: live.at.slice(11, 16) }) : undefined}>{t(live.online ? 'live_on' : 'live_off')}</span>
           <span className="who"><i>{role === 'dg' ? 'DG' : 'SB'}</i><span>{t(role === 'dg' ? 'user_dg' : 'user_chg')}</span></span>
         </div>
       </header>

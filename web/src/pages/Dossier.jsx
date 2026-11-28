@@ -125,11 +125,11 @@ function DateRow({ x, onChange }) {
 }
 
 export default function Dossier({ id }) {
-  const { t, lang, relD, today, reload } = useApp();
+  const { t, lang, relD, today, reload, liveAt } = useApp();
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(new Set());
-  useEffect(() => { api(`/api/dossiers/${id}`).then(setD).catch(e => setError(e.message)); }, [id]);
+  useEffect(() => { api(`/api/dossiers/${id}`).then(setD).catch(e => setError(e.message)); }, [id, liveAt]);
   const [docs, setDocs] = useState([]);
   const [drafts, setDrafts] = useState([]);
   const [sel, setSel] = useState(null);
@@ -139,7 +139,7 @@ export default function Dossier({ id }) {
     api(`/api/dossiers/${ref}/documents`).then(setDocs).catch(() => setDocs([]));
     api(`/api/dossiers/${ref}/drafts`).then(setDrafts).catch(() => setDrafts([]));
   }, [ref]);
-  useEffect(loadPieces, [loadPieces]);
+  useEffect(loadPieces, [loadPieces, liveAt]);
   if (error) return <div className="dz"><div className="disc"><Icon name="info" /><span>{error}</span></div></div>;
   if (!d) return <div className="dz" />;
 
