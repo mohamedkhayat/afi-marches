@@ -40,7 +40,9 @@ function Documents({ dossierRef }) {
   const [docs, setDocs] = useState(null);
   useEffect(() => {
     api(`/api/dossiers/${dossierRef}/documents`).then(setDocs).catch(() => setDocs([]));
-    window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref: dossierRef } }));  // B's assistant drawer follows the open dossier
+    const ctx = ref => window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref } }));  // the assistant drawer follows the open dossier
+    ctx(dossierRef);
+    return () => ctx(null);
   }, [dossierRef]);
   const drafts = (docs ?? []).filter(x => x.paragraphs);
   return (

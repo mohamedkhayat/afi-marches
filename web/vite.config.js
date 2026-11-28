@@ -5,5 +5,5 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: { outDir: '../afi/static', emptyOutDir: false },  // B's agent-panel.js, chat.js and assistant.html also live in afi/static
-  server: { port: 5173, proxy: { '/api': 'http://localhost:8000' } },
+  server: { fs: { allow: ['..'] }, port: 5173, proxy: { '/api': 'http://localhost:8000' } },
 });

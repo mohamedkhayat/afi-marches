@@ -8,6 +8,7 @@ import Passation from './pages/Passation.jsx';
 import Dg from './pages/Dg.jsx';
 import Import from './pages/Import.jsx';
 import Referentiel from './pages/Referentiel.jsx';
+import AgentDrawer from './components/AgentDrawer.jsx';
 
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
@@ -86,6 +87,7 @@ export default function App() {
         {err && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('load_err')} ({err})</span></div></div>}
         <section className="on" data-view={view}>{page}</section>
       </main>
+      <AgentDrawer />
     </Ctx.Provider>
   );
 }
