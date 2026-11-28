@@ -25,7 +25,10 @@ rebuilt with `.venv\Scripts\python.exe tests/ui/build_dossiers.py`). All are fic
   Another model alone = Project 1 is using the GPU: stop and ask them for a window.
 - [ ] **0.3 Start the app with the key** (the key stays in this window, never in a file):
   `$env:AFI_LLM_API_KEY = "<key>"; $env:AFI_TODAY = "2026-11-28"; .venv\Scripts\python.exe -m uvicorn afi.api:app --port 8003`
+  If a server is already running on 8003, stop it (Ctrl+C) and start it again: it has no `--reload`, so it does not pick
+  up new code by itself.
 - [ ] **0.4** Open http://localhost:8003 (Ctrl+F5). « Assistant marchés » (bottom right) → header « Modèle local · prêt ».
+- [ ] **0.5 Real time:** top bar, left of the user, a green « En direct ».
 
 ---
 
@@ -114,6 +117,9 @@ Still on the new dossier.
 - [ ] **5.4 Page:** the échéances show the new dates without reloading; the history records the correction.
 - [ ] **5.5 Page:** « Corriger » another date with a reason → dependent échéances recomputed, entry in the history.
       « Prochaine étape » with a future date → refused.
+- [ ] **5.6 Two screens, one change (Real time):** open AO 11/2026 in a second browser window beside the first. In window 1,
+      « Confirmer » or « Corriger » a date → window 2 shows it within a second, with no reload; hovering « En direct »
+      shows the time of the last update. Same with the Portefeuille page open in window 2.
 
 ## 6. The prorogation letter (Passation, human validation)
 
@@ -183,7 +189,9 @@ Still on AO 11/2026.
       sending (needs faster-whisper installed).
 - [ ] **9.3** Moon icon → dark theme, kept after reload.
 - [ ] **9.4** F12 → device toolbar → 375 px → no page scrolls sideways; the nav scrolls.
-- [ ] **9.5 Page Délais:** 16 rules with trigger, days, calendaires/ouvrables, source, owner.
+- [ ] **9.5 Connection lost:** stop the server (Ctrl+C) → the top bar turns red « Hors ligne ». Start it again (step 0.3)
+      → « En direct » within a few seconds, and the page shows the latest data.
+- [ ] **9.6 Page Délais:** 16 rules with trigger, days, calendaires/ouvrables, source, owner.
 
 ## 10. Afterwards
 
