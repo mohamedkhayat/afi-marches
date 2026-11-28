@@ -512,3 +512,23 @@ td, .obj, #tip p, .todo p { unicode-bidi: plaintext; }
 .agent-drawer::backdrop{background:rgba(9,23,35,.35)}
 .agent-drawer afi-agent-panel{display:block;height:100%;box-shadow:var(--sh-2);border-radius:10px}
 @media print{.agent-launcher{display:none}}
+
+/* Dossier: pieces | letter | docked agent (prototype « AO 11/2025 ») */
+.dgrid{display:grid;grid-template-columns:minmax(240px,290px) minmax(0,1fr) minmax(320px,400px);gap:20px;margin-top:20px;align-items:start}
+.agent-dock{position:sticky;top:84px;height:calc(100vh - 104px);min-height:520px}
+.agent-dock afi-agent-panel{display:block;height:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.agent-docked .agent-launcher{display:none}
+@media (max-width:1180px){.dgrid{grid-template-columns:minmax(220px,280px) minmax(0,1fr)}.agent-dock{grid-column:1/-1;position:static;height:600px}}
+@media (max-width:760px){.dgrid{grid-template-columns:1fr}}
+.pieces{list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:2px}
+.pieces button,.pieces .pc{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;width:100%;padding:9px 10px;border:0;border-radius:7px;background:none;text-align:start;font:inherit;color:inherit}
+.pieces button{cursor:pointer}.pieces button:hover{background:var(--sunk)}
+.pieces button[aria-current="true"]{background:var(--accent-bg)}
+.pieces .i{width:16px;height:16px;margin-top:2px;color:var(--ink-2)}
+.pieces b{display:block;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}.pieces small{color:var(--ink-3);font-size:12px}
+.draft{display:flex;flex-direction:column;gap:10px}
+.draft-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.draft-bar .st{margin-inline-end:auto}
+.draft-edit{display:flex;align-items:flex-end;gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.sheet button.chip{font:inherit;color:inherit;background:none;border:0;border-bottom:1.5px solid #2F8A4F}
+.sheet button.chip.low{border:1px dashed #E94E1B;background:#FDF1EC;border-radius:2px;padding:0 3px}
+@media (max-width:760px){.sheet{padding:32px 22px 40px}.stamp{margin:-32px -22px 24px;padding:9px 22px}}

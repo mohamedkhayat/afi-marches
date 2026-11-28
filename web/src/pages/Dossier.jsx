@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Crumb, Icon, Track, api, dmy, fmtAmt, inputStyle, useApp } from '../lib.jsx';
 import DraftSheet from '../components/DraftSheet.jsx';
 
@@ -34,27 +34,58 @@ function NextStep({ d, onChange }) {
     </div>);
 }
 
-/** Documents and drafts: B's document module fills it; until then it says so. */
-function Documents({ dossierRef }) {
-  const { t } = useApp();
-  const [docs, setDocs] = useState(null);
-  useEffect(() => {
-    api(`/api/dossiers/${dossierRef}/documents`).then(setDocs).catch(() => setDocs([]));
-    const ctx = ref => window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref } }));  // the assistant drawer follows the open dossier
-    ctx(dossierRef);
-    return () => ctx(null);
-  }, [dossierRef]);
-  const drafts = (docs ?? []).filter(x => x.paragraphs);
+const PL = {
+  fr: { pieces: 'Pièces du dossier', none: 'Aucune pièce pour l’instant : joignez-en depuis l’agent.', draft: 'projet', valid: 'validé',
+    conf: 'confidentiel', newd: 'Préparer un brouillon', pick: 'Modèle…', go: 'Créer', sel: 'Choisissez une pièce ou un brouillon à gauche.',
+    m: { prorogation: 'Lettre de prorogation', convocation: 'Convocation de la commission', relance_evaluation: 'Relance de la commission d’évaluation', synthese_dg: 'Synthèse pour la DG' } },
+  ar: { pieces: 'وثائق الملف', none: 'لا توجد وثائق بعد: أرفقها من المساعد.', draft: 'مشروع', valid: 'مصادق عليه',
+    conf: 'سرّي', newd: 'إعداد مسودّة', pick: 'النموذج…', go: 'إنشاء', sel: 'اختر وثيقة أو مسودّة على اليمين.',
+    m: { prorogation: 'رسالة التمديد', convocation: 'استدعاء اللجنة', relance_evaluation: 'تذكير لجنة التقييم', synthese_dg: 'ملخّص للإدارة العامة' } },
+};
+
+/** Left column: uploaded pieces (B's documents) and drafted letters (B's drafts); the selected draft opens in the centre. */
+function Pieces({ docs, drafts, sel, onSel, dossierRef, onCreated }) {
+  const { lang } = useApp();
+  const p = PL[lang] ?? PL.fr;
+  const [err, setErr] = useState(null);
+  const create = e => {
+    e.preventDefault(); setErr(null);
+    api(`/api/dossiers/${dossierRef}/drafts`, { modele: new FormData(e.target).get('modele') }).then(onCreated).catch(x => setErr(x.message));
+  };
   return (
-    <div className="panel"><div className="panel-h"><h2>{t('docs_title')}</h2>{docs?.length > 0 && <span className="muted">{docs.length}</span>}</div>
-      {!docs ? <div className="pen"><span className="muted">{t('loading')}</span></div>
-        : !docs.length ? <div className="pen"><div className="disc"><Icon name="info" /><span>{t('docs_none')}</span></div></div>
-        : <>
-          <ul className="dls" style={{ paddingTop: 12 }}>{docs.filter(x => !x.paragraphs).map(x => (
-            <li key={x.id}><Icon name={x.confidential ? 'lock' : 'file'} /><span><b>{x.title || x.filename}</b><small>{x.date ? dmy(x.date) : ''}{x.pages ? ` · ${x.pages} p.` : ''}</small></span><span /></li>))}</ul>
-          {drafts.map(x => <div key={x.id} style={{ padding: 16 }}><DraftSheet draft={x} /></div>)}
-        </>}
+    <div className="panel"><div className="panel-h"><h3>{p.pieces}</h3><span className="muted">{docs.length + drafts.length || ''}</span></div>
+      <ul className="pieces">
+        {drafts.map(x => (
+          <li key={`d${x.id}`}><button type="button" aria-current={sel === x.id} onClick={() => onSel(x.id)}>
+            <Icon name="edit" /><span><b>{p.m[x.modele] ?? x.modele}</b><small>{x.status === 'validated' ? p.valid : p.draft} · #{x.id}</small></span></button></li>))}
+        {docs.map(x => (
+          <li key={`f${x.id}`}><span className="pc"><Icon name={x.confidential ? 'lock' : 'file'} />
+            <span><b>{x.filename}</b><small>{x.page_count ? `${x.page_count} p.` : ''}{x.confidential ? ` · ${p.conf}` : ''}</small></span></span></li>))}
+        {!docs.length && !drafts.length && <li className="muted" style={{ padding: '4px 4px 8px', fontSize: 12.5 }}>{p.none}</li>}
+      </ul>
+      <form className="pen" onSubmit={create} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <label className="field" style={{ flex: 1 }}><span>{p.newd}</span>
+          <select className="input" name="modele" required defaultValue=""><option value="" disabled>{p.pick}</option>
+            {Object.entries(p.m).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <button className="btn sm" type="submit"><Icon name="plus" />{p.go}</button>
+      </form>
+      {err && <div className="pen"><div className="disc"><Icon name="info" /><span>{err}</span></div></div>}
     </div>);
+}
+
+/** Right column: B's agent panel docked with this dossier in context (the drawer launcher hides meanwhile). */
+function DockedAgent({ dossierRef, onChanged }) {
+  const el = useRef(null);
+  useEffect(() => {
+    const ctx = ref => window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref } }));
+    el.current.setDossier?.(dossierRef); ctx(dossierRef);
+    document.body.classList.add('agent-docked');
+    const changed = () => onChanged();
+    el.current.addEventListener('afi-dossier-changed', changed);
+    const node = el.current;
+    return () => { node.removeEventListener('afi-dossier-changed', changed); document.body.classList.remove('agent-docked'); ctx(null); };
+  }, [dossierRef]);
+  return <aside className="agent-dock"><afi-agent-panel ref={el} /></aside>;
 }
 
 const TRACK_AT = [0, 1, 3, 4, 6, 7];  // dossier phase → current step of the 8-step track
@@ -98,6 +129,16 @@ export default function Dossier({ id }) {
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(new Set());
   useEffect(() => { api(`/api/dossiers/${id}`).then(setD).catch(e => setError(e.message)); }, [id]);
+  const [docs, setDocs] = useState([]);
+  const [drafts, setDrafts] = useState([]);
+  const [sel, setSel] = useState(null);
+  const ref = d?.ref;
+  const loadPieces = useCallback(() => {
+    if (!ref) return;
+    api(`/api/dossiers/${ref}/documents`).then(setDocs).catch(() => setDocs([]));
+    api(`/api/dossiers/${ref}/drafts`).then(setDrafts).catch(() => setDrafts([]));
+  }, [ref]);
+  useEffect(loadPieces, [loadPieces]);
   if (error) return <div className="dz"><div className="disc"><Icon name="info" /><span>{error}</span></div></div>;
   if (!d) return <div className="dz" />;
 
@@ -123,8 +164,9 @@ export default function Dossier({ id }) {
         <Track steps={WHEN.map((k, i) => ({ k: `st_${i}`, d: k && dates[k] ? dmy(dates[k].value) : '', c: i === cur ? 'cur' : i > cur ? 'fut' : '' }))} />
       </div>
 
-      <div className="xgrid">
+      <div className="dgrid">
         <div className="xcol">
+          <Pieces docs={docs} drafts={drafts} sel={sel} onSel={setSel} dossierRef={d.ref} onCreated={x => { loadPieces(); setSel(x.id); }} />
           <div className="panel"><div className="panel-h"><h3>{t('rail_dl')}</h3></div>
             <ul className="dls" style={{ paddingTop: 12 }}>{ech.map(e => {
               const st = e.state === 'done' ? 'ok' : e.state, isOpen = open.has(e.rule_id);
@@ -141,9 +183,9 @@ export default function Dossier({ id }) {
                 </li>];
             })}</ul>
           </div>
-          <Documents dossierRef={d.ref} />
         </div>
         <div className="xcol">
+          {drafts.find(x => x.id === sel) && <DraftSheet draft={drafts.find(x => x.id === sel)} lang={lang} onChange={loadPieces} />}
           <NextStep d={d} onChange={changed} />
           <div className="panel"><div className="panel-h"><h3>{t('rail_refs')}</h3></div>
             <ul className="dls" style={{ paddingTop: 12 }}>{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>
@@ -154,6 +196,7 @@ export default function Dossier({ id }) {
             <ul className="dls" style={{ paddingTop: 12 }}>{d.flags.filter(f => f.level !== 'info').map((f, i) => <li key={i}><span className="sw late" /><span><b>{f.text}</b><small>{f.source}</small></span><span /></li>)}</ul>
           </div>}
         </div>
+        <DockedAgent dossierRef={d.ref} onChanged={loadPieces} />
       </div>
     </div>);
 }

@@ -65,3 +65,10 @@ def test_a_new_assistant_is_one_registry_entry():
     m = assistants.REGISTRY["marches"]
     assert m.scope and m.tools and all(callable(t) for t in m.tools.values())
     assert len(assistants.REGISTRY) >= 2  # the stub second assistant shows extensibility
+
+
+def test_modele_text_for_the_letter_view(client):
+    m = client.get("/api/modeles/prorogation").json()
+    assert m["paragraphs"] and any("{{ref_ao}}" in p for p in m["paragraphs"])
+    assert "PROJET À VALIDER" not in m["paragraphs"]
+    assert client.get("/api/modeles/..%2Fslots").status_code == 404

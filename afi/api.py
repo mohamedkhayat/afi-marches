@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from . import importer, routes_cycle, store
 from .db import DateRef, Dossier, ImportBatch, make_sessionmaker
 from .routes_chat import build_router
+from .routes_drafts import router as drafts_router
 
 ACTOR = "S. Ben Ali"  # shortcut: mocked user (spec: no real auth for the demo)
 
@@ -86,6 +87,7 @@ def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
 
     app.include_router(routes_cycle.router(db, now))
     app.include_router(build_router(Session, now))
+    app.include_router(drafts_router())
     static = Path(__file__).parent / "static"
     app.mount("/", StaticFiles(directory=static, html=True), name="static")
     return app
