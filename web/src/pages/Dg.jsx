@@ -4,10 +4,9 @@ import { Crumb, Icon, api, ddmm, dmy, useApp } from '../lib.jsx';
 const KINDS = ['j120_expiree', 'j120_45', 'evaluation_retard', 'pv_attendu'];
 
 function Simulation() {
-  const { t, today } = useApp();
+  const { t, todayIso: iso } = useApp();
   const [sim, setSim] = useState(null);
   const [error, setError] = useState(null);
-  const iso = today.toISOString().slice(0, 10);
   const submit = e => { e.preventDefault(); setError(null); api('/api/simulate', { meeting: new FormData(e.target).get('meeting') }).then(setSim).catch(x => setError(x.message)); };
   const by = d => (d <= iso ? t('dg_today') : t('dg_by', { d: dmy(d) }));
   return (

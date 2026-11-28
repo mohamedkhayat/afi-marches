@@ -6,10 +6,9 @@ const DECISIONS = ['approuvé', 'approuvé avec réserves', 'ajourné', 'refusé
 
 /** The event that moves the dossier to its next phase, recorded by the chargé. */
 function NextStep({ d, onChange }) {
-  const { t, today } = useApp();
+  const { t, todayIso: iso } = useApp();
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const iso = today.toISOString().slice(0, 10);
   if (!d.next_events.length) return d.phase === 5 ? <div className="panel"><div className="panel-h"><h2>{t('ne_title')}</h2></div><div className="pen"><span>{t('ne_done')}</span></div></div> : null;
   const submit = kind => e => {
     e.preventDefault();

@@ -38,8 +38,10 @@ export default function App() {
     const t = (k, v) => translate(lang, k, v);
     const relD = d => (d < 0 ? `+${-d}${lang === 'ar' ? ' ي' : ' j'}` : d === 0 ? t('today') : t('in_d', { n: d }));
     const today = pf ? new Date(`${pf.today}T00:00:00`) : new Date();
+    // the server's date as is: toISOString() would shift a local midnight to the previous day east of UTC
+    const todayIso = pf?.today ?? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const go = h => { location.hash = h; };
-    return { lang, t, relD, today, role, pf, reload, go };
+    return { lang, t, relD, today, todayIso, role, pf, reload, go };
   }, [lang, role, pf, reload]);
   const { t } = ctx;
 
