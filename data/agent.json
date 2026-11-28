@@ -3,7 +3,7 @@
   "main_model": "gemma4-31b",
   "judge_model": "d1-3b",
   "ocr_model": "minicpm-v-4.7-1b",
-  "timeout_seconds": 30,
-  "check_timeout_seconds": 5,
+  "timeout_seconds": 90,
+  "check_timeout_seconds": 10,
   "max_tokens": 2048
 }

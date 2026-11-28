@@ -226,18 +226,28 @@ def test_scope_refusal_prevents_tool_execution(app_client):
     assert response["refused"] and response["tool_calls"] == []
 
 
-def test_legal_guard_rejects_unretrieved_citation():
+def test_legal_guard_replaces_unretrieved_citation_with_official_excerpts():
     fake = FakeModelClient([{"text": "invention", "citations": ["2014-1039/art999"], "quotes": []}])
-    with pytest.raises(ValueError, match="citation"):
-        legal.answer("règlement définitif soumission", client=fake)
+    result = legal.answer("règlement définitif soumission", client=fake)
+    assert result["status"] == "excerpts" and "citation" in result["rejected"]
+    assert "invention" not in result["text"] and set(result["citations"]) <= set(result["retrieved"])
 
 
-def test_ask_route_refuses_unretrieved_citation_without_server_error(app_client):
+def test_legal_guard_accepts_typographic_apostrophes_but_not_changed_words():
+    quote = "Chaque marché doit faire l’objet d’un règlement définitif"
+    good = {"text": "Chaque marché fait l'objet d'un règlement définitif (art. 104).", "citations": ["2014-1039/art104"],
+            "quotes": [{"article": "2014-1039/art104", "quote": quote}]}
+    assert legal.answer("règlement définitif soumission", client=FakeModelClient([good]))["status"] == "projet_a_valider"
+    changed = {**good, "quotes": [{"article": "2014-1039/art104", "quote": quote.replace("Chaque", "Aucun")}]}
+    assert legal.answer("règlement définitif soumission", client=FakeModelClient([changed]))["status"] == "excerpts"
+
+
+def test_ask_route_answers_with_excerpts_when_the_guard_rejects(app_client):
     client, fake, _ = app_client
     fake.responses.append({"text": "invention", "citations": ["2014-1039/art999"], "quotes": []})
     response = client.post("/api/agent/ask", json={"question": "règlement définitif soumission"})
-    assert response.status_code == 422
-    assert "citation" in response.json()["detail"]
+    assert response.status_code == 200
+    assert response.json()["status"] == "excerpts" and "citation" in response.json()["rejected"]
 
 
 def test_lexical_fallback_finds_most_expected_articles(monkeypatch):

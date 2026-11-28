@@ -29,15 +29,53 @@ class Turn:
     unavailable_code: str | None = None
 
 
+# What each tool is for, then its arguments: the planner picks tools from this, so say when to use each one.
 TOOL_ARGUMENTS = {
-    "compute": "{} — dates from the dossier in focus",
-    "check_procedure": "{category, amount_ttc}", "prepare": "{need: {object, category?, amount_ttc?, urgent?}}",
-    "analyse": "{marche: {start, duration_days, physical_pct, amount_ttc, penalty_per_day, penalty_cap}}",
-    "critical": "{} — portfolio in focus", "legal.answer": "{question}",
-    "extract": "{document_id}", "extract_criteria": "{document_id}", "extract_offers": "{document_ids}",
-    "check_pieces": "{document_id}", "draft": "{modele}", "toc": "{node_id}",
-    "open_articles": "{ids}", "score_offers": "{criteria, offers}",
-    "correct_date": "{kind: opening|eval_sent|eval_received, value: YYYY-MM-DD} — explicit user correction only",
+    "compute": "Where a dossier stands: its échéances (J60, J90, J120, prorogation, evaluation report) with each "
+               "calculation. Use for « où en est », « prochaines étapes », « échéances », « validité des offres » of the "
+               "dossier in focus. Arguments: {}",
+    "check_procedure": "Art. 50 thresholds and the competent commission for a need. Arguments: {category, amount_ttc}",
+    "prepare": "Prepare a passation from a need: procedure, commission, pieces, dated plan, modèles; returns missing "
+               "fields. Arguments: {need: {object, category?, amount_ttc?, urgent?}}",
+    "analyse": "Execution analysis of a marché (progress gap, projected end, penalties with cap, risk, actions). "
+               "Arguments: {marche: {start, duration_days, physical_pct, amount_ttc, penalty_per_day, penalty_cap}}",
+    "critical": "Rank the most critical marchés of the portfolio with their reasons. Arguments: {}",
+    "legal.answer": "Answer a question on decree 2014-1039 with quoted articles. Use for every legal question "
+                    "(délais, seuils, commissions, publication, paiement). Arguments: {question}",
+    "extract": "Read a selected document and propose its dates (opening, evaluation) with quote and page. Use when the "
+               "user asks to analyse a document or find its dates. Arguments: {document_id}",
+    "extract_criteria": "Read the criteria and weights of a selected cahier des charges or evaluation report. "
+                        "Arguments: {document_id}",
+    "extract_offers": "Read selected offers. Arguments: {document_ids}",
+    "check_pieces": "Check a selected dossier de consultation against the pieces of art. 29 and 30. Arguments: {document_id}",
+    "draft": "Draft a letter from an AFI modèle for the dossier in focus (prorogation, convocation, relance_evaluation, "
+             "synthese_dg). Arguments: {modele}",
+    "toc": "Browse the decree's table of contents. Arguments: {node_id}",
+    "open_articles": "Open decree articles by id. Arguments: {ids}",
+    "score_offers": "Score offers on the published criteria, as a proposal. Arguments: {criteria, offers}",
+    "correct_date": "Record a date the user explicitly corrects; dependent échéances are recomputed. Arguments: "
+                    "{kind: opening|eval_sent|eval_received, value: YYYY-MM-DD}",
+}
+
+# Facts about the assistant itself, for « Pourquoi cette architecture ? » and « Comment ajouter un assistant ? ».
+ABOUT = {
+    "architecture": [
+        "Les règles sont dans le code : un moteur de règles déterministe calcule chaque échéance à partir des dates de "
+        "référence, avec la règle, la source et chaque étape du calcul (paramètres dans data/rules.json).",
+        "Le modèle ne sert qu'à la langue et aux documents : comprendre la demande, choisir les outils, lire un document, "
+        "rédiger ; chaque chiffre affiché vient d'un outil ou d'une citation vérifiée.",
+        "La bibliothèque juridique suit la structure du décret 2014-1039 (titres, chapitres, articles cités, versions "
+        "modifiées par le décret 2018-416) ; le texte est copié du texte officiel, jamais généré.",
+        "Une garde vérifie chaque citation mot pour mot dans l'article retrouvé ; sinon l'assistant montre l'extrait officiel.",
+        "Les modèles tournent sur le matériel de l'AFI (GPU local), les offres confidentielles ne quittent pas le bâtiment.",
+        "L'assistant propose, une personne décide : chaque valeur est confirmée, corrigée ou refusée, et tout est journalisé.",
+    ],
+    "extension": [
+        "Un assistant est une entrée du registre des assistants : un périmètre, des outils (fonctions existantes de "
+        "l'application) et des modèles de documents.",
+        "Un nouveau processus métier (recrutement, patrimoine, contentieux) s'ajoute comme une nouvelle entrée du registre, "
+        "sur le même client de modèle, la même garde et le même journal d'audit.",
+    ],
 }
 
 
@@ -134,8 +172,16 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 raise ValueError("Choisissez un dossier avant ses documents")
             focused = documents.dossier_by_ref(session, conversation.focus["dossier"])
             allowed_documents = [documents.get_document(session, document_id, focused.id) for document_id in selected]
-        detected = language.understand(message, client=client)
+        try:
+            detected = language.understand(message, client=client)
+        except ValueError:  # unusable language detection: keep the user's own words, answer in French
+            detected = {"lang": "fr", "script": "latin", "text_fr": message}
         lang, script = detected.get("lang", "fr"), detected.get("script", "latin")
+        registry = [{"id": entry.id, "nom": entry.name_fr, "perimetre": entry.scope, "outils": list(entry.tools),
+                     "modeles": list(entry.modeles)} for entry in REGISTRY.values()]
+        # Figures the assistant may repeat without a tool: the user's own, the dossier's reference, its own description.
+        known = language.figures(" ".join([message, detected.get("text_fr", ""), conversation.focus.get("dossier") or "",
+                                           json.dumps(ABOUT, ensure_ascii=False)]))
         calls, citations, missing, blocks = [], [], [], []
         status, refused = "ok", False
         unavailable_code = None
@@ -150,11 +196,15 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 'Return {"in_scope":true,"calls":[{"name":"allowed tool","arguments":{}}],"missing":[], '
                 '"question":"short French question if needed","text":"French answer for scope or architecture questions only",'
                 '"format":"steps|table|text"}. Use the prior result for format changes, with calls=[]. '
-                'A prepare tool with incomplete input can return missing fields. Never invent a financial amount or contract clause.',
+                'A prepare tool with incomplete input can return missing fields. Never invent a financial amount or contract clause. '
+                'Prefer calling a tool to answering from memory: a dossier question goes to compute, a legal question to '
+                'legal.answer, a selected document to extract, extract_criteria or check_pieces with its id. '
+                'Questions about the assistant itself (architecture, choices, adding an assistant) are in scope: answer them '
+                'in "text" from "about" and "registry" only, in a few short paragraphs.',
                 {"message": detected["text_fr"], "scope": definition.scope, "tools": TOOL_ARGUMENTS if definition.tools else {},
                  "tool_availability": tool_availability(definition),
                  "availability_instruction": "State which capabilities are still in preparation. Never advertise unavailable tools as ready.",
-                 "focus": conversation.focus, "history": history[-12:],
+                 "focus": conversation.focus, "history": history[-12:], "about": ABOUT, "registry": registry,
                  "documents": [{"id": document.id, "filename": document.filename} for document in allowed_documents]})
             if plan.get("status") == "unavailable":
                 text, status = plan.get("message", "Agent indisponible."), "unavailable"
@@ -168,10 +218,16 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 if not isinstance(planned, list) or len(planned) > 6:
                     raise ValueError("Plan d'outils invalide")
                 for call in planned:
-                    result = invoke(call["name"], call.get("arguments", {}), definition,
-                                    session, client, conversation.focus, selected, today, message)
+                    name = call.get("name") if isinstance(call, dict) else None
+                    arguments = call.get("arguments", {}) if isinstance(call, dict) else {}
+                    try:
+                        result = invoke(name, arguments, definition,
+                                        session, client, conversation.focus, selected, today, message)
+                    except (ValueError, KeyError, TypeError) as error:
+                        # A refused or malformed call is shown as such; it never runs and never fails the turn.
+                        result = {"status": "error", "message": str(error) or type(error).__name__}
                     result = jsonable_encoder(result)
-                    calls.append({"name": call["name"], "args": call.get("arguments", {}), "result": result})
+                    calls.append({"name": name, "args": arguments, "result": result})
                     if isinstance(result, dict):
                         citations.extend(result.get("citations", []))
                         missing.extend(result.get("missing", []))
@@ -179,24 +235,36 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 if missing:
                     text = plan.get("question") or ("Quel est le montant estimé TTC ?" if "amount_ttc" in missing else "Pouvez-vous préciser " + ", ".join(missing) + " ?")
                 elif evidence:
+                    filenames = {document.id: document.filename for document in allowed_documents}
                     narrated = request_json(client,
                         'Render the tool results in French using only their facts. Report unavailable tools explicitly. '
                         'Return {"text":"", "blocks":[{"type":"steps|table|sources|actions","content":...}]}. '
-                        'A table must use Markdown pipes in text. End with actions grounded in these results. Do not add numbers.',
-                        {"results": evidence, "format": plan.get("format", "text")})
-                    text = narrated.get("text", "Résultats disponibles dans les sources ci-dessous.")
-                    blocks = narrated.get("blocks", [])
+                        'A table must use Markdown pipes in text. End with actions grounded in these results. Do not add numbers. '
+                        'Name the dossier by its reference and documents by their file name, never by an id. Quote the article '
+                        'references present in the results as « art. N ». When a result lists changed échéances, list each one '
+                        'with its rule, the date before and the date after. Say what the user must decide or check.',
+                        {"results": evidence, "format": plan.get("format", "text"), "dossier": conversation.focus.get("dossier"),
+                         "documents": filenames})
+                    text = narrated.get("text", "") if narrated.get("status") != "unavailable" else ""
+                    blocks = narrated.get("blocks", []) if isinstance(narrated.get("blocks"), list) else []
                     displayed = text + "\n" + json.dumps(blocks, ensure_ascii=False)
-                    if not language.figures(displayed) <= language.figures(json.dumps(evidence, ensure_ascii=False)):
-                        raise ValueError("Réponse rejetée pour valeur absente des outils")
+                    grounded = language.figures(json.dumps(evidence, ensure_ascii=False)) | known
+                    if not text or not language.figures(displayed) <= grounded:
+                        # The model's wording is dropped, never shown with an unsourced figure: the tool results stay.
+                        text, blocks = ("Voici les résultats des outils, sans reformulation : le texte proposé par le modèle "
+                                        "contenait une valeur absente des résultats ou n'a pas pu être produit."), []
                     blocks.append({"type": "sources", "content": evidence})
                 else:
                     text = plan.get("text") or plan.get("question") or "Quel dossier ou besoin souhaitez-vous examiner ?"
-                    if language.figures(text):
-                        raise ValueError("Une réponse chiffrée exige un outil sourcé")
+                    if language.figures(text) - known:
+                        text = ("Je ne donne pas de chiffre sans l'appuyer sur un outil ou un document. Précisez le dossier, "
+                                "le document ou le besoin à examiner, et je ferai le calcul.")
                 if calls:
                     conversation.focus = {**conversation.focus, "last_result": calls}
-            rendered = language.render(text, lang, script, client=client)
+            try:
+                rendered = language.render(text, lang, script, client=client)
+            except ValueError:  # the translation changed a protected value: keep the checked French text
+                rendered = {"status": "ok", "text": text}
             if rendered.get("status") == "ok":
                 text = rendered["text"]
             else:

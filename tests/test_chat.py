@@ -59,8 +59,27 @@ def test_model_cannot_add_figures_to_a_narrative():
     sessions = make_sessionmaker("sqlite://")
     fake = FakeModelClient([detect("Bonjour"), {"in_scope": True, "calls": [], "text": "Montant 999 TND"}])
     with sessions() as session:
-        with pytest.raises(ValueError, match="outil sourcé"):
-            reply(None, "Bonjour", session=session, client=fake)
+        turn = reply(None, "Bonjour", session=session, client=fake)
+        assert turn["status"] == "ok" and "999" not in turn["text"] and "outil" in turn["text"]
+
+
+def test_figures_from_the_user_and_the_dossier_reference_are_not_inventions():
+    sessions = make_sessionmaker("sqlite://")
+    message = "Le marché est réalisé à 40 %, alors que 65 % du délai est écoulé."
+    fake = FakeModelClient([detect(message), {"in_scope": True, "calls": [],
+        "text": "Un avancement de 40 % pour 65 % du délai écoulé appelle une analyse d'exécution."}])
+    with sessions() as session:
+        turn = reply(None, message, session=session, client=fake)
+        assert turn["status"] == "ok" and "40 %" in turn["text"]
+
+
+def test_a_refused_tool_call_is_reported_without_failing_the_turn():
+    sessions = make_sessionmaker("sqlite://")
+    fake = FakeModelClient([detect("Bonjour"), {"in_scope": True, "calls": [{"name": "envoyer_courrier", "arguments": {}}]},
+                            {"text": "L'outil demandé n'existe pas.", "blocks": []}])
+    with sessions() as session:
+        turn = reply(None, "Bonjour", session=session, client=fake)
+        assert turn["status"] == "ok" and turn["tool_calls"][0]["result"]["status"] == "error"
 
 
 def test_scope_description_can_use_numbered_steps():

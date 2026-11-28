@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import unicodedata
 
 from .client import default_client, request_json
 from .language import figures
@@ -191,19 +192,42 @@ def open_articles(ids, at=None):
     return {"articles": rows, "retrieved": [row["id"] for row in rows]}
 
 
-def answer(question, *, at=None, client=None):
-    found = search(question, at)
-    if not found["retrieved"]:
-        return {**found, "citations": [], "text": "Aucun article retrouvé. Précisez votre question.", "status": "no_source"}
-    response = request_json(client or default_client(),
-        'Answer only from these articles. Return {"text":"", "citations":["exact article ids"],'
-        '"quotes":[{"article":"id","quote":"verbatim supporting passage"}]}. Cite every legal claim. '
-        'If the passages do not answer the question, say so. Prefer regulatory sources to doctrine and internal practice.',
-        {"question": question, "articles": found["articles"]})
-    if response.get("status") == "unavailable":
-        rows = found["articles"][:2]
-        return {**found, "status": "excerpts", "citations": [row["id"] for row in rows],
-                "text": "\n\n".join(row["id"] + "\n" + row["text_fr"] for row in rows)}
+QUOTE_MARKS = str.maketrans({"’": "'", "‘": "'", "‛": "'", "ʼ": "'", "“": '"', "”": '"',
+                             "«": '"', "»": '"', "–": "-", "—": "-"})
+
+
+def flat(text):
+    """Typography the model may not reproduce: apostrophes, guillemets, dashes, spaces (including no-break)."""
+    text = unicodedata.normalize("NFKC", text or "").translate(QUOTE_MARKS)
+    text = re.sub(r"\s+", " ", text)
+    return re.sub(r'\s*"\s*', '"', text).strip()
+
+
+def quoted_in(quote, source):
+    """The quote is in the article, word for word up to typography; « … » may skip a passage between two parts."""
+    haystack, position, matched = flat(source), 0, 0
+    for part in re.split(r"…|\.\.\.", flat(quote)):
+        part = part.strip(' "')
+        if not part:
+            continue
+        found = haystack.find(part, position)
+        if found < 0:
+            return False
+        position, matched = found + len(part), matched + len(part)
+    return matched >= 12
+
+
+def excerpts(found, rejected=None):
+    """The two closest articles, copied. Used when the model is down or its answer fails the guard."""
+    rows = found["articles"][:2]
+    result = {**found, "status": "excerpts", "citations": [row["id"] for row in rows],
+              "text": "\n\n".join(row["id"] + "\n" + row["text_fr"] for row in rows)}
+    if rejected:
+        result["rejected"] = rejected
+    return result
+
+
+def verified(response, found):
     citations = response.get("citations", [])
     if not isinstance(citations, list) or not citations or not set(citations) <= set(found["retrieved"]):
         raise ValueError("Réponse rejetée pour citation non retrouvée")
@@ -212,7 +236,8 @@ def answer(question, *, at=None, client=None):
     for quote in quotes:
         article_id = quote.get("article")
         row = articles().get(article_id, {})
-        if article_id not in citations or not quote.get("quote") or quote["quote"] not in (row.get("text_fr", "") + (row.get("text_ar") or "")):
+        if article_id not in citations or not quote.get("quote") or not quoted_in(
+                quote["quote"], row.get("text_fr", "") + "\n" + (row.get("text_ar") or "")):
             raise ValueError("Réponse rejetée pour citation non vérifiable")
         supported.add(article_id)
     if supported != set(citations):
@@ -221,4 +246,22 @@ def answer(question, *, at=None, client=None):
     evidence += " " + " ".join(str(articles()[article_id]["article"]) for article_id in citations)
     if not figures(response.get("text", "")) <= figures(evidence):
         raise ValueError("Réponse rejetée pour chiffre absent des citations")
-    return {**found, **response, "status": "projet_a_valider"}
+    return response
+
+
+def answer(question, *, at=None, client=None):
+    found = search(question, at)
+    if not found["retrieved"]:
+        return {**found, "citations": [], "text": "Aucun article retrouvé. Précisez votre question.", "status": "no_source"}
+    response = request_json(client or default_client(),
+        'Answer only from these articles. Return {"text":"", "citations":["exact article ids"],'
+        '"quotes":[{"article":"id","quote":"verbatim supporting passage"}]}. Cite every legal claim. '
+        'Copy each quote character for character from the article text, without ellipsis inside a sentence. '
+        'If the passages do not answer the question, say so. Prefer regulatory sources to doctrine and internal practice.',
+        {"question": question, "articles": found["articles"]})
+    if response.get("status") == "unavailable":
+        return excerpts(found)
+    try:
+        return {**found, **verified(response, found), "status": "projet_a_valider"}
+    except ValueError as error:  # the model's wording is never shown unverified: the official text is
+        return excerpts(found, str(error))
