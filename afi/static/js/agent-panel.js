@@ -2,13 +2,13 @@ const labels = {
   fr: {title:'Assistant marchés', dossier:'Dossier', global:'Conversation générale', send:'Envoyer',
     prompt:'Votre question', upload:'Ajouter un document', documents:'Documents à utiliser', extract:'Extraire les dates',
     proposals:'Valeurs à vérifier', accept:'Confirmer', correct:'Corriger', refuse:'Refuser', regenerate:'Régénérer',
-    drafts:'Brouillons', create:'Préparer', validate:'Valider', edit:'Modifier', source:'Source', close:'Fermer',
+    drafts:'Brouillons', resources:'Documents et brouillons', toReview:'à vérifier', create:'Préparer', validate:'Valider', edit:'Modifier', source:'Source', close:'Fermer',
     record:'Dicter', stop:'Arrêter', new:'Nouvelle conversation', busy:'Traitement en cours…', error:'Opération impossible',
     reason:'Motif facultatif', date:'Date corrigée au format AAAA-MM-JJ', unresolved:'À compléter', docx:'Word', pdf:'PDF',
     transcript:'Transcription à vérifier', synthetic:'Les propositions attendent votre validation.', rewrite:'Reformuler', instruction:'Quelle modification souhaitez-vous ?', value:'Valeur corrigée'},
   ar: {title:'مساعد الصفقات العمومية', dossier:'الملف', global:'محادثة عامة', send:'إرسال', prompt:'سؤالك',
     upload:'إضافة وثيقة', documents:'الوثائق المستعملة', extract:'استخراج التواريخ', proposals:'قيم للتحقق',
-    accept:'تأكيد', correct:'تصحيح', refuse:'رفض', regenerate:'إعادة الاستخراج', drafts:'مسودات', create:'إعداد',
+    accept:'تأكيد', correct:'تصحيح', refuse:'رفض', regenerate:'إعادة الاستخراج', drafts:'مسودات', resources:'الوثائق والمسودات', toReview:'للتحقق', create:'إعداد',
     validate:'مصادقة', edit:'تعديل', source:'المصدر', close:'إغلاق', record:'إملاء', stop:'إيقاف', new:'محادثة جديدة',
     busy:'جار المعالجة…', error:'تعذرت العملية', reason:'سبب اختياري', date:'التاريخ بصيغة سنة-شهر-يوم',
     unresolved:'يجب إكماله', docx:'Word', pdf:'PDF', transcript:'تحقق من النص قبل إرساله', synthetic:'المقترحات في انتظار المصادقة.', rewrite:'إعادة الصياغة', instruction:'ما التعديل المطلوب؟', value:'القيمة المصححة'}
@@ -38,6 +38,7 @@ export class AgentPanel extends HTMLElement {
     this.context = null;
     this.selectedDocuments = new Set();
     this.busy = false;
+    this.resourcesOpen = false;
   }
 
   get language() { return document.documentElement.lang?.startsWith('ar') ? 'ar' : 'fr'; }
@@ -87,23 +88,26 @@ export class AgentPanel extends HTMLElement {
   build() {
     const oldMessages = this.messages;
     const oldQuestion = this.question?.value || '';
+    this.resourcesOpen = this.resourcesPanel?.open || false;
     const dark = document.documentElement.dataset.theme === 'dark';
     this.shadowRoot.replaceChildren();
     const style = node('style');
     style.textContent = `
-      :host{display:block;font:14px/1.5 'IBM Plex Sans','IBM Plex Sans Arabic',Arial,sans-serif;color:${dark?'#e0eaf1':'#0f2a40'};height:100%;min-height:580px;font-variant-numeric:tabular-nums}
+      :host{display:block;font:14px/1.5 'IBM Plex Sans','IBM Plex Sans Arabic',Arial,sans-serif;color:${dark?'#e0eaf1':'#0f2a40'};height:100%;min-height:0;font-variant-numeric:tabular-nums}
       *{box-sizing:border-box} .panel{height:100%;display:flex;flex-direction:column;border:1px solid #8a9faf;border-radius:10px;background:${dark?'#142e42':'#fff'};overflow:hidden}
       header,.context,.composer,.resources{padding:12px 14px;border-bottom:1px solid #8a9faf55}
+      header,.context,.composer,.resource-panel{flex-shrink:0}
       header{display:flex;align-items:center;justify-content:space-between;gap:8px} h2{font-size:17px;margin:0} h3{font-size:14px;margin:12px 0 6px}
-      .toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.messages{padding:14px;flex:1;overflow:auto;min-height:180px}
+      .toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.messages{padding:14px;flex:1;overflow:auto;min-height:0;overscroll-behavior:contain}
       .messages:empty{flex:0;min-height:0;padding:0}.resources:empty{display:none}.composer{margin-top:auto}
       .message{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px}.user{background:${dark?'#24445c':'#e7f0f7'};border-radius:8px;padding:10px}
       button,select,input,textarea{font:inherit;color:inherit;background:${dark?'#142e42':'#fff'};border:1px solid #8a9faf;border-radius:7px;padding:6px 10px;max-width:100%}
       button{cursor:pointer;min-height:34px}button:hover{background:${dark?'#24445c':'#eff3f6'}}button:disabled{opacity:.5;cursor:wait}
-      :focus-visible{outline:2px solid #0a6fa9;outline-offset:2px} select,textarea{width:100%} textarea{min-height:72px;resize:vertical}
-      .resources{max-height:360px;overflow:auto}.resource{padding:8px 0;border-bottom:1px solid #8a9faf55;overflow-wrap:anywhere}
+      :focus-visible{outline:2px solid #0a6fa9;outline-offset:2px} select,textarea{width:100%} textarea{display:block;min-height:56px;max-height:160px;resize:vertical}
+      .resource-panel{border-top:1px solid #8a9faf55}.resource-panel>summary{padding:10px 14px;font-weight:600}
+      .resources{max-height:min(320px,35vh);overflow:auto}.resource{padding:8px 0;border-bottom:1px solid #8a9faf55;overflow-wrap:anywhere}
       .pending{border-inline-start:3px dashed #e94e1b;padding-inline-start:10px} .quote{white-space:pre-wrap;font-size:13px;margin:6px 0}
-      .status{padding:0 14px;color:${dark?'#ffb69b':'#ae370e'};white-space:pre-wrap}.composer{border-bottom:0;border-top:1px solid #8a9faf55}
+      .status{margin:0;padding:6px 14px;color:${dark?'#ffb69b':'#ae370e'};white-space:pre-wrap}.status:empty{display:none}.composer{padding:8px 14px;border-bottom:0;border-top:1px solid #8a9faf55}
       summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Arial,sans-serif}a{color:${dark?'#9dcee8':'#17598b'}}
       .result-table{overflow:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #8a9faf77;padding:6px 8px;text-align:start;vertical-align:top}th{font-weight:600;background:${dark?'#24445c':'#eff3f6'}}
       .hint{font-size:12px;color:${dark?'#b8cbda':'#586e7f'}} label{display:block} input[type=checkbox]{margin-inline-end:6px}
@@ -135,7 +139,13 @@ export class AgentPanel extends HTMLElement {
     label.append(this.dossierSelect); context.append(label);
     this.messages = oldMessages || node('div', undefined, 'messages');
     this.messages.setAttribute('role','log'); this.messages.setAttribute('aria-live','polite');
+    this.resourcesPanel = node('details', undefined, 'resource-panel');
+    this.resourcesPanel.open = this.resourcesOpen;
+    this.resourcesPanel.hidden = !this.context;
+    this.resourcesPanel.addEventListener('toggle', () => { this.resourcesOpen = this.resourcesPanel.open; });
+    this.resourcesSummary = node('summary', this.t.resources);
     this.resources = node('div', undefined, 'resources');
+    this.resourcesPanel.append(this.resourcesSummary, this.resources);
     this.status = node('p', '', 'status'); this.status.setAttribute('role','status');
     const composer = node('form', undefined, 'composer');
     const questionLabel = node('label', this.t.prompt);
@@ -152,7 +162,7 @@ export class AgentPanel extends HTMLElement {
     this.uploadInput.addEventListener('change', () => this.action(() => this.upload()));
     controls.append(this.button(this.t.upload, async () => this.uploadInput.click()),this.uploadInput);
     composer.append(questionLabel,controls,node('div',this.t.synthetic,'hint'));
-    panel.append(header,context,this.messages,this.resources,this.status,composer);
+    panel.append(header,context,this.messages,this.resourcesPanel,this.status,composer);
     this.shadowRoot.append(panel);
     if (this.context) this.loadResources().catch(error => {this.status.textContent=error.message;});
   }
@@ -207,6 +217,7 @@ export class AgentPanel extends HTMLElement {
 
   async send() {
     const message=this.question.value.trim(); if (!message) return;
+    this.resourcesPanel.open=false;
     this.message(message,true); this.question.value='';
     const turn=await this.post('/api/chat',{message,conversation_id:this.conversationId,dossier:this.context,
       document_ids:Array.from(this.selectedDocuments)});
@@ -224,14 +235,19 @@ export class AgentPanel extends HTMLElement {
     const file=droppedFile || this.uploadInput.files[0]; if (!file) return;
     const body=new FormData(); body.append('file',file);
     await this.api('/api/dossiers/'+encodeURIComponent(this.context)+'/documents',{method:'POST',body});
+    this.resourcesPanel.open=true;
     await this.loadResources();
   }
 
   async loadResources() {
-    this.resources.replaceChildren(); if (!this.context) return;
+    this.resources.replaceChildren();
+    this.resourcesPanel.hidden=!this.context;
+    if (!this.context) return;
     const base='/api/dossiers/'+encodeURIComponent(this.context);
     const [documents,proposals,drafts]=await Promise.all([
       this.api(base+'/documents'),this.api(base+'/proposals'),this.api(base+'/drafts')]);
+    const pending=proposals.filter(proposal=>proposal.status==='pending').length;
+    this.resourcesSummary.textContent=this.t.resources+(pending?' · '+pending+' '+this.t.toReview:'');
     this.resources.append(node('h3',this.t.documents));
     for(const document of documents) {
       const row=node('div',undefined,'resource'); const label=node('label');
