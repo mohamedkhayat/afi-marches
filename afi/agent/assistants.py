@@ -5,15 +5,19 @@ from importlib.util import find_spec
 
 
 def deferred(module_name, name):
+    def target():
+        return getattr(import_module(module_name), name)
+
     def call(**arguments):
         try:
-            module = import_module(module_name)
+            function = target()
         except ModuleNotFoundError as error:
             if error.name != module_name:
                 raise
             return {"status": "unavailable", "code": "workstream_a_pending", "tool": name}
-        return getattr(module, name)(**arguments)
+        return function(**arguments)
     call.tool_module = module_name
+    call.target = target  # the real function, so a caller can pass exactly the parameters it declares
     return call
 
 

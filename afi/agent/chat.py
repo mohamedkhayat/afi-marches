@@ -1,12 +1,15 @@
 """Persist conversation focus and dispatch sourced tools before rendering a reply."""
 from dataclasses import dataclass
 from datetime import date
+import inspect
 import json
 import logging
 import os
+from pathlib import Path
 import re
 
 from fastapi.encoders import jsonable_encoder
+from sqlalchemy import select
 
 from .assistants import REGISTRY, tool_availability
 from .client import default_client, request_json
@@ -14,6 +17,15 @@ from .context import using_session
 from . import language, legal
 from .. import conversations, documents, proposals, store
 from .. import rules as rules_engine
+from ..db import Dossier
+
+
+def accepted(tool):
+    """Parameter names of the function behind a tool, or None while its workstream has not landed it."""
+    try:
+        return set(inspect.signature(tool.target()).parameters)
+    except (ModuleNotFoundError, AttributeError):
+        return None
 
 
 @dataclass
@@ -31,14 +43,19 @@ class Turn:
     unavailable_code: str | None = None
 
 
+# The art. 50 categories the procedure tools accept, by id (data/thresholds.json).
+CATEGORIES = "; ".join(f"{row['category']} = {row['label_fr']}" for row in json.loads(
+    (Path(__file__).resolve().parents[2] / "data" / "thresholds.json").read_text(encoding="utf-8")))
+
 # What each tool is for, then its arguments: the planner picks tools from this, so say when to use each one.
 TOOL_ARGUMENTS = {
     "compute": "Where a dossier stands: its échéances (J60, J90, J120, prorogation, evaluation report) with each "
                "calculation. Use for « où en est », « prochaines étapes », « échéances », « validité des offres » of the "
                "dossier in focus. Arguments: {}",
-    "check_procedure": "Art. 50 thresholds and the competent commission for a need. Arguments: {category, amount_ttc}",
+    "check_procedure": "Art. 50 thresholds and the competent commission for a need. Arguments: {category, amount_ttc}; "
+                       f"category is one of: {CATEGORIES}",
     "prepare": "Prepare a passation from a need: procedure, commission, pieces, dated plan, modèles; returns missing "
-               "fields. Arguments: {need: {object, category?, amount_ttc?, urgent?}}",
+               "fields. Arguments: {need: {object, category?, amount_ttc?, urgent?}}; category is one of: " + CATEGORIES,
     "analyse": "Execution analysis of a marché (progress gap, projected end, penalties with cap, risk, actions). "
                "Arguments: {marche: {start, duration_days, physical_pct, amount_ttc, penalty_per_day, penalty_cap}}",
     "critical": "Rank the most critical marchés of the portfolio with their reasons. Arguments: {}",
@@ -198,7 +215,18 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
                 "changed": [{"rule_id": e["rule_id"], "before": prior.get(e["rule_id"]), "after": e["due"]}
                             for e in after["echeances"] if prior.get(e["rule_id"]) != e["due"]]}
     if name == "critical":
-        return assistant.tools[name](portfolio=store.portfolio(session, today)["items"], today=today)
+        # A ranks dossier views (store.dossier_view), as its /api/dg/critical route does. A wrote critical(views);
+        # SPEC module 22 says critical(portfolio, today): pass exactly what the landed function declares.
+        params = accepted(assistant.tools[name])
+        if params is None:
+            return assistant.tools[name]()  # « workstream_a_pending »
+        views = [store.dossier_view(row, today) for row in session.scalars(select(Dossier).order_by(Dossier.id))]
+        arguments = {("views" if "views" in params else "portfolio"): views}
+        if "today" in params:
+            arguments["today"] = today
+        return assistant.tools[name](**arguments)
+    if name == "prepare" and "today" in (accepted(assistant.tools[name]) or set()):
+        return assistant.tools[name](**arguments, today=today)  # the plan is dated from the app's day (AFI_TODAY)
     if name == "analyse":
         marche = dict(arguments["marche"])
         marche["start"] = date.fromisoformat(marche["start"])
