@@ -3,7 +3,7 @@ from datetime import date
 import os
 import re
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .client import default_client, request_json
 from .context import using_session
@@ -17,6 +17,13 @@ class Criterion(BaseModel):
     threshold: float | None = None
     quote: str = Field(min_length=1)
     page: int = Field(ge=1)
+
+    @field_validator("weight", "threshold", mode="before")
+    @classmethod
+    def parse_percentage(cls, value):
+        if isinstance(value, str) and re.fullmatch(r"\s*[+-]?\d+(?:[.,]\d+)?\s*%?\s*", value):
+            return float(value.strip().removesuffix("%").strip().replace(",", "."))
+        return value
 
 
 def _grounded(row, pages):
@@ -84,7 +91,8 @@ def extract_criteria(document_id, *, session=None, client=None):
     with using_session(session) as session:
         document, result = _read(document_id, session, client,
             'Extract criteria verbatim. Return {"criteria":[{"name":"", "sub":null, "weight":null,'
-            '"threshold":null,"quote":"verbatim","page":1}]}. Preserve weights and thresholds exactly.')
+            '"threshold":null,"quote":"verbatim","page":1}]}. Weights and thresholds must be JSON numbers or null. '
+            'Represent a percentage as percentage points, for example 60 percent is 60. Preserve the quoted wording exactly.')
         rows = [Criterion.model_validate(row).model_dump() for row in result.get("criteria", [])]
         if not all(_grounded(row, document.pages) and numeric_evidence(row, [row["weight"], row["threshold"]]) for row in rows):
             raise ValueError("Critère sans citation vérifiable")

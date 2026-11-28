@@ -239,6 +239,19 @@ def test_language_masks_complete_tender_reference():
     assert language.restore(protected, values) == "Dossier AO 11/2026, montant 150000 TND"
 
 
+@pytest.mark.parametrize("percentage,expected", [("60 %", 60), ("60%", 60), ("60,5 %", 60.5)])
+def test_criterion_percentage_text_is_grounded_and_normalized(app_client, percentage, expected):
+    from afi.agent.extract import extract_criteria
+    client, fake, sessions = app_client
+    text = "Le prix est pondéré à " + percentage + "."
+    document = upload(client, text).json()
+    fake.responses.append({"criteria": [{"name": "Prix", "sub": None, "weight": percentage,
+        "threshold": None, "quote": text, "page": 1}]})
+    with sessions() as session:
+        rows = extract_criteria(document["id"], session=session, client=fake)
+    assert rows[0]["weight"] == expected and rows[0]["quote"] == text
+
+
 def test_draft_requires_review_and_export_marks_pending(app_client):
     client, _, _ = app_client
     response = client.post("/api/dossiers/1/drafts", json={"modele": "convocation"})
