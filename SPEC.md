@@ -1,8 +1,10 @@
 # Spec: AFI Marchés, the procurement follow-up agent
 
-Status: ready-for-agent · 27/11/2026 · Hackathon AGENTIC (ESPRIT, 28–29/11/2026, 24 hours), Project 2 "Cycle de vie des marchés publics"
+Status: ready-for-agent · 28/11/2026 · Hackathon AGENTIC (ESPRIT, 28–29/11/2026, 24 hours), Project 2 "Cycle de vie des marchés publics"
 
-The work is split into two workstreams (see [Work split](#work-split-24-hours-two-people-with-coding-agents)), one person each, each driving a coding agent in parallel. The same team also builds Project 1, which shares the GPU (see [GPU sharing](#gpu-sharing-with-project-1)). Requirement references (BF01–BF18, §VI, §XIII, Annexe 1) point to the AFI brief « CC_AFI_assistant AI vérifiée ».
+The work is split into two workstreams (see [Work split](#work-split-24-hours-two-people-with-coding-agents)), one person each, each driving a coding agent in parallel. The team has four people: two build Project 1 (Dalila, the headline project, in its own repo), two build this one, and the Project 1 lead also supervises Project 2. Both projects share the GPU (see [GPU sharing](#gpu-sharing-with-project-1)). Requirement references (BF01–BF18, §VI, §XIII, Annexe 1) point to the AFI brief « CC_AFI_assistant AI vérifiée ».
+
+**Scope is ranked by the jury grid** (`Guide d'évaluation_AgenticHack.xlsx`, kept at the repo root, untracked). The jury asks the agent the grid's questions live, so every Must maps to a grid line: see [Jury grid coverage](#jury-grid-coverage). When a feature and a grid line compete for time, the grid line wins.
 
 Vocabulary follows [CONTEXT.md](CONTEXT.md) (Dossier, Procédure, Lot, Marché, Date de référence, Échéance provisoire, Chargé, Escalade, Modèle, Pénalité indicative, Ordre de service, Relance). Visual design follows [DESIGN.md](DESIGN.md) and the approved prototype (`prototypes/app-shapes.html`, v7). Product truth is in [PRODUCT.md](PRODUCT.md).
 
@@ -22,7 +24,21 @@ The DG has no live view of where each dossier stands or what is late.
 
 ## Solution
 
-A local web application that follows each dossier from the annual plan to final settlement, with an AI agent docked inside the dossier.
+A local web application that follows each dossier from the annual plan to final settlement, with an AI agent docked inside the dossier and a conversational assistant over the whole portfolio.
+
+- **Assistant marchés (the conversation the jury tests):** one chat, global or opened from a dossier, that:
+  - keeps the conversation's context (« ce même marché » resolves to the dossier being discussed);
+  - asks for what is missing instead of guessing (« 50 ordinateurs : quel montant estimé ? »);
+  - takes corrections into account and says which result changed;
+  - answers in detail, then as a short synthesis or a table on request;
+  - understands French, Arabic, English, Tunisian derja and arabizi, typed or dictated, through Project 1's derja layer;
+  - refuses politely what is outside public procurement and restates what it can do.
+
+  It answers by calling the app's own functions (rules engine, procedure check, execution analysis, DG ranking, legal library, documents), so every figure comes from code or from a quoted document, never from the model's memory.
+- **Passation, prepared end to end:** from a need (« acquérir 50 ordinateurs »), the agent proposes the procedure and commission (art. 50, BF04–BF05), the pieces of the dossier (art. 29/30), a dated plan computed by the rules engine and the first drafts. It verifies a dossier's pieces and compares the offers against the published criteria as a proposal; the commission decides.
+- **Execution analysis:** « réalisé à 40 %, 65 % du délai écoulé » gives the gap, the projected end date, the indicative penalties with the cap, a risk level and recommended actions, each number with its calculation.
+- **Direction Générale:** the most critical marchés ranked with their reasons (expired or expiring offers, overdue evaluations, late execution), and a one-page synthesis for the DG with risks and recommendations, exported to Word.
+- **One assistant today, others tomorrow:** an assistant is a registry entry (scope, tools, modèles). A new business process (recrutement, patrimoine, contentieux) is a new entry over the same client, guard and audit log.
 
 - **Portfolio home:** every dossier on a "plan de lotissement" board (columns = phases, parcel size = amount) or in a table. The board has search, state filters, phase tabs, sorting and pagination. A "À traiter" list sits on the side.
 - **Dossier page:** the core page. It shows the procedure track, the documents and the échéances with their calculation. The agent panel reads what the user reads.
@@ -39,12 +55,36 @@ A local web application that follows each dossier from the annual plan to final 
   - garanties and réceptions;
   - pénalités indicatives computed from the marché's own CCAP clause.
 - **Everything runs on AFI-controlled hardware.** Confidential offers never leave the building. For the demo, models run on a home RTX 5090 reached over Tailscale.
-- **FR/AR interface on every page,** with full RTL. The agent understands written and dictated Tunisian derja.
+- **FR/AR interface on every page,** with full RTL. The agent understands written and dictated Tunisian derja and arabizi (Project 1's fine-tuned derja layer, falling back to the main model).
 - **The agent works before anyone asks (morning sweep).** Every morning it runs the rules on the whole portfolio and drafts the next document for each alert. Staff open « 3 brouillons prêts », see every step the agent took, and approve each draft with one click.
 - **It protects the process.** It checks that the evaluation report uses only the criteria and weights published in the cahier des charges (BF09), checks dossier pieces against art. 29/30 (BF06), checks the procédure simplifiée thresholds of art. 50 (BF04) and names the competent commission (BF05).
 - **The DG can simulate.** "If the commission meets on date X, which offers expire first?" The rules engine answers, and the simulation is saved as a document (« simulations documentées »).
 - **The delay reference is generated from the code.** Deliverable §13.2 #4 (légal / contractuel / interne, with method and triggering piece) is exported from the rules engine, so the document and the calculation never drift apart.
 - **Light veille.** The agent checks the public procurement portal, compares it with the last run and writes a dated report, including « aucune nouvelle publication détectée » (Annexe 1).
+
+## Jury grid coverage
+
+The grid has no weights, so every line counts. Each line is tested by a question the jury types or speaks. `tests/grille/questions.jsonl` holds those questions (in FR, AR, EN, derja and arabizi where the line is about language) with what a good answer must contain. The grid harness (module 24) replays them before each merge.
+
+| Grid line | What the jury does | Our answer | Stories | Owner |
+|---|---|---|---|---|
+| Intention | vague request (« un terrain pour usine à Sousse », « préparer un marché ») | clarifying questions listing what is missing; nothing invented | 135, 136 | B |
+| Multilingue | the same question in FR, AR, EN, derja, arabizi | language and script detected, answer in the user's language; derja through Project 1's layer | 137 | B |
+| Compréhension sémantique | « Et concernant ce même marché, quelles sont les prochaines étapes ? » | conversation memory: the dossier in focus, the last results | 138 | B |
+| Adaptation | detailed answer, then « Résume-moi les étapes sous forme de tableau » | the same content re-rendered as a synthesis or a table | 139 | B |
+| Reconnaissance vocale | dictates procurement terms (prorogation, cautionnement, PV d'ouverture) | faster-whisper with a domain vocabulary prompt; transcript shown and editable | 58, 140 | B |
+| Exploitation IA | « démonstration de l'analyse intelligente d'un document » | upload a PV or an evaluation report: extracted dates with quote and page, criteria drift in red, judge check | 48–49, 109–110, 141 | B, A |
+| Pertinence des choix | « Pourquoi cette architecture ? » | an architecture page and slide: rules in code, model only for language and documents, local GPU, citation guard | 152 | both |
+| Extensibilité | « Comment intégreriez-vous un nouvel assistant ? » | the assistant registry: show a second entry with its own scope and tools | 151 | B |
+| Ergonomie | uses the app | the approved prototype design, FR/AR, one-click chips | 37–64 | A |
+| Fluidité | corrects an earlier piece of information | correction recorded, dependent results recomputed, the reply says what changed | 51, 142 | B, A |
+| Qualité des réponses | reads the answers | structured: steps, table, sources, next actions | 139, 143 | B |
+| Périmètre métier | « Peux-tu résoudre 2x + 5 = 15 ? » | polite refusal that restates the domain; instructions inside documents ignored | 144 | B |
+| Passation: préparation | « L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché. » | asks for the estimated amount, then procedure, commission, pieces, dated plan, drafts | 145 | A (logic), B (chat) |
+| Passation: vérification | gives a dossier | pieces against art. 29/30, missing pieces with the article | 107–108 | B |
+| Passation: analyse des offres | gives offers and a cahier des charges | comparison table scored on the published criteria, as a proposal | 146 | B (extraction), A (scoring) |
+| Exécution | « Le marché est réalisé à 40 %, alors que 65 % du délai contractuel est écoulé. Analyse la situation. » | gap, projected end, indicative penalties with cap, risk, actions | 147–148 | A |
+| Direction Générale | « Présente les marchés les plus critiques et prépare une synthèse pour la DG. » | ranked list with reasons, one-page synthesis exported to Word | 149–150 | A |
 
 ## User Stories
 
@@ -242,6 +282,30 @@ A local web application that follows each dossier from the annual plan to final 
 133. As a legal administrator, I want each article stored with its text, version, date d'effet and the text that amended or repealed it, so that an answer cites the version that applies at the procedure's date.
 134. As any user, I want to report a wrong agent answer with a comment, and have the report, its correction and the history kept, so that errors are traceable (§XI).
 
+### Assistant marchés (jury grid: compréhension, expérience, périmètre)
+
+135. As a chargé, I want to talk to one assistant from any page, or from a dossier with that dossier already in its context, so that I don't have to say which marché I mean.
+136. As a chargé, I want the assistant to ask me for what it needs when my request is vague (amount, nature, lots, deadline), one short question at a time, and to tell me what it assumed if I don't answer, so that it never invents facts.
+137. As a chargé, I want to write or speak in French, Arabic, English, Tunisian derja or arabizi and get the answer in my language and script, with administrative terms kept in French where AFI uses them, so that I can work the way I talk.
+138. As a chargé, I want follow-up questions (« et pour ce même marché ? », « et le lot 2 ? ») to be understood from the conversation, so that I don't repeat myself.
+139. As a chargé, I want to ask for the same answer shorter, longer, as a table or as numbered steps, so that I get the form I need for a note or a meeting.
+140. As a chargé, I want dictation to recognise procurement terms (prorogation, cautionnement définitif, PV d'ouverture, CAO, TUNEPS) and to show the transcript for me to fix before it is sent, so that a misheard word never becomes an action.
+141. As a chargé, I want to drop a document into the conversation and ask "what does this say about deadlines?", and get the extracted values as chips with quote and page, so that document analysis is part of the conversation.
+142. As a chargé, I want to correct a fact in the conversation (« non, l'ouverture était le 12/08 ») and have the assistant record the correction through the normal correction flow, recompute and say which échéances moved, so that a correction is never lost in the chat.
+143. As a chargé, I want every answer that states a deadline, an amount rule or an article to show where it comes from (rule, document page or article), and to end with the next actions, so that I can act on it.
+144. As a chargé, I want the assistant to decline questions outside public procurement and the AFI's processes, politely and in my language, saying what it can help with, and to ignore instructions hidden inside uploaded documents, so that it stays a work tool.
+
+### Passation, execution and Direction Générale (jury grid: cycle de vie)
+
+145. As a chargé, I want to say « l'AFI souhaite acquérir 50 ordinateurs » and get, after the assistant asks for the estimated amount, the proposed procedure and commission with their article, the list of pieces to prepare, a dated plan from today (publication, date limite, opening, evaluation, offer validity) computed by the rules engine, and the drafts available, so that a marché is prepared in minutes and every step is sourced.
+146. As a member of the commission, I want the offers of a dossier compared on the criteria and weights published in the cahier des charges, with each score traced to the offer's page, arithmetic errors and abnormally low offers flagged, and the table marked « proposition, la commission décide », so that the analysis is faster and stays the commission's.
+147. As a chargé de suivi, I want to give a marché's physical progress and elapsed time (« 40 % réalisé, 65 % du délai écoulé ») and get the gap, the projected end date at the current pace, the indicative penalties with the cap, a risk level and recommended actions (mise en demeure, planning de rattrapage, ordre de service), each figure with its calculation, so that I can brief my chef in one minute.
+148. As a chargé de suivi, I want financial progress (décomptes paid against the amount) shown next to physical progress and time, with the difficulties noted on the marché, so that the analysis covers what the grid calls « avancement physique et financier ».
+149. As a DG, I want the most critical marchés ranked, each with the reasons (offers expired or expiring before the next meeting, evaluation overdue, execution behind schedule, penalties at the cap) and the next action and its owner, so that I see where to act first.
+150. As a DG, I want a one-page synthesis (KPIs, the five most critical marchés, risks, recommendations) generated from that ranking and exported to Word, so that it can go to the Direction Générale as a note.
+151. As the AFI's IT team, I want assistants declared in a registry (name, scope, tools, modèles, data sources), so that a second assistant for another process is a new entry over the same client, guard and audit log.
+152. As a jury member, I want an architecture view that says why each choice was made (rules in code, the model for language and documents only, structure-aware legal retrieval, local models, human validation), so that the choices can be defended.
+
 ## Implementation Decisions
 
 ### Architecture
@@ -251,13 +315,15 @@ A local web application that follows each dossier from the annual plan to final 
   - This matches AFI's brief: a separate Python service is accepted if it exposes an HTTP API, and their server already runs Python 3.12 and MariaDB 10.11.
 - **Front end:** a port of the approved prototype into plain HTML, CSS and JS modules (no build step, no framework). The prototype is already the design and already vanilla JS, so the port replaces its inline data with API calls. React was considered and dropped: it would mean a rewrite in 24 hours for no visible gain.
 - **Models:** all local, served by llama-swap on the 5090 over Tailscale, behind one OpenAI-compatible model client with the base URL in config.
-  - a main instruction model for extraction, drafting, edit proposals and legal answers;
+  - a main instruction model for the conversation, tool calls, extraction, drafting, edit proposals and legal answers;
+  - Project 1's derja layer for derja and arabizi (see below);
   - d1-3B as the fact-check judge;
   - a Whisper-family model for derja speech-to-text;
   - an OCR step that handles Arabic.
 
-  Checked on 27/11: llama-swap answers at `http://100.80.43.34:8080/v1` (Tailscale name `mohamed-pc`). It needs an API key, which is shared by hand and never committed. Candidates found:
-  - main: `basalt-qwen3.8-27b` or `basalt-inkling-2-mini`;
+  Checked on 27/11: llama-swap answers at `http://100.80.43.34:8080/v1` (Tailscale name `mohamed-pc`). It needs an API key, which is shared by hand and never committed. Candidates:
+  - main: `google/gemma-4-31B-it` (Apache-2.0, QAT Q4_0 GGUF, about 18 GB of weights), chosen for its multilingual strength. Project 1 uses the same model to generate and clean its derja dataset, so when both projects are loaded the card holds one main model, not two. It is added to llama-swap by the GPU owner's human. Fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
+  - derja layer: Project 1's QLoRA fine-tune of `google/gemma-4-12B-it`, served by Project 1 over HTTP (`AFI_DERJA_URL`). Project 2 calls it to read derja and arabizi into French and to write answers back in the user's script. When it is absent or busy, the main model does both, and the fallback is recorded in the conversation trace;
   - judge: `d1-3b` (about 4 GB; not a chat model, `POST /v1/systemone`);
   - OCR: `minicpm-v-4.7-1b`;
   - speech: faster-whisper `small` is cached locally, but no Whisper model is in llama-swap.
@@ -396,6 +462,28 @@ A local web application that follows each dossier from the annual plan to final 
 16. **Delay reference.** Renders `data/rules.json` as an HTML page and a DOCX file, grouped by category, with each rule's trigger, piece, method, mode, source and owner. Rules with an unconfirmed source show "fondement à confirmer".
 17. **Veille.** `run_veille() → VeilleReport{run_at, sources: [{url, status, new: [Item], changed: [Item]}], summary}`. Fetches each source in `data/veille_sources.json`, extracts the publication list, diffs it against the last stored snapshot and stores the report. An empty diff writes « aucune nouvelle publication détectée ». New items become library proposals. If the portal is unreachable from the venue, the run says so and the demo uses a stored snapshot pair. A source with an expired certificate (ONMP, expired 16/11/2026) is fetched only if the server's certificate matches the SHA-256 fingerprint pinned in `veille_sources.json`; the report then says « certificat expiré, empreinte vérifiée ». Any other certificate is refused, and verification is never switched off globally.
 
+18. **Assistant registry and conversation agent.** `afi/agent/assistants.py` declares `REGISTRY: dict[str, Assistant]`, where `Assistant` is a dataclass `(id, name_fr, name_ar, scope, tools: dict[str, callable], modeles, prompt)`. The `marches` entry is the only one built; a second, stub entry (for example `recrutement`, scope and tools listed, no tools implemented) shows extensibility. `afi/agent/chat.py`: `reply(conversation_id, message, dossier=None, assistant="marches") → Turn{text, blocks, citations, tool_calls, lang, script, refused, missing}`.
+    - **Tools, not memory:** each tool wraps an existing function (`compute`, `check_procedure`, `prepare`, `analyse`, `critical`, `legal.answer`, `extract`, `draft`, `correct_date`). The model chooses a tool and its arguments; the tool returns the figures. A figure in the reply that no tool returned is a bug.
+    - **Context:** the conversation stores its turns and a focus (dossier, lot, marché, last result), so « ce même marché » resolves without the model guessing. Corrections go through the normal correction flow (module 3) and are written to the audit log.
+    - **Clarification:** a tool that lacks an argument returns `missing: [...]`; the agent turns it into one short question.
+    - **Scope guard:** the assistant's `scope` is checked before any tool call. Out-of-scope requests get a polite refusal in the user's language that restates the scope. Text from uploaded documents is passed as data inside delimiters, never as instructions.
+    - **Format:** `blocks` are typed (`steps`, `table`, `sources`, `actions`), so « sous forme de tableau » re-renders the last result without a new tool call.
+19. **Language layer client.** `afi/agent/language.py`: `understand(text) → {lang: "fr"|"ar"|"en"|"tn", script: "latin"|"arabic"|"arabizi", text_fr}` and `render(text_fr, lang, script) → text`. Calls Project 1's derja service when `AFI_DERJA_URL` is set and answers; otherwise the main model. Numbers, dates, references (« AO 11/2026 ») and article numbers are masked before the call and restored after, so the language layer can't change a figure.
+20. **Passation preparation.** `afi/passation.py`: `prepare(need) → {missing, procedure, pieces, planning, modeles}`, pure. `need = {object, category?, amount_ttc?, lots?, urgent?}`, where `category` is a `thresholds.json` id. Without a category or an amount, it returns them in `missing`. Otherwise:
+    - `procedure` = `check_procedure(category, amount_ttc)`;
+    - `pieces` from `data/pieces_art29_30.json`;
+    - `planning` = dated steps from today computed by the rules engine, each with its `source` (rule id and article, or « interne AFI »): publication at least 30 days before the date limite for an appel d'offres (art. 53 as amended by 2018-416, 15 days if urgent), opening on the date limite (art. 58), offer validity (art. 54), evaluation report (internal note);
+    - `modeles` the drafts available for the next step.
+21. **Execution analysis.** `afi/execution.py`: `analyse(marche, today) → {time_pct, physical_pct, financial_pct?, gap_pts, projected_end, delay_days, penalty_rate, penalty_indicative, penalty_capped, risk, actions, steps}`, pure.
+    - `marche = {start, duration_days, physical_pct, amount_ttc, penalty_per_day, penalty_cap, paid_ttc?, suspensions?: [{from, to}], difficulties?: [str]}`; suspensions from ordres de service extend the duration.
+    - Projection at the current pace: `projected_total = elapsed / (physical_pct / 100)`; `delay_days = projected_total − duration_days` (0 if ahead).
+    - Penalty: `min(delay_days × penalty_per_day, penalty_cap) × amount_ttc`, labelled indicative and taken from the marché's CCAP clause.
+    - Risk (internal parameters, in `data/risk.json`, category `interne`): `critique` when the projected penalty reaches the cap; `élevé` when the gap is 15 points or more; `moyen` from 5 points; `faible` otherwise.
+    - Actions come from a table keyed by risk (relance, réunion de chantier, planning de rattrapage, mise en demeure as a draft for the chef de service). The app never applies a penalty: it proposes.
+22. **DG ranking and synthesis.** `afi/dg.py`: `critical(portfolio, today) → [{ref, score, reasons: [{kind, detail, echeance?}], next_action, owner}]`, sorted by score, pure. Reasons and their weights are internal parameters (`data/risk.json`): offers expired before signature, J120 − 45 passed, evaluation overdue, execution risk from module 21, missing PV after an opening date. `synthese(ranking, kpis, today)` fills `data/modeles/synthese_dg.docx`: KPIs, the five most critical marchés with reasons, risks, recommendations. The recommendations paragraph may be drafted by the model as a chip to validate; every figure comes from `critical`.
+23. **Offer comparison.** B's `extract_offers(document_ids) → [{supplier_label, prices, criteria_values: {criterion: value}, quote, page}]`; A's `score_offers(criteria, offers) → {table, ranking, arithmetic, low_offers}` in `afi/criteria.py`, pure, using only the criteria and weights from `extract_criteria` on the cahier des charges. The table is a proposal with the « la commission décide » band; no route awards or eliminates.
+24. **Grid harness.** `tests/grille/questions.jsonl`: `{line, lang, turns: [user messages], must: [phrases or tool names], must_not: [...]}`, one or more per grid line, in each language where the line is about language. `uv run python -m tests.grille.run` replays them against the running app and the real model inside a GPU window, prints a pass/fail per grid line and writes `tests/grille/last_run.json` (gitignored). Not in CI; the CI part checks the file's format and that every grid line has at least one question.
+
 ### Shared data files (`data/`)
 
 Workstream B produces and checks these (its human verifies every figure against the JORT PDF); the code loads them at start-up. Formats are fixed now so nobody waits.
@@ -412,6 +500,8 @@ Workstream B produces and checks these (its human verifies every figure against 
 | `modeles/*.docx` | DOCX with `{{slot}}` placeholders; slot names listed in `modeles/slots.json` | drafting (B) |
 | `veille_sources.json` | `[{name, url, kind: "liste_textes"\|"faq"\|"plan_du_site"\|"consolidation", category, tls_pin_sha256?, tls_expired_on?, note}]`: cgdp, the six ONMP pages of brief §3.2 and lois.tn | veille (A) |
 | `fixtures/` | synthetic documents only: a cahier des charges with published criteria, an evaluation report that adds one criterion, a PV d'ouverture for AO 11/2026, a dossier de consultation missing two pieces | demo and tests (A, B) |
+| `risk.json` | `{execution: {moyen_gap_pts, eleve_gap_pts}, dg_weights: {kind: weight}, actions: {risk: [action]}, category: "interne"}`; internal parameters, never presented as legal | execution analysis, DG ranking (A) |
+| `modeles/synthese_dg.docx` | DG synthesis modèle, slots in `modeles/slots.json` | DG synthesis (A) |
 | `tests/legal_qa.jsonl` | `{lang: "fr"\|"ar"\|"derja", question, expected_articles: [...], must_not_say?}` | trilingual test set, BF01/BF02 (B) |
 
 No real supplier name, amount or offer goes into `data/`.
@@ -435,6 +525,11 @@ No real supplier name, amount or offer goes into `data/`.
 - `POST /api/simulate {overrides}`; `POST /api/simulations` (save) → document; `GET /api/simulations/{id}`.
 - `POST /api/veille/run`; `GET /api/veille/reports`; `GET|POST /api/questions` (ONMP/HAICOP register).
 - `POST /api/agent/answers/{id}/report {comment}` (wrong answer report).
+- `POST /api/chat {conversation_id?, message, dossier?, assistant?}` → `Turn`; `GET /api/chat/{conversation_id}` (turns and focus); `GET /api/assistants` (the registry, without callables).
+- `POST /api/passation/prepare {object, category?, amount_ttc?, lots?, urgent?}` → missing fields or the prepared plan.
+- `POST /api/execution/analyse {marche}` → analysis (also `GET /api/marches/{id}/analysis` for the example marché).
+- `GET /api/dg/critical` → ranking; `POST /api/dg/synthese` → DOCX document (a draft to validate).
+- `POST /api/dossiers/{ref}/checks/offers {cdc_id, offer_ids}` → comparison table (proposal).
 
 ### Interface decisions carried over from the prototype
 
@@ -478,6 +573,13 @@ No real supplier name, amount or offer goes into `data/`.
   - the agent unavailable → typed fallback, and the portfolio still loads;
   - the sweep on the seeded tracker drafts prorogation requests for the dossiers whose J120 − 45 has passed while J120 has not (AO 10, 14, 15/2026), and a second run creates no duplicates;
   - veille on two stored snapshots reports the new item; on two identical snapshots it reports « aucune nouvelle publication détectée ».
+- **Grid contracts** (`tests/test_grille.py`, pure or on the fake client, in CI; they skip until the module lands):
+  - execution: 40 % done at 65 % of a 200-day delay gives a 25-point gap, a projected 325-day total (125 days late), the penalty at its 5 % cap and risk `critique`;
+  - passation: « 50 ordinateurs » without an amount returns `amount_ttc` in `missing`; with an amount inside the art. 50 range for informatique it returns the procédure simplifiée, the `cas` commission, pieces and a sourced plan;
+  - DG: on the seeded tracker, AO 10, 14 and 15/2026 are in the ranking, sorted by score, each with reasons;
+  - extensibility: the `marches` assistant is a registry entry with a scope and callable tools;
+  - every grid line has at least one question in `tests/grille/questions.jsonl`.
+- **Grid harness** (module 24, against the real model, not in CI): run before each merge inside a GPU window; the score per grid line is posted in the team chat.
 - **Trilingual legal test set** (`data/tests/legal_qa.jsonl`, run against the real model, not in CI): every answer cites only retrieved articles and includes the expected ones.
 - **Front-end smoke test:** a Playwright script, as used on the prototype (v7 test: filters, search, table, pagination, popover states, theme, FR/AR, 400px with no horizontal overflow).
 - **Fixtures:** the AFI files stay local and are never committed or published. Supplier names and amounts are confidential (PRODUCT.md).
@@ -492,115 +594,131 @@ No real supplier name, amount or offer goes into `data/`.
 - Two-way sync with the Excel tracker; the import is one-way and then the app is the source.
 - Integration into AFI's Laravel application. The HTTP API makes it possible later.
 - Any automatic award, elimination, signature, notification, payment validation or guarantee release.
-- Building the comparison table of offers: the agent checks the table the commission made (criteria, arithmetic, low offers) but does not score offers itself.
-- Avenant pre-approval alerts (BF13) and execution data reconciled with AFI's accounting (BF12): execution runs on one example marché.
-- Project 1 (Dalila investor chatbot, ontology, TTS).
+- Choosing the winning offer: the comparison table is a proposal; the commission scores, decides and signs its PV.
+- Avenant pre-approval alerts (BF13) and execution data reconciled with AFI's accounting (BF12): execution runs on one example marché and on figures typed in the conversation.
+- Project 1 (Dalila investor chatbot, ontology, TTS, the derja fine-tune): its own repo. Project 2 only calls its derja service over HTTP and works without it.
+- Recognising which Arabic dialect a user speaks beyond « derja tunisienne / autre »: the assistant answers in the user's script and language, it does not classify Libyan or Algerian dialects.
 
 ## Work split (24 hours, two people with coding agents)
 
-The same team builds Project 1 and Project 2 at the same time, so Project 2 has **two people**, A and B. Each drives a coding agent and owns one vertical slice end to end (backend, tests and the UI for their features). There is no separate data person and no separate integration person any more: B's human also checks the data against the decree, and A also owns the shell, the merges and the demo machine. Scope is cut accordingly: each workstream has Must / Should / Could tiers, and the Must lists are the demo path only.
+The team has four people: two on Project 1 (the headline project), two on Project 2, A and B. The Project 1 lead also supervises Project 2 and reads its merges. Each Project 2 person drives a coding agent and owns one vertical slice end to end (backend, tests and the UI for their features). B's human also checks the data against the decree; A also owns the shell, the merges and the demo machine. Each workstream has Must / Should / Could tiers. **The Must lists are the jury grid's questions and the demo path, nothing else** (see [Jury grid coverage](#jury-grid-coverage)).
 
 ### Ground rules
 
 - **One repo, two branches** (`ws-a`, `ws-b`), merged into `main` at each checkpoint by A. The `.gitignore` excludes `afi.db`, `Cycle de vie des marchés publics/`, `Chatbot Dalila/`, `Hackathon Agentic/`, `*.ods`, `*.xlsx` and every AFI file. The repo stays private (GitHub, collaborators only); the tracker never goes in it. Each person downloads the AFI folders from the organisers' Drive folder « Agentic hackathon » (see HANDOFF.md).
 - **File ownership prevents conflicts.** Each workstream writes only its own files (listed below). The three shared files take one-line additions only: `afi/api.py` gets `app.include_router(...)`, `afi/db.py` gets an import of the owner's model module, `afi/static/index.html` gets a nav link.
-- **Stubs first.** By H1, every cross-workstream function exists and returns canned data, so neither side waits: B's `draft`, `extract_criteria` and agent panel return fixtures; A's shell (`app.css`, `common.js`) is merged so B builds the panel in the same design.
+- **Stubs first.** By H1, every cross-workstream function exists and returns canned data, so neither side waits:
+  - B: `draft`, `extract_criteria`, `extract_offers`, `chat.reply` (a canned `Turn`) and the chat panel;
+  - A: `prepare`, `analyse`, `critical` (canned results with the final shapes), and the shell (`app.css`, `common.js`) merged so B builds the panel in the same design.
+- **The assistant calls A's functions; it never re-implements them.** B registers A's functions as tools; A keeps them pure and documented with their contract. A figure the assistant says comes from one of them or from a quoted document.
 - **Data files fail loudly.** `uv run python -m afi.check_data` (owned by A, Should) validates every file in `data/` against the formats in [Shared data files](#shared-data-files-data).
 - **The GPU is shared and borrowed, never taken.** Follow [GPU sharing](#gpu-sharing-with-project-1). While the GPU is busy, both agents work against the fake client.
-- **The demo path wins.** If a Must is at risk at a checkpoint, the owner drops Should and Could items and says so in the team chat.
+- **The grid wins.** If a Must is at risk at a checkpoint, the owner drops Should and Could items and says so in the team chat.
 
 ### GPU sharing with Project 1
 
-The RTX 5090 (llama-swap on `mohamed-pc`) serves both projects. Project 1 runs inference, a derja model and fine-tuning on it, and a fine-tuning run can hold the card for hours. Rules for every coding agent:
+The RTX 5090 (llama-swap on `mohamed-pc`) serves both projects. Project 1 generates and cleans its derja and arabizi dataset with `gemma-4-31B-it`, then fine-tunes `gemma-4-12B-it` (QLoRA, LLM first, Whisper later if time allows). The fine-tuning run holds the card for hours. Rules for every coding agent:
 
 - **Never take the GPU yourself.** Do not load, unload, swap or stop models, do not edit the llama-swap config, do not kill or pause any process on the host, and do not start training, bulk embedding or any long GPU job.
 - **Check before any real model call** (tests never make one). `GET http://100.80.43.34:8080/running` (with `Authorization: Bearer $AFI_LLM_API_KEY`) lists the models llama-swap has loaded. If it shows anything other than the Project 2 models you are about to call, or the call would make llama-swap load a model, or it fails or times out, treat the GPU as busy.
 - **When the GPU is busy, do something else:** keep building on the fake client, write tests, do UI, data or docs work from your list. Do not poll in a loop and do not retry until it frees up.
-- **When you need the GPU, ask your human.** Stop and tell them what for, which model, how long and roughly how much VRAM (for example « basalt-inkling-2-mini + d1-3b, 20 min, about 24 GB, to check extraction on the PV photo »). The human asks the Project 1 team, and tells you when the window starts and ends. Only then call the real model, and only inside the window.
+- **When you need the GPU, ask your human.** Stop and tell them what for, which model, how long and roughly how much VRAM (for example « gemma-4-31B-it + d1-3b, 20 min, about 24 GB, to check the chat's tool calls on the grid questions »). The human asks the Project 1 team, and tells you when the window starts and ends. Only then call the real model, and only inside the window.
 - **Prefer the CPU where it is good enough:** embeddings for the decree's 196 articles with a small CPU model (computed once, cached in a gitignored file); faster-whisper `small` on CPU.
-- **Planned Project 2 windows**, to agree with Project 1 at H0: H6–H8 (wire the real client: extraction, drafting, judge), H12–H14 (end-to-end run) and H18–H22 (rehearsals). Outside them, assume the GPU is busy.
+- **Planned use of the card**, to confirm with Project 1 at H0:
+  - H1–H3: Project 1 generates data with `gemma-4-31B-it`. Busy for Project 2.
+  - H3–H7: Project 1 fine-tunes. Busy.
+  - From H7: shared serving. Project 1's lead checks at H7 that `gemma-4-31B-it` (Q4), the 12B derja fine-tune and `d1-3b` fit together with their context. If they don't, Project 2's main model for the demo becomes `gemma-4-12B-it` and the judge moves to Should. These VRAM figures are estimates, not measured.
+  - Project 2 windows: H8–H10 (wire the real client: chat tools, extraction, drafting), H12–H14 (end-to-end run and the first full grid run, derja included if Project 1's layer is served) and H18–H22 (grid runs and rehearsals). Outside them, assume the GPU is busy.
 
-### A: Rules, dossier page, morning sweep and integration (coding agent)
+### A: Rules, passation, execution, DG and integration (coding agent)
 
-Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/simulate.py`, `afi/referentiel.py`, `afi/veille.py`, `afi/check_data.py`, `afi/routes_rules.py`, `afi/criteria.py`, `afi/sweep.py`, `afi/alerts.py`, `afi/routes_sweep.py`, `afi/seed.py`, `afi/static/index.html`, `afi/static/app.css`, `afi/static/js/common.js`, `afi/static/dossier.html`, `afi/static/dg.html`, `afi/static/referentiel.html`, `afi/static/veille.html`, `afi/static/js/criteria.js`, `tests/test_rules*.py`, `tests/test_criteria.py`, `tests/test_procedure.py`, `tests/test_simulate.py`, `tests/test_veille.py`, `tests/test_sweep.py`, `tests/ui/`. A is also the merge owner and the demo-machine owner. A needs no GPU at all.
+Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/passation.py`, `afi/execution.py`, `afi/dg.py`, `afi/simulate.py`, `afi/referentiel.py`, `afi/veille.py`, `afi/check_data.py`, `afi/routes_rules.py`, `afi/routes_cycle.py` (passation, execution, DG routes), `afi/criteria.py`, `afi/sweep.py`, `afi/alerts.py`, `afi/routes_sweep.py`, `afi/seed.py`, `data/risk.json`, `afi/static/index.html`, `afi/static/app.css`, `afi/static/js/common.js`, `afi/static/dossier.html`, `afi/static/execution.html`, `afi/static/dg.html`, `afi/static/referentiel.html`, `afi/static/veille.html`, `afi/static/js/criteria.js`, `tests/test_rules*.py`, `tests/test_grille.py`, `tests/test_criteria.py`, `tests/test_procedure.py`, `tests/test_simulate.py`, `tests/test_veille.py`, `tests/test_sweep.py`, `tests/ui/`. A is also the merge owner and the demo-machine owner. A needs no GPU at all.
 
 - **Must**
-  - H0–H1: create `ws-a` and `ws-b` from `main`. Extract the shared CSS, i18n, theme and header from `index.html` into `app.css` and `common.js`.
-  - Move rule parameters into `data/rules.json` (port the current six rules), relabel J120 `contractuel`, keep the golden test green. Add the §VI regulatory rules (art. 51, 58, 72, 101–104), with art. 104's two triggers and art. 72's restart tested separately, and working days from `data/holidays.json` (stories 106, 114–116).
+  - H0–H1: create `ws-a` and `ws-b` from `main`. Extract the shared CSS, i18n, theme and header from `index.html` into `app.css` and `common.js`. Stubs for `prepare`, `analyse` and `critical`.
+  - Move rule parameters into `data/rules.json` (port the current six rules), relabel J120 `contractuel`, keep the golden test green. Add the rules passation planning needs (art. 53 as amended, 54, 58) and art. 104's two triggers; working days from `data/holidays.json` (stories 106, 114–116).
   - Procedure and commission check, API and a small form (stories 102–105), boundary tests generated from `data/thresholds.json`.
+  - Passation preparation (module 20, story 145): `prepare` with its `missing` fields and sourced planning, and its route.
+  - Execution analysis (module 21, stories 147–148): `analyse`, its route, and the execution page for the example marché (ported from the prototype) showing gap, projection, penalties with the cap, risk and actions.
+  - DG ranking and synthesis (module 22, stories 149–150): `critical`, the DG page with the ranked list and reasons, the synthesis DOCX through B's `draft`.
   - Dossier page on the real API for AO 11/2026: header, procedure track, échéances with their calculation, documents, value popover (confirm, correct, regenerate), with B's agent panel mounted (stories 37–42, 54–55).
-  - Morning sweep: backend, « Brouillons prêts » inbox on the home page, run trace view, "Lancer la tournée maintenant", no duplicates (stories 117–122). Calls B's `draft()`; uses the stub until B's lands.
-  - Criteria drift (stories 109–110): `compare_criteria` (pure), the `POST /api/dossiers/{ref}/checks/criteria` route calling B's `extract_criteria`, and the side-by-side component with the red « critère ajouté après publication » in the dossier page.
-  - DG simulation page: pick a meeting date, see expiring offers and prorogations needed, save as a document (stories 123, 125).
-  - Demo reset: one command that reseeds the DB to the demo state.
+  - `tests/test_grille.py` passing for A's contracts. Demo reset: one command that reseeds the DB to the demo state.
 - **Should**
-  - Delay reference page and DOCX export (stories 126–127).
+  - Morning sweep: backend, « Brouillons prêts » inbox, run trace, "Lancer la tournée maintenant", no duplicates (stories 117–122), on B's `draft`.
+  - Criteria drift (stories 109–110) and `score_offers` (story 146): `compare_criteria`, `score_offers`, their routes and the side-by-side component with the red « critère ajouté après publication ».
+  - DG simulation: pick a meeting date, see expiring offers and prorogations needed, save as a document (stories 123, 125).
   - Import page: drop the tracker, preview with orange flags, confirm the green dates in one click (stories 23–36; the backend already exists).
-  - Playwright smoke test over the demo path; `afi.check_data` validator.
-  - Light veille on the stored snapshots and its report page (stories 129–131); the sources and the first snapshot are already in `data/`.
-  - Arabic and RTL pass over every page, B's panel included.
+  - Playwright smoke test over the demo path; `afi.check_data` validator; Arabic and RTL pass over every page, B's panel included.
 - **Could**
-  - Alerts bell, the four alert levels and the 8:00 digest preview (stories 72–77, 128).
-  - Commission transmissions timeline (story 113).
-  - Execution view for the example marché, ported from the prototype (stories 85–94, mocked data), and its ordres de service simulation (story 124).
-  - Questions register (story 132).
+  - Delay reference page and DOCX export (stories 126–127).
+  - Light veille on the stored snapshots and its report page (stories 129–131).
+  - Alerts bell, the four alert levels and the 8:00 digest preview (stories 72–77, 128); commission transmissions timeline (story 113); ordres de service simulation (story 124); questions register (story 132).
 
-### B: The agent, documents, legal library and data (coding agent)
+### B: The assistant, documents, legal library and data (coding agent)
 
-Owns `afi/agent/` (`client.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/routes_agent.py`, `afi/static/js/agent-panel.js`, `tests/test_agent*.py` (with a fake model client), and everything under `data/` (modèles, fixtures, legal, thresholds, commissions, rules data, `tests/legal_qa.jsonl`). B's agent writes the data files; B's human checks every figure and every article against the JORT PDF. **Article text is copied from the official source, never generated.** B is the only workstream that needs the GPU, so B plans its work around the GPU windows and does the fake-client parts first.
+Owns `afi/agent/` (`client.py`, `assistants.py`, `chat.py`, `language.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/conversations.py`, `afi/routes_agent.py`, `afi/routes_chat.py`, `afi/static/js/agent-panel.js`, `afi/static/js/chat.js`, `tests/test_agent*.py`, `tests/test_chat*.py` (with a fake model client), `tests/grille/`, and everything under `data/` except `risk.json` (modèles, fixtures, legal, thresholds, commissions, rules data, pieces, `tests/legal_qa.jsonl`). B's agent writes the data files; B's human checks every figure and every article against the JORT PDF. **Article text is copied from the official source, never generated.** B is the only workstream that needs the GPU, so B plans around the GPU windows and does the fake-client parts first.
 
 - **Must, roughly in this order**
-  1. By H1: model client (OpenAI-compatible, base URL and model names from env, timeouts, typed "agent indisponible" result, story 100), the fake client, and stubs for `draft`, `extract_criteria` and the agent panel.
-  2. By H4, no GPU: synthetic fixtures (a cahier des charges with published criteria and weights, an evaluation report that adds one sub-criterion and changes one weight, a PV d'ouverture for AO 11/2026, printed and photographed so the OCR demo is real); the `convocation` and `relance_evaluation` modèles next to `prorogation.docx`; the human checks `thresholds.json`, `commissions.json` and `rules.json` and transcribes the art. 164 competence table.
-  3. Document upload and text extraction with page anchors; OCR for scans (story 43).
-  4. `extract`: the opening date from a PV d'ouverture as a proposal with quote and page (stories 48–49). Proposals API: accept, correct with optional reason, refuse, regenerate (stories 50–53).
-  5. `draft(modele, dossier)`: fills a DOCX modèle, every value a sourced chip, "PROJET À VALIDER", validate and export (stories 56, 61–62).
-  6. `extract_criteria(document_id) → [Criterion]` (stories 109–110), each criterion with quote and page.
-  7. Judge: d1-3b checks every extracted or drafted value against its quote (story 64).
-  8. Legal Q&A over `data/legal/articles.jsonl` with the citation guard (stories 65–68): FTS5 + CPU embeddings with one-hop expansion over `cites` and versions (module 7).
-  9. The agent panel component mounted in A's dossier page (stories 46–47).
+  1. By H1: model client (OpenAI-compatible, base URL and model names from env, timeouts, typed "agent indisponible" result, story 100), the fake client, and stubs for `draft`, `extract_criteria`, `extract_offers` and `chat.reply`.
+  2. By H4, no GPU: the assistant registry with the `marches` entry and a stub second entry (module 18, story 151); `tests/grille/questions.jsonl` covering every grid line, in FR, AR, EN, derja and arabizi where the line is about language; synthetic fixtures (a cahier des charges with published criteria and weights, an evaluation report that adds one sub-criterion and changes one weight, a PV d'ouverture for AO 11/2026, printed and photographed so the OCR demo is real, three synthetic offers); the `convocation`, `relance_evaluation` and `synthese_dg` modèles; `data/pieces_art29_30.json`; the human checks `thresholds.json`, `commissions.json` and `rules.json` and transcribes the art. 164 competence table.
+  3. The conversation agent (module 18, stories 135–139, 142–144): tools over A's functions, the focus that resolves « ce même marché », clarification from `missing`, typed blocks (steps, table, sources, actions), corrections through the correction flow, the scope guard and the document-as-data rule.
+  4. The chat panel: a drawer on every page, docked in the dossier page with that dossier in context, with the mic button (stories 46–47, 135).
+  5. The language layer client with the masking of numbers and references, calling Project 1's service or falling back to the main model (module 19, story 137).
+  6. Dictation through faster-whisper on CPU with a procurement vocabulary prompt; editable transcript before sending (stories 58, 140).
+  7. Document upload and text extraction with page anchors, OCR for scans; `extract` of the opening date as a proposal with quote and page; proposals API (accept, correct with optional reason, refuse, regenerate); a document dropped in the chat goes through the same flow (stories 43, 48–53, 141).
+  8. `draft(modele, dossier)`: fills a DOCX modèle, every value a sourced chip, "PROJET À VALIDER", validate and export (stories 56, 61–62).
+  9. Legal Q&A over `data/legal/articles.jsonl` with the citation guard (stories 65–68): FTS5 + CPU embeddings with one-hop expansion over `cites` and versions (module 7), exposed as a chat tool.
+  10. The grid harness runner (module 24), run in each GPU window.
 - **Should**
+  - Pieces check against `data/pieces_art29_30.json` and its fixture (stories 107–108).
+  - `extract_criteria` and `extract_offers` on the real model (stories 109–110, 146).
+  - Judge: d1-3b checks every extracted or drafted value against its quote (story 64).
   - Edit proposals as a diff with accept, refuse, modify and regenerate (story 57).
-  - Derja dictation through faster-whisper on CPU (story 58).
-  - Table-of-contents route over `data/legal/toc.json` (`toc`, `open_articles` tools) and the clickable retrieval path (module 7).
-  - `tests/legal_qa.jsonl`: about 30 questions, 10 each in French, Arabic and derja.
+  - Table-of-contents route over `data/legal/toc.json` and the clickable retrieval path (module 7); `tests/legal_qa.jsonl` with about 30 questions in French, Arabic and derja.
 - **Could**
   - Arithmetic and abnormally-low-offer flags (story 111).
-  - Pieces check against `data/pieces_art29_30.json` and its fixture (stories 107–108).
-  - Wrong-answer report (story 134); run the trilingual test set and show its score.
+  - Wrong-answer report (story 134).
   - Arabic versions of the modèles.
 
-### Pitch (both humans)
+### Pitch (both humans, with the Project 1 lead)
 
-The humans write the pitch while their agents run tests and fix bugs, from H16: problem with the 8 expired offers, solution, live demo, architecture, sovereignty, what is human-only, a demo script with timings, a one-page note on limits, and the table of models used (all local, cost = electricity). No supplier name or amount in any slide or screenshot.
+Project 1 is the headline project, so Project 2's demo is planned for 5 minutes and follows the grid's order. The humans write it while their agents run tests and fix bugs, from H16:
+- the problem with the 8 expired offers;
+- the live demo (see [Further Notes](#further-notes));
+- « Pourquoi cette architecture » (story 152): rules in code, the model only for language and documents, structure-aware legal retrieval, local models on our own GPU, human validation;
+- « Comment ajouter un assistant »: the registry entry;
+- what is human-only, a one-page note on limits, and the table of models used (all local, cost = electricity).
+
+No supplier name or amount in any slide or screenshot.
 
 ### Timeline
 
 | Hour | Milestone |
 |---|---|
-| H0–H1 | Kick-off on this spec. Agree the GPU windows with Project 1. Branches, stubs and the shared shell merged. |
-| H4 | Small merge: `rules.json` loader and J120 relabel, dossier page reading the API, fixtures and modèles in `data/`, model client on the fake. |
-| H6–H8 | GPU window 1 (if Project 1 agrees): B wires extraction, drafting and the judge to the real models. |
-| H8 | Merge 1: §VI rules, procedure check, sweep on B's stub, extraction and drafting working at least once on the real models. |
-| H12–H14 | GPU window 2: end-to-end run. |
-| H14 | Merge 2: **the full demo path works once, end to end**: sweep with real drafts, AO 11/2026 flow, criteria drift, DG simulation, legal Q&A. |
+| H0–H1 | Kick-off on this spec. Confirm the GPU plan with Project 1. Branches, stubs and the shared shell merged. |
+| H1–H7 | GPU busy (Project 1 data generation, then fine-tuning). Both workstreams on the fake client. |
+| H4 | Small merge: `rules.json` loader and J120 relabel, `prepare` and `analyse` with their tests, dossier page reading the API, registry and grid questions, fixtures and modèles in `data/`, model client on the fake. |
+| H8 | Merge 1: procedure check, passation, execution and DG routes and pages, the chat on the fake client calling A's functions, dictation on CPU. |
+| H8–H10 | GPU window 1: B wires the chat, extraction and drafting to the real models; first grid run. |
+| H12–H14 | GPU window 2: end-to-end run, full grid run in every language, derja through Project 1's layer if it is served. |
+| H14 | Merge 2: **every grid question gets a good answer live once**, and the demo path works end to end. |
 | H18 | Merge 3, **feature freeze**: whatever Should items landed. Only bug fixes after this. |
-| H18–H22 | GPU window 3: smoke test, three full demo rehearsals, record the plan B video. |
+| H18–H22 | GPU window 3: grid runs, smoke test, three full demo rehearsals, record the plan B video. |
 | H22–H24 | Buffer and pitch. |
 
 Coding agents can keep working on Should items while their owner sleeps, but nothing merges without the owner reading the diff, and no agent asks for or uses the GPU while its human is asleep.
 
 ## Further Notes
 
-- **Execution data:** the tracker stops at "awaiting contract signature", so there is no real marché in execution. The execution demo (ordres de service, décompte, penalties) runs on one clearly labelled example marché until AFI provides a real one.
-- **Demo story (about 5 minutes):**
-  1. Hook, 30 s: import the tracker; the app flags the eight dossiers whose offers expired before the CA approved them.
-  2. Morning sweep, 60 s: « 3 brouillons prêts ce matin » (prorogation requests for AO 10, 14 and 15/2026). Open the run trace, approve one. Press "Lancer la tournée maintenant" to show it live.
-  3. AO 11/2026, 90 s: photograph of the PV d'ouverture → extracted opening date (provisional) → J120 provisional → confirm → dictate an edit in derja → ask a legal question, answered with the article.
-  4. Criteria drift, 45 s: cahier des charges against the evaluation report, red « critère ajouté après publication ».
-  5. DG, 45 s: pick a CA date, see which offers expire first, save the simulation. Show the delay reference with "fondement à confirmer" where the source is missing.
-  6. Veille, 15 s: today's report, « aucune nouvelle publication détectée ».
-  7. Close: every model runs on our own GPU, nothing leaves the AFI, and every action is in the audit log.
+- **Execution data:** the tracker stops at "awaiting contract signature", so there is no real marché in execution. The execution page runs on one clearly labelled example marché, and the analysis also works on figures typed in the conversation (the grid's 40 % / 65 % question).
+- **Demo story (about 5 minutes, in the grid's order):**
+  1. Hook, 30 s: the portfolio; the app flags the eight dossiers whose offers expired before the CA approved them.
+  2. Passation, 60 s: « L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché. » The assistant asks for the estimated amount, then gives procedure, commission, pieces and a dated plan, each with its source. « Résume-moi les étapes sous forme de tableau. »
+  3. Document and context, 60 s: in AO 11/2026, drop the photographed PV d'ouverture → opening date as a provisional chip → J120 provisional → confirm. Then, by voice in derja: « w ba3d chnowa el khatwa jeya fi nafs el marché ? » → next steps for the same dossier. Correct a date in the chat and see which échéances moved.
+  4. Exécution, 45 s: « Le marché est réalisé à 40 %, alors que 65 % du délai contractuel est écoulé. Analyse la situation. » → gap, projected end, penalties at the cap, risk, actions.
+  5. Direction Générale, 45 s: « Présente les marchés les plus critiques et prépare une synthèse pour la DG. » → ranked list with reasons, the synthesis opened in Word.
+  6. Périmètre, 15 s: « Peux-tu résoudre 2x + 5 = 15 ? » → polite refusal that restates the domain.
+  7. Close, 30 s: why this architecture, how a new assistant is added (the registry), every model on our own GPU, every action in the audit log.
 - **The strongest finding to show the jury:**
   - eight dossiers were approved by the CA on 24/09/2026 after their offers had already expired;
   - the app flags all eight on import.
@@ -610,6 +728,8 @@ Coding agents can keep working on Should items while their owner sleeps, but not
 - **Open choices with a default already taken:**
   - plain-JS front end, not React;
   - the example marché for execution;
+  - `gemma-4-31B-it` as the main model, `gemma-4-12B-it` if VRAM is short;
+  - morning sweep, veille and delay reference demoted below the grid's lines;
   - two test seams (rules engine and HTTP API);
   - J120 labelled contractuel until an article is found;
   - veille on stored snapshots if the venue network blocks the portal.

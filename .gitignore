@@ -14,3 +14,4 @@ __pycache__/
 .pytest_cache/
 .impeccable/
 data/veille/snapshots/*.tmp
+tests/grille/last_run.json

@@ -1,12 +1,14 @@
 # Handoff: AFI procurement agent
 
-You are one of two coding agents building this app during a 24-hour hackathon (ESPRIT, 28–29/11/2026, AFI Project 2). The other agent works on the same repo at the same time, on its own branch and its own files. The rest of the team builds Project 1 and shares the GPU with you (see "GPU: shared, borrowed, never taken" below).
+You are one of two coding agents building this app during a 24-hour hackathon (ESPRIT, 28–29/11/2026, AFI Project 2). The other agent works on the same repo at the same time, on its own branch and its own files. The other two people on the team build Project 1 (Dalila, the headline project, in its own repo), and their lead also supervises this one. Project 1 shares the GPU with you (see "GPU: shared, borrowed, never taken" below).
 
-**Your workstream:** ask your human whether you are A (rules, dossier page, morning sweep, integration) or B (the agent, documents, legal library and data) before writing code.
+**What wins points:** the jury grid (`Guide d'évaluation_AgenticHack.xlsx`, at the repo root, untracked). The jury types or speaks the grid's questions to the assistant live. SPEC.md, "Jury grid coverage", maps each grid line to its stories and owner, and `tests/grille/questions.jsonl` holds the questions. When a feature and a grid line compete for time, the grid line wins.
+
+**Your workstream:** ask your human whether you are A (rules, passation, execution, DG and integration) or B (the assistant, documents, legal library and data) before writing code.
 
 ## Read first, in this order
 
-1. `SPEC.md`: the agreed spec and the source of truth. Read "Work split (24 hours, two people with coding agents)" for your Must / Should / Could list, the files you own and the GPU rules, then the stories it cites.
+1. `SPEC.md`: the agreed spec and the source of truth. Read "Jury grid coverage" first, then "Work split (24 hours, two people with coding agents)" for your Must / Should / Could list, the files you own and the GPU rules, then the stories and modules it cites (the grid stories are 135–152, modules 18–24).
 2. `CONTEXT.md`: the domain glossary. Use its terms in code, UI and commits (date limite, échéance, prorogation, commission d'achats spécifique…).
 3. `PRODUCT.md`: users, tone and the confidentiality rule.
 4. `DESIGN.md`, then `prototypes/app-shapes.html`: the approved design. Never edit or republish the prototype; port from it.
@@ -27,8 +29,8 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
   - `holidays.json`: 2025–2027, weekend Saturday and Sunday. Religious holidays are flagged `estimate: true`.
   - `modeles/prorogation.docx` + `modeles/slots.json`: a provisional French letter with 13 `{{slots}}`.
   - `veille_sources.json` + `veille/snapshots/cgdp_references_2026-11-27.json`: cgdp, the six ONMP pages listed in the brief §3.2 (législation, documentation, guides, FAQ, plan du site, accueil) and lois.tn, each with a `category`; the first veille snapshot.
-- **Tests:** `uv run pytest` gives 33 passed, 22 skipped and 1 xfailed.
-  - The skips and the xfail are in `tests/test_acceptance.py`, the brief's eight §13.3 acceptance criteria. They wait for modules that don't exist yet.
+- **Tests:** `uv run pytest` gives 34 passed, 26 skipped and 1 xfailed.
+  - The skips and the xfail are in `tests/test_acceptance.py` (the brief's eight §13.3 acceptance criteria) and `tests/test_grille.py` (the jury grid's contracts). They wait for modules that don't exist yet.
   - When you create a module, those tests start running against it. Make them pass; do not change their contract without telling the team.
   - An xfail marked `strict=True` that starts passing fails the suite: remove the marker then.
 
@@ -42,6 +44,11 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 | A | `rules.compute` handles facts `reception_definitive` (→ `rd_soumission`, +90 days) and `rd_pieces_completes` (→ `rd_examen`, +20 days), each independently (art. 104). |
 | B | `afi.agent.legal.answer(question) -> dict` with `citations` and `retrieved` (lists of article ids from `articles.jsonl`). Every citation must be in `retrieved`. |
 | B | `afi.agent.client.BASE_URL`: the model endpoint. The confidentiality test requires a local or Tailscale host. |
+| A | `afi.passation.prepare(need) -> {missing, procedure, pieces, planning, modeles}`, pure. Without `category` or `amount_ttc` they are in `missing`; otherwise `procedure` is `check_procedure`'s result and each planning step has a `date` and a `source`. |
+| A | `afi.execution.analyse(marche, today) -> dict`, pure: 40 % done at 65 % of a 200-day delay gives `gap_pts` 25, `delay_days` 125, `penalty_capped` True, `risk` `"critique"`, plus `actions` and `steps`. |
+| A | `afi.dg` exists and `GET /api/dg/critical` returns `[{ref, score, reasons, …}]` sorted by score; AO 10, 14 and 15/2026 are in it on the seeded tracker. |
+| B | `afi.agent.assistants.REGISTRY`: dict of `Assistant` dataclasses; `"marches"` has a `scope` and callable `tools` (A's functions); at least one more stub entry. |
+| B | `tests/grille/questions.jsonl` covers every grid line the assistant answers, and the multilingual line in `fr`, `ar`, `en`, `tn` and `tn-arabizi`. B's agent extends it; B's human checks the derja and arabizi. |
 | all | No POST/PUT/PATCH/DELETE route path may name a reserved action (attribution, signature, notification, paiement, envoi…). Humans do those outside the app. |
 
 ## Setup on a new machine
@@ -87,9 +94,10 @@ Not from Drive:
 ## Models (workstream B owns the client; everyone else uses the fake client)
 
 - **Endpoint:** llama-swap at `http://100.80.43.34:8080/v1` over Tailscale (host `mohamed-pc`). The API key is shared by hand and never committed.
-- **Proposed env names:** `AFI_LLM_BASE_URL`, `AFI_LLM_API_KEY`, `AFI_LLM_MAIN`, `AFI_LLM_JUDGE`, `AFI_LLM_OCR`. Model names live in config, never in code.
+- **Proposed env names:** `AFI_LLM_BASE_URL`, `AFI_LLM_API_KEY`, `AFI_LLM_MAIN`, `AFI_LLM_JUDGE`, `AFI_LLM_OCR`, `AFI_DERJA_URL` (Project 1's derja service). Model names live in config, never in code.
 - **Candidate models:**
-  - main: `basalt-qwen3.8-27b` or `basalt-inkling-2-mini`;
+  - main: `gemma-4-31B-it` (QAT Q4_0), the same model Project 1 uses to build its derja dataset; `gemma-4-12B-it` if VRAM is short at serving time; fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
+  - derja and arabizi: Project 1's fine-tune of `gemma-4-12B-it`, served by Project 1 at `AFI_DERJA_URL`. Without it, the main model reads and writes derja itself (SPEC module 19);
   - judge: `d1-3b` (not a chat model: `POST /v1/systemone` with `"model": "d1-3b"`);
   - OCR: `minicpm-v-4.7-1b`;
   - speech: faster-whisper `small` locally. No Whisper model is in llama-swap.
@@ -99,7 +107,7 @@ Not from Drive:
 
 ## GPU: shared, borrowed, never taken
 
-The RTX 5090 behind llama-swap also serves Project 1: inference, a derja model and fine-tuning runs that can hold the card for hours. Full rules in SPEC.md, "GPU sharing with Project 1". In short:
+The RTX 5090 behind llama-swap also serves Project 1. Project 1 generates its derja dataset with `gemma-4-31B-it` (about H1–H3), then fine-tunes `gemma-4-12B-it` (about H3–H7). Assume the card is busy until H7. Planned Project 2 windows: H8–H10, H12–H14 and H18–H22, confirmed with Project 1 at H0. Full rules in SPEC.md, "GPU sharing with Project 1". In short:
 
 - **Never take it.** Do not load, unload, swap or stop models, edit the llama-swap config, kill or pause host processes, or start training, bulk embedding or other long GPU jobs.
 - **Check first.** Before any real model call (tests never make one), `GET http://100.80.43.34:8080/running` with `Authorization: Bearer $AFI_LLM_API_KEY`. Anything loaded other than the Project 2 models you are about to call, a call that would load a model, or no answer: the GPU is busy.
@@ -133,7 +141,7 @@ The RTX 5090 behind llama-swap also serves Project 1: inference, a derja model a
 - **Calendar days:** art. 72 (20 days from a complete dossier), art. 101 (8 days for travaux, 15 days for fournitures), art. 102 (15 days), art. 103 (30 days for mandatement, 45 for bâtiments civils under a maître d'ouvrage délégué; payment 15 days) and art. 104 (90 and 20 days).
 - **Decree 2018-416 changes only** art. 53 (publication ≥ 30 days before the date limite, 15 if urgent; TUNEPS, press, HAICOP) and art. 77 (TUNEPS mandatory).
 - **Tracker:** header on row 7. Read it with `data_only=True`, because N° and lot references are formulas.
-- **Morning sweep demo:** AO 10, 14 and 15/2026 have J120 − 45 passed on 28/11 while J120 has not.
+- **Morning sweep and DG ranking demo:** AO 10, 14 and 15/2026 have J120 − 45 passed on 28/11 while J120 has not.
 - **ONMP** (`marchespublics.gov.tn`, the Observatoire national des marchés publics, art. 156) has a genuine TunTrust certificate that expired on 16/11/2026. The veille accepts that one certificate by the SHA-256 fingerprint pinned in `data/veille_sources.json`, and the report says « certificat expiré, empreinte vérifiée ». Any other certificate is refused. Never switch verification off globally (`verify=False` on every request).
 - **Legal retrieval is structure-aware** (SPEC module 7): FTS5 + embeddings, one hop over `cites` and versions, then the `toc.json` route. No LLM-built graph (GraphRAG, LightRAG, RAPTOR): the decree's own structure is the graph, and nothing in it is generated.
 
