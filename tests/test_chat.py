@@ -6,7 +6,7 @@ from sqlalchemy import select
 from afi.agent.chat import reply
 from afi.agent.client import FakeModelClient
 from afi.db import Audit, DateRef, Dossier, make_sessionmaker
-from afi.agent import language
+from afi.agent import language, legal
 
 
 def detect(text):
@@ -70,3 +70,19 @@ def test_scope_description_can_use_numbered_steps():
     with sessions() as session:
         turn = reply(None, "Bonjour", session=session, client=fake)
         assert turn["status"] == "ok" and "Préparer" in turn["text"]
+
+
+def test_model_down_shows_closest_articles_verbatim_and_nothing_for_out_of_scope():
+    sessions = make_sessionmaker("sqlite://")
+    with sessions() as session:
+        legal_turn = reply(None, "Quel est le délai de validité des offres ?", session=session,
+                           client=FakeModelClient(), today=date(2026, 11, 28))
+        assert legal_turn["status"] == "unavailable"
+        shown = legal_turn["blocks"][0]["content"]
+        assert legal_turn["blocks"][0]["type"] == "articles" and shown
+        assert legal_turn["citations"] == [row["id"] for row in shown]
+        for row in shown:  # copied from the decree, never generated
+            assert row["text_fr"] == legal.articles()[row["id"]]["text_fr"]
+        maths = reply(None, "Peux-tu résoudre 2x + 5 = 15 ?", session=session,
+                      client=FakeModelClient(), today=date(2026, 11, 28))
+        assert maths["status"] == "unavailable" and maths["blocks"] == [] and maths["citations"] == []

@@ -1,4 +1,6 @@
 """Mount B's HTTP routes with the same database and clock as the existing app."""
+import os
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm.exc import StaleDataError
@@ -48,6 +50,11 @@ def build_router(Session, now):
     def assistants():
         return [{"id": a.id, "name_fr": a.name_fr, "name_ar": a.name_ar, "scope": a.scope,
                  "tools": list(a.tools), "modeles": a.modeles, "available": bool(a.tools)} for a in REGISTRY.values()]
+
+    @router.get("/api/agent/status")
+    def status(client=Depends(model_dependency)):
+        state = client.status()
+        return {**state, "embeddings": "configured" if os.getenv("AFI_EMBEDDING_MODEL") else "unconfigured"}
 
     @router.post("/api/chat")
     def reply(body: ChatRequest, session=Depends(db), client=Depends(model_dependency)):

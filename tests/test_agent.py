@@ -57,6 +57,21 @@ def test_model_checks_gpu_before_prompt_and_does_not_follow_redirects():
     assert "secret" not in repr(model.settings)
 
 
+def test_status_reads_running_models_without_loading_one():
+    def respond(request):
+        assert request.url.path == "/running"
+        return httpx.Response(200, json={"running": ["other"]})
+    settings = Settings(base_url="http://127.0.0.1:8080/v1", api_key="secret", model="main")
+    assert ModelClient(settings, transport=httpx.MockTransport(respond)).status()["status"] == "busy"
+    assert ModelClient(Settings(base_url="http://127.0.0.1:8080/v1", api_key="", model="main")).status()["status"] == "unconfigured"
+
+
+def test_status_route_reports_the_model(app_client):
+    client, _, _ = app_client
+    body = client.get("/api/agent/status").json()
+    assert body["status"] == "ready" and body["model"] == "fake" and body["embeddings"] in {"configured", "unconfigured"}
+
+
 @pytest.mark.parametrize("running", [[], ["other"], ["main", "other"], {"unrecognised": []}])
 def test_busy_gpu_receives_no_prompt(running):
     paths = []

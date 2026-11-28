@@ -10,7 +10,7 @@ from fastapi.encoders import jsonable_encoder
 from .assistants import REGISTRY, tool_availability
 from .client import default_client, request_json
 from .context import using_session
-from . import language
+from . import language, legal
 from .. import conversations, documents, proposals, store
 
 
@@ -39,6 +39,29 @@ TOOL_ARGUMENTS = {
     "open_articles": "{ids}", "score_offers": "{criteria, offers}",
     "correct_date": "{kind: opening|eval_sent|eval_received, value: YYYY-MM-DD} — explicit user correction only",
 }
+
+
+OFFLINE_TEXT = ("Le modèle local ne répond pas pour le moment. Voici les articles du décret les plus proches "
+                "de votre question, copiés du texte officiel : ce n'est pas une réponse de l'assistant.")
+
+
+def offline_articles(message, today, limit=3):
+    """Model down: the closest decree articles, verbatim. Nothing is generated, so the legal-text rule holds.
+
+    Articles are shown only if one of them shares two meaningful words with the question, so a greeting or an
+    out-of-scope request (« 2x + 5 = 15 ») gets none. The check is on the question, not on each article: the
+    embeddings may rank first an article worded differently (art. 54 says « liés par leurs offres », not « validité »)."""
+    asked = set(legal.terms(message, query=True))
+    if len(asked) < 2:
+        return []
+    found = legal.search(message, at=today, limit=limit)
+    seeds = [step["to"] for step in found["path"] if step["from"] == "search"]
+    corpus = legal.lexical_corpus()
+    if not any(len(asked & set(corpus[article_id][0].split())) >= 2 for article_id in seeds):
+        return []
+    return [{"id": article_id, "article": row["article"], "path_fr": row.get("path_fr", []),
+             "text_fr": row["text_fr"], "text_ar": row.get("text_ar") or ""}
+            for article_id, row in ((article_id, legal.articles()[article_id]) for article_id in seeds)]
 
 
 def invoke(name, arguments, assistant, session, client, focus, selected, today, user_message):
@@ -179,6 +202,10 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
             else:
                 text, status = "Agent indisponible pour répondre dans votre langue.", "unavailable"
                 unavailable_code = rendered.get("code")
+        if status == "unavailable" and not calls:
+            shown = offline_articles(message, today)
+            if shown:
+                text, blocks, citations = OFFLINE_TEXT, [{"type": "articles", "content": shown}], [row["id"] for row in shown]
         turn = jsonable_encoder(Turn(text, blocks, list(dict.fromkeys(citations)), calls, lang, script,
                                     refused, list(dict.fromkeys(missing)), conversation.id, status, unavailable_code))
         conversations.append(session, conversation, message, turn)

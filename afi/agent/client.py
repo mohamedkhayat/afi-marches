@@ -77,6 +77,25 @@ class ModelClient:
         self.settings = settings or Settings()
         self.transport = transport
 
+    def status(self):
+        """What the panel shows next to the model name. Reads /running only: it never loads a model."""
+        config = self.settings
+        if not private_endpoint(config.base_url):
+            return {"status": "unconfigured", "code": "endpoint_not_private", "model": config.model}
+        if not config.api_key:
+            return {"status": "unconfigured", "code": "missing_api_key", "model": config.model}
+        parsed = urlsplit(config.base_url)
+        try:
+            with httpx.Client(transport=self.transport, follow_redirects=False, trust_env=False) as client:
+                check = client.get(f"{parsed.scheme}://{parsed.netloc}/running",
+                                   headers={"Authorization": f"Bearer {config.api_key}"}, timeout=config.check_timeout)
+                check.raise_for_status()
+                running = loaded_models(check.json())
+        except (httpx.HTTPError, ValueError):
+            return {"status": "unreachable", "code": "gpu_check_failed", "model": config.model}
+        ready = config.model in running and running <= {config.model, config.judge}
+        return {"status": "ready" if ready else "busy", "code": None if ready else "gpu_busy", "model": config.model}
+
     def complete(self, messages, *, model=None, json_mode=False):
         config = self.settings
         selected = model or config.model
@@ -126,6 +145,9 @@ class FakeModelClient:
     def __init__(self, responses=()):
         self.responses = deque(responses)
         self.calls = []
+
+    def status(self):
+        return {"status": "ready", "code": None, "model": "fake"}
 
     def complete(self, messages, *, model=None, json_mode=False):
         self.calls.append({"messages": messages, "model": model, "json_mode": json_mode})
