@@ -9,7 +9,8 @@ LOW_RATIO = json.loads((DATA / "risk.json").read_text(encoding="utf-8"))["offres
 
 
 def _key(c: dict) -> tuple[str, str]:
-    norm = lambda s: " ".join(unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower().split())
+    # drop accents and harakat only: Arabic letters must survive (AFI's cahiers des charges are in Arabic)
+    norm = lambda s: " ".join("".join(ch for ch in unicodedata.normalize("NFKD", s or "") if not unicodedata.combining(ch)).casefold().split())
     return norm(c["name"]), norm(c.get("sub"))
 
 

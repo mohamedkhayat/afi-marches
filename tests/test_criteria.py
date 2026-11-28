@@ -37,3 +37,8 @@ def test_checks_answer_unavailable_until_the_agent_lands():
     c = TestClient(create_app("sqlite://"))
     assert c.post("/api/dossiers/1/checks/criteria", json={"cdc_id": 1, "report_id": 2}).status_code == 503
     assert c.post("/api/dossiers/1/checks/offers", json={"cdc_id": 1, "offer_ids": [2]}).status_code == 503
+
+
+def test_arabic_criteria_keep_their_own_keys():
+    r = compare_criteria([C("السعر", 60), C("القيمة الفنية", 40)], [C("السعر", 60), C("القيمة الفنية", 30), C("الآجال", 10)])
+    assert [c["name"] for c in r["added"]] == ["الآجال"] and r["changed"][0]["fields"] == ["weight"]

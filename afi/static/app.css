@@ -95,7 +95,7 @@ h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
 .brand .logo{display:grid;place-items:center;background:#FFFFFF;border-radius:6px;padding:2px 6px;height:46px}
 .brand .logo img{display:block;height:42px;width:auto}
 .brand b{font-size:17px;letter-spacing:.02em}.brand>span{font-size:13px;color:var(--bar-ink-2);padding-inline-start:10px;border-inline-start:1px solid rgba(255,255,255,.18)}
-.top nav{display:flex;gap:2px}
+.top nav{display:flex;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .top nav a{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--bar-ink-2);text-decoration:none;padding:7px 11px;border-radius:7px;font-size:13.5px}
 .top nav a:hover{color:#fff;background:var(--bar-hi)}
 .top nav a[aria-current="page"]{color:#fff;background:var(--bar-hi);font-weight:600}
