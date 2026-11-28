@@ -72,7 +72,7 @@ def test_status_route_reports_the_model(app_client):
     assert body["status"] == "ready" and body["model"] == "fake" and body["embeddings"] in {"configured", "unconfigured"}
 
 
-@pytest.mark.parametrize("running", [[], ["other"], {"unrecognised": []}])
+@pytest.mark.parametrize("running", [["other"], ["other", "judge-x"]])
 def test_busy_gpu_receives_no_prompt(running):
     paths = []
     def respond(request):
@@ -95,6 +95,19 @@ def test_loaded_model_is_used_even_beside_another():
     model.complete([{"role": "user", "content": "q"}])
     assert paths == ["/running", "/v1/chat/completions"]
     assert model.status()["status"] == "ready"
+
+
+def test_an_idle_gpu_loads_the_model():
+    """Nothing loaded (llama-swap's ttl ran out): the call goes through and llama-swap loads the main model."""
+    paths = []
+    def respond(request):
+        paths.append(request.url.path)
+        if request.url.path == "/running":
+            return httpx.Response(200, json={"running": []})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+    model = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
+    model.complete([{"role": "user", "content": "q"}])
+    assert paths == ["/running", "/v1/chat/completions"] and model.status()["status"] == "ready"
 
 
 def test_public_model_endpoint_is_rejected_without_network():

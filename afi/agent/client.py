@@ -93,7 +93,9 @@ class ModelClient:
                 running = loaded_models(check.json())
         except (httpx.HTTPError, ValueError):
             return {"status": "unreachable", "code": "gpu_check_failed", "model": config.model}
-        ready = config.model in running  # other models beside it are fine: the request goes to the one already loaded
+        # Ready when our model is loaded, or when nothing is (llama-swap then loads it: the team allowed it, 28/11).
+        # Another model alone means the GPU is in use by someone else: never swap it out.
+        ready = config.model in running or not running
         return {"status": "ready" if ready else "busy", "code": None if ready else "gpu_busy", "model": config.model}
 
     def complete(self, messages, *, model=None, json_mode=False):
@@ -113,8 +115,9 @@ class ModelClient:
                 check = client.get(f"{parsed.scheme}://{parsed.netloc}/running", headers=headers, timeout=config.check_timeout)
                 check.raise_for_status()
                 running = loaded_models(check.json())
-                # Send only to a model already loaded (never load one: the GPU is shared); others loaded beside it are fine.
-                if selected not in running:
+                # Send when our model is loaded (others beside it are fine) or nothing is (llama-swap loads it, team choice 28/11);
+                # never when only other models are loaded: that would unload someone else's work.
+                if running and selected not in running:
                     return unavailable("gpu_busy")
                 endpoint = "/systemone" if selected == config.judge else "/chat/completions"
                 stage = "completion"
