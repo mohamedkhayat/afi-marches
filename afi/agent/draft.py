@@ -17,6 +17,11 @@ from ..db import Audit
 MODELES = Path(__file__).resolve().parents[2] / "data" / "modeles"
 
 
+def dmy(value):
+    """2026-12-09 → 09/12/2026, as a letter writes it."""
+    return date.fromisoformat(str(value)[:10]).strftime("%d/%m/%Y")
+
+
 def draft(modele, dossier, *, today=None, values=None):
     definitions = json.loads((MODELES / "slots.json").read_text(encoding="utf-8"))
     if modele not in definitions:
@@ -25,16 +30,16 @@ def draft(modele, dossier, *, today=None, values=None):
     today = today or date.today()
     slots = {name: {"value": None, "source": spec["source"], "confirmed": False}
              for name, spec in definition["slots"].items()}
-    known = {"ref_ao": dossier.get("ref"), "objet": dossier.get("objet"), "date_lettre": today.isoformat()}
+    known = {"ref_ao": dossier.get("ref"), "objet": dossier.get("objet"), "date_lettre": today.strftime("%d/%m/%Y")}
     for name, value in known.items():
         if name in slots and value is not None:
             slots[name] = {"value": str(value), "source": "dossier" if name != "date_lettre" else "date du jour", "confirmed": True}
     for echeance in dossier.get("echeances", []):
         if echeance["rule_id"] == "j120" and "date_validite_actuelle" in slots:
-            slots["date_validite_actuelle"] = {"value": str(echeance["due"]), "source": {"rule_id": "j120", "steps": echeance["steps"]},
+            slots["date_validite_actuelle"] = {"value": dmy(echeance["due"]), "source": {"rule_id": "j120", "steps": echeance["steps"]},
                                               "confirmed": not echeance["provisional"]}
         if echeance["rule_id"] == "eval_report" and "date_echeance" in slots:
-            slots["date_echeance"] = {"value": str(echeance["due"]),
+            slots["date_echeance"] = {"value": dmy(echeance["due"]),
                                       "source": {"rule_id": "eval_report", "steps": echeance["steps"]},
                                       "confirmed": not echeance["provisional"]}
     for name, value in (values or {}).items():
@@ -60,7 +65,13 @@ def view(row):
 def update_slots(session, row, values, actor):
     revised = dict(row.slots)
     for key, value in values.items():
-        if key not in revised or not isinstance(value, str) or not value.strip():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Valeur de champ invalide")
+        if key.startswith("§"):  # a paragraph rewritten by hand keeps the modèle's {{fields}}
+            from .edit import MARKER, current_text
+            if sorted(MARKER.findall(value)) != sorted(MARKER.findall(current_text(row, key))):
+                raise ValueError("Gardez les champs du modèle ({{…}}) dans le paragraphe")
+        elif key not in revised:
             raise ValueError("Valeur de champ invalide")
         revised[key] = {"value": value, "source": "correction humaine", "confirmed": True}
     row.slots, row.status = revised, "pending_review"
@@ -82,6 +93,11 @@ def export(row, format="docx"):
         for paragraph in document.paragraphs:
             if paragraph.text.strip() == "PROJET À VALIDER":
                 paragraph.text = "Document validé"
+    numbered = [p for p in document.paragraphs if p.text.strip() and p.text.strip() not in ("PROJET À VALIDER", "Document validé")]
+    for index, paragraph in enumerate(numbered, 1):  # §n as the letter view numbers them
+        override = (row.slots.get(f"§{index}") or {}).get("value")
+        if override:
+            paragraph.text = override
     pattern = re.compile(r"\{\{(\w+)\}\}")
     paragraphs = list(document.paragraphs)
     paragraphs.extend(cell.paragraphs[0] for table in document.tables for table_row in table.rows for cell in table_row.cells if cell.paragraphs)

@@ -29,10 +29,20 @@ class SlotsRequest(BaseModel):
 class EditRequest(BaseModel):
     slot: str
     instruction: str = Field(min_length=1, max_length=5000)
+    document_ids: list[int] = Field(default_factory=list)  # what the agent may read to suggest an empty field
 
 
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=10000)
+
+
+def edit_context(session, row, document_ids, today):
+    """Facts the agent may use to suggest a field: the dossier's view and the text of the documents the chargé chose."""
+    from .db import Dossier
+    view = store.dossier_view(session.get(Dossier, row.dossier_id), today)
+    docs = [documents.get_document(session, i, row.dossier_id) for i in document_ids]
+    return {"dossier": {k: view.get(k) for k in ("ref", "objet", "phase", "dates", "echeances")},
+            "documents": [{"filename": d.filename, "text": "\n".join(p.get("text", "") for p in d.pages)[:6000]} for d in docs]}
 
 
 def build_router(db, now, model):
@@ -117,7 +127,12 @@ def build_router(db, now, model):
 
     @router.post("/api/drafts/{id}/propose-edit")
     def propose_edit(id: int, body: EditRequest, session=Depends(db), client=Depends(model)):
-        return proposals.view(edit.propose_edit(session, get(session, Draft, id), body.slot, body.instruction, client=client))
+        row = get(session, Draft, id)
+        context = edit_context(session, row, body.document_ids, now())
+        try:
+            return proposals.view(edit.propose_edit(session, row, body.slot, body.instruction, client=client, context=context))
+        except RuntimeError:
+            raise HTTPException(503, "Agent indisponible pour le moment.")
 
     @router.post("/api/drafts/{id}/validate")
     def validate_draft(id: int, session=Depends(db)):

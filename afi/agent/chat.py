@@ -87,6 +87,9 @@ TOOL_ARGUMENTS = {
     "check_pieces": "Check a selected dossier de consultation against the pieces of art. 29 and 30. Arguments: {document_id}",
     "draft": "Draft a letter from an AFI modèle for the dossier in focus (prorogation, convocation, relance_evaluation, "
              "synthese_dg). Arguments: {modele}",
+    "edit_draft": "Propose a change to a letter already drafted for the dossier in focus: fill an empty field, rewrite a field, "
+                  "or rewrite a paragraph (target « §3 »). Nothing is applied: the chargé accepts, corrects, refuses or "
+                  "regenerates. Arguments: {target, instruction, draft_id?}",
     "toc": "Browse the decree's table of contents. Arguments: {node_id}",
     "open_articles": "Open decree articles by id. Arguments: {ids}",
     "score_offers": "Score offers on criteria and offers you already have. Prefer compare_offers. Arguments: {criteria, offers}",
@@ -379,7 +382,7 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
     if not isinstance(arguments, dict) or any(k in arguments for k in ("session", "client", "today", "actor")):
         raise ValueError("Arguments d'outil invalides")
     dossier = documents.dossier_by_ref(session, focus["dossier"]) if focus.get("dossier") else None
-    if name in {"compute", "draft", "correct_date"} and dossier is None:
+    if name in {"compute", "draft", "correct_date", "edit_draft"} and dossier is None:
         return {"missing": ["dossier"], "question": "Quel dossier souhaitez-vous consulter ?"}
     if name in {"extract", "extract_criteria", "check_pieces", "extract_offers", "compare_offers", "check_criteria"}:
         ids = [value for key in ("document_id", "cdc_id", "report_id") if (value := arguments.get(key)) is not None]
@@ -425,6 +428,22 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
         return assistant.tools[name](events=dict(arguments.get("events") or {}), today=today)
     if name == "legal.answer":
         return assistant.tools[name](**arguments, client=client, at=today)
+    if name == "edit_draft":
+        from . import edit
+        from .models import Draft
+        rows = session.scalars(select(Draft).where(Draft.dossier_id == dossier.id).order_by(Draft.id.desc())).all()
+        row = next((r for r in rows if r.id == arguments.get("draft_id")), rows[0] if rows else None)
+        if row is None:
+            return {"missing": ["brouillon"], "question": "Aucune lettre n'est préparée pour ce dossier. Laquelle préparer ?"}
+        target = str(arguments.get("target") or "").strip()
+        context = {"dossier": {k: v for k, v in store.dossier_view(dossier, today).items() if k in ("ref", "objet", "dates", "echeances")},
+                   "documents": [{"filename": d.filename, "text": "\n".join(p.get("text", "") for p in d.pages)[:6000]}
+                                 for d in (documents.get_document(session, i, dossier.id) for i in selected)]}
+        proposal = edit.propose_edit(session, row, target, str(arguments.get("instruction") or user_message),
+                                     client=client, context=context)
+        return {"status": "proposition, à accepter, corriger ou refuser", "draft_id": row.id, "modele": row.modele,
+                "target": target, "current": proposal.current["value"], "proposed": proposal.proposed["value"],
+                "proposal_id": proposal.id}
     if name == "draft":
         from . import draft
         prepared = draft.draft(arguments["modele"], store.dossier_view(dossier, today), today=today)

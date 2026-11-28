@@ -533,3 +533,8 @@ td, .obj, #tip p, .todo p { unicode-bidi: plaintext; }
 .sheet button.chip.low{border:1px dashed #E94E1B;background:#FDF1EC;border-radius:2px;padding:0 3px}
 @media (max-width:760px){.sheet{padding:32px 22px 40px}.stamp{margin:-32px -22px 24px;padding:9px 22px}}
 body:not(.agent-docked) main{padding-bottom:76px}  /* keeps the last button clear of the floating « Assistant marchés » */
+/* Letter view: each paragraph can be edited (✎ §n), by hand or through an agent proposal */
+.sheet .para-edit{position:relative}
+.sheet .para-btn{margin-inline-start:6px;padding:0 6px;border:1px solid transparent;border-radius:4px;background:none;font:600 11px/1.6 inherit;color:var(--blue);cursor:pointer;opacity:.35}
+.sheet .para-edit:hover .para-btn,.sheet .para-btn:focus-visible{opacity:1;border-color:color-mix(in srgb,var(--blue) 40%,transparent)}
+@media (hover:none){.sheet .para-btn{opacity:1}}

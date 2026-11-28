@@ -186,7 +186,7 @@ export default function Dossier({ id }) {
           </div>
         </div>
         <div className="xcol">
-          {drafts.find(x => x.id === sel) && <DraftSheet draft={drafts.find(x => x.id === sel)} lang={lang} onChange={loadPieces} />}
+          {drafts.find(x => x.id === sel) && <DraftSheet draft={drafts.find(x => x.id === sel)} lang={lang} onChange={loadPieces} dossierRef={d.ref} docIds={docs.map(x => x.id)} />}
           <NextStep d={d} onChange={changed} />
           <div className="panel"><div className="panel-h"><h3>{t('rail_refs')}</h3></div>
             <ul className="dls" style={{ paddingTop: 12 }}>{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>

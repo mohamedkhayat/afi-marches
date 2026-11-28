@@ -125,6 +125,20 @@ Still on AO 11/2026.
 - [ ] **6.3** Click an orange field → type → Entrée → the counter goes down by one.
 - [ ] **6.4** **Valider** stays disabled while a field is unconfirmed. **Exporter .docx** → Word file « PROJET À VALIDER ».
 - [ ] **6.5** The same letter from the page: « Préparer un brouillon » → Lettre de prorogation → Créer → a second draft.
+      The letter date reads **28/11/2026** (not 2026-11-28).
+- [ ] **6.6 Agent suggests an empty field:** click `[date_limite · à compléter]` → leave the instruction empty →
+      **Proposer avec l'agent** → « Propositions de l'agent »: Actuel (vide) → Proposé **11/08/2026**, with a French note
+      (opening 10/08/2026 + 1 j, provisional). Try a field the dossier cannot know (`soumissionnaire`) → the agent
+      refuses and says why; it never invents a name.
+- [ ] **6.7 Agent rewrites a paragraph:** hover the paragraph « Vous avez présenté une offre… » → **✎ §6** → instruction
+      `Raccourcis ce paragraphe en une phrase.` → Proposer → Actuel / Proposé side by side; the orange fields stay fields.
+- [ ] **6.8 You decide:** on each proposal try **Accepter** (the letter changes), **Modifier** (edit the proposed text,
+      Confirmer), **Refuser** (nothing changes), **Régénérer** (a new proposal). Nothing changes in the letter before you click.
+- [ ] **6.9 Same from the chat** (agent docked on the dossier): `Dans la lettre de prorogation, rends le §9 plus courtois.`
+      → tool **edit_draft**, current and proposed text in a table; the proposal appears in the letter view, to decide there.
+- [ ] **6.10 By hand:** ✎ a paragraph → edit the text in the box → Confirmer. Removing a `{{field}}` is refused
+      (« Gardez les champs du modèle »).
+- [ ] **6.11** Exporter .docx → the accepted paragraphs and values are in the Word file.
 
 ## 7. Execution (Exécution)
 
