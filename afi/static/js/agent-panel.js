@@ -263,7 +263,7 @@ button.pill{cursor:pointer;color:var(--ink-2,#435869)}button.pill:hover{backgrou
 .notice{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:8px;background:var(--wait,#EAF0F4);color:var(--wait-t,#4A5F70);font-size:13px}
 .notice .i{margin-top:2px}.notice b{display:block;color:var(--ink,#0F2A40);font-weight:600}
 .notice.refused{background:var(--soon,#FFF3AE);color:var(--soon-t,#715800)}
-.blk{margin-top:8px}.blk ol,.blk ul{margin:4px 0;padding-inline-start:20px}
+.blk{margin-top:8px}.blk ol,.blk ul{margin:4px 0;padding-inline-start:20px}.blk a.btn{text-decoration:none}
 .tbl{overflow:auto;margin:8px 0;border:1px solid var(--line,#D2DDE5);border-radius:6px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border-bottom:1px solid var(--hair,#E4EBF0);padding:6px 9px;text-align:start;vertical-align:top}
 th{font-weight:600;font-size:12px;background:var(--sunk,#EFF3F6);color:var(--ink-2,#435869)}tr:last-child td{border-bottom:0}
@@ -707,6 +707,11 @@ export class AgentPanel extends HTMLElement {
           list.append(chip);
         }
         box.append(list);
+      } else if (block.type === 'download' && block.content?.href?.startsWith('/api/')) {
+        const link = node('a', undefined, 'btn sm primary');
+        link.href = block.content.href; link.target = '_blank'; link.rel = 'noopener';
+        link.append(icon('file'), node('span', block.content.label || this.t.docx));
+        box.append(link);
       } else if (block.type === 'articles') {
         box.append(node('h4', this.t.articles));
         for (const row of block.content || []) box.append(this.articleCard(row));

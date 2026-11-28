@@ -54,6 +54,8 @@ TOOLS = {name: deferred(module, function) for name, module, function in [
     ("correct_date", "afi.proposals", "correct_from_conversation"),
     ("compare_offers", "afi.agent.checks", "compare_offers"), ("check_criteria", "afi.agent.checks", "check_criteria"),
     ("execution_deadlines", "afi.agent.suivi", "execution_deadlines"),
+    ("portfolio_kpis", "afi.agent.pilotage", "portfolio_kpis"), ("dg_synthesis", "afi.agent.pilotage", "dg_synthesis"),
+    ("simulate", "afi.agent.pilotage", "simulate"),
 ]}
 LEGAL = ("legal.answer", "toc", "open_articles")
 RULE = "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required."
@@ -90,7 +92,8 @@ REGISTRY = {
         "direction_generale", "Assistant Direction Générale", "مساعد الإدارة العامة",
         "Vue consolidée du portefeuille ; indicateurs ; retards ; risques ; engagements et paiements ; décisions "
         "attendues ; simulations documentées",
-        pick("critical", "compute", "draft", *LEGAL), ("synthese_dg",), RULE, parent="marches",
+        pick("critical", "portfolio_kpis", "dg_synthesis", "simulate", "compute", "draft", *LEGAL), ("synthese_dg",), RULE,
+        parent="marches",
     ),
     "foncier": Assistant("foncier", "Assistant foncier", "مساعد الأراضي الصناعية",
         "Recherche et commercialisation des terrains et lots industriels de l'AFI (zone, superficie, prix, activité) "

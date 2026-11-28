@@ -67,7 +67,14 @@ TOOL_ARGUMENTS = {
                            "engine with their article. Arguments: {events: {event: YYYY-MM-DD}} with event among "
                            "dossier_complet, decompte_recu, livraison, constatation, ordre_paiement, reception_definitive, "
                            "rd_pieces_completes",
-    "critical": "Rank the most critical marchés of the portfolio with their reasons. Arguments: {}",
+    "critical": "Rank the most critical marchés of the portfolio with their reasons, the action each one awaits and who "
+                "owns it. Use for « marchés critiques », « priorités », « décisions attendues », « que dois-je faire ». Arguments: {}",
+    "portfolio_kpis": "Dashboard of the portfolio: each indicator with its value and definition (late, soon, offers "
+                      "expired, provisional dates…). Use for « indicateurs », « tableau de bord », « vue d'ensemble ». Arguments: {}",
+    "dg_synthesis": "Prepare the synthesis for the Direction Générale (ranking, indicators, recommendations) as a Word draft "
+                    "to validate. Use when asked to « préparer une synthèse » for the DG. Arguments: {}",
+    "simulate": "Simulate a commission meeting date: which offers expire before it and which prorogations to request. "
+                "Arguments: {meeting: YYYY-MM-DD}",
     "legal.answer": "Answer a question on decree 2014-1039 with quoted articles. Use for every legal question "
                     "(délais, seuils, commissions, publication, paiement). Arguments: {question}",
     "extract": "Read a selected document and propose its dates (opening, evaluation) with quote and page. Use when the "
@@ -121,6 +128,30 @@ FIELDS_FR = {"opening": "Ouverture des offres", "eval_sent": "Envoi pour évalua
              "eval_received": "Réception du rapport d'évaluation"}
 
 
+OWNERS = {"charge": "chargé du dossier", "commission_controle": "commission de contrôle", "comptable": "comptable public",
+          "df": "Direction financière", "direction_technique": "Direction technique",
+          "secretariat_commission": "secrétariat de la commission"}
+
+
+def _actions():
+    """The action A's DG ranking attaches to each kind of reason (afi.dg.KINDS_FR), when workstream A is present."""
+    try:
+        from ..dg import KINDS_FR
+    except ImportError:
+        return {}
+    return {kind: labels[1] for kind, labels in KINDS_FR.items()}
+
+
+ACTIONS = _actions()
+
+
+def grouped(value):
+    """4223500.0 → « 4 223 500 »: thousands grouped, no trailing .0."""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return f"{value:,}".replace(",", " ") if isinstance(value, (int, float)) else str(value)
+
+
 def french_date(value):
     return re.sub(r"^(\d{4})-(\d{2})-(\d{2})$", r"\3/\2/\1", str(value)) if value else "—"
 
@@ -161,6 +192,8 @@ def checked_facts(calls, filenames):
     lines = []
     for call in calls:
         result = call.get("result")
+        if call.get("name") == "critical" and isinstance(result, list):
+            result = {"ranking": result}
         if not isinstance(result, dict):
             continue
         if call.get("name") == "correct_date" and result.get("changed"):
@@ -184,6 +217,37 @@ def checked_facts(calls, filenames):
         if call.get("name") == "execution_deadlines" and result.get("echeances"):
             for row in result["echeances"]:
                 lines.append(f"- {row['label_fr']} : {french_date(row['due'])} ({row['category']}) — {row['source']}")
+        if call.get("name") in ("critical", "dg_synthesis"):
+            ranked = result.get("ranking") or []
+            if ranked and not any(line.startswith("Marchés les plus critiques") for line in lines):
+                lines.append("Marchés les plus critiques (pondérations internes AFI, data/risk.json) :")
+                for rank, row in enumerate(ranked[:5], 1):
+                    reasons = " ; ".join(f"{reason['detail']}, échéance {french_date(reason['echeance'])}"
+                                         for reason in row.get("reasons", []))
+                    score = f" — score {row['score']}" if row.get("score") is not None else ""
+                    kind = (row.get("reasons") or [{}])[0].get("kind")
+                    action = ACTIONS.get(kind) or row.get("next_action")
+                    owner = f" ({OWNERS.get(row['owner'], row['owner'])})" if row.get("owner") else ""
+                    lines.append(f"{rank}. {row.get('ref', '?')}{score}" + (f" : {reasons}" if reasons else "")
+                                 + (f". **Action attendue : {action}**{owner}" if action else ""))
+                if len(ranked) > 5:
+                    lines.append(f"… et {len(ranked) - 5} autres dossiers dans la vue Direction Générale.")
+        if call.get("name") == "dg_synthesis" and result.get("document"):
+            lines.append("Synthèse pour la Direction Générale préparée en projet à valider : document Word ci-dessous.")
+        if call.get("name") == "portfolio_kpis" and result.get("indicators"):
+            lines.append(f"Indicateurs du portefeuille au {french_date(result['today'])} :")
+            for row in result["indicators"]:
+                lines.append(f"- {row['label']} : {grouped(row['value'])} — {row['definition']}")
+        if call.get("name") == "simulate" and "expiring" in result:
+            expiring = result["expiring"]
+            lines.append(f"Réunion simulée le {french_date(result['meeting'])} : "
+                         + (f"{len(expiring)} dossier(s) dont les offres expirent avant." if expiring else "aucune offre n'expire avant."))
+            for row in expiring:
+                lines.append(f"- {row['ref']} : validité J120 au {french_date(row['j120'])} "
+                             f"({row['days_before_meeting']} j avant la réunion), prorogation à demander au plus tard le "
+                             f"{french_date(row['prorogation_by'])}" + (" (date provisoire)" if row.get("provisional") else ""))
+            for assumption in result.get("assumptions", []):
+                lines.append(f"- Hypothèse : {assumption}")
         if call.get("name") == "check_criteria" and "added" in result:
             for row in result["added"]:
                 lines.append(f"- Critère ajouté après publication : {row['name']}"
@@ -293,6 +357,8 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
         return assistant.tools[name](**arguments, today=today)  # the plan is dated from the app's day (AFI_TODAY)
     if name == "analyse":
         return assistant.tools[name](marche=dict(arguments.get("marche") or {}), today=today)
+    if name in {"portfolio_kpis", "dg_synthesis", "simulate"}:
+        return assistant.tools[name](**arguments, session=session, today=today)
     if name == "execution_deadlines":
         return assistant.tools[name](events=dict(arguments.get("events") or {}), today=today)
     if name == "legal.answer":
@@ -445,6 +511,9 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                         text, blocks = ("Voici les résultats des outils, sans reformulation : le texte proposé par le modèle "
                                         "contenait une valeur absente des résultats ou n'a pas pu être produit."), []
                     facts = checked_facts(calls, filenames)
+                    for call in calls:  # a document the tool prepared: offered as a download, never sent
+                        if isinstance(call.get("result"), dict) and call["result"].get("document"):
+                            blocks.append({"type": "download", "content": call["result"]["document"]})
                     if facts:
                         text = text + "\n\n" + facts
                     blocks.append({"type": "sources", "content": evidence})
