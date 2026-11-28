@@ -412,6 +412,7 @@ export class AgentPanel extends HTMLElement {
   setDisabled(disabled) {
     this.shadowRoot.querySelectorAll('button,select,input,textarea').forEach(element => {
       if (element.classList.contains('mic') && this.recorder?.state === 'recording') return;
+      if (element.type === 'file') return;  // « Joindre » opens it while busy: a disabled file input ignores click()
       element.disabled = disabled;
     });
   }
