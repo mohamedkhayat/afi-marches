@@ -51,6 +51,7 @@
     <a href="#ao11" data-nav="ao11"><svg class="i"><use href="#i-file"/></svg><span>AO 11/2025</span></a>
     <a href="#m04" data-nav="m04"><svg class="i"><use href="#i-scale"/></svg><span>M-04/2025</span></a>
     <a href="#import" data-nav="import"><svg class="i"><use href="#i-sheet"/></svg><span data-i="nav_import">Import Excel</span></a>
+    <a href="#passation" data-nav="passation"><svg class="i"><use href="#i-edit"/></svg><span data-i="nav_pass">Préparer un marché</span></a>
     <a href="#dg" data-nav="dg"><svg class="i"><use href="#i-shield"/></svg><span data-i="nav_dg">Direction Générale</span></a>
   </nav>
   <div class="r">
@@ -364,6 +365,26 @@
   </div>
 </section>
 
+<!-- ================= PASSATION ================= -->
+<section data-view="passation">
+  <div class="dz">
+    <div class="crumb"><a href="#plan" data-i="nav_plan">Portefeuille</a><svg class="i"><use href="#i-chev"/></svg><span data-i="nav_pass">Préparer un marché</span></div>
+    <h1 style="font-size:24px;font-weight:600;margin:2px 0 12px" data-i="pa_title">Préparer un marché</h1>
+    <form id="pa-form" class="panel" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+      <label style="display:flex;flex-direction:column;gap:4px;flex:2 1 260px"><span class="muted" data-i="pa_obj">Objet du besoin</span><input id="pa-obj" required value="Acquisition de 50 ordinateurs" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)"></label>
+      <label style="display:flex;flex-direction:column;gap:4px;flex:2 1 260px"><span class="muted" data-i="pa_cat">Nature (art. 50)</span><select id="pa-cat" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)">
+        <option value="etudes_tic" data-i="cat_etudes_tic">Études et fournitures ou services informatique / TIC</option>
+        <option value="fournitures_services" data-i="cat_fournitures_services">Fournitures ou services, autres secteurs</option>
+        <option value="travaux" data-i="cat_travaux">Travaux</option>
+        <option value="etudes_autres" data-i="cat_etudes_autres">Études, autres secteurs</option></select></label>
+      <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 160px"><span class="muted" data-i="pa_amt">Montant estimé TTC (DT)</span><input id="pa-amt" type="number" min="0" step="1" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)"></label>
+      <label style="display:flex;align-items:center;gap:6px"><input id="pa-urg" type="checkbox"><span data-i="pa_urg">Urgence justifiée</span></label>
+      <button class="btn primary" type="submit"><span data-i="pa_go">Préparer</span></button>
+    </form>
+    <div id="pa-out" aria-live="polite" style="margin-top:14px;display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+</section>
+
 <!-- ================= DIRECTION GÉNÉRALE ================= -->
 <section data-view="dg">
   <div class="dz">
@@ -390,7 +411,12 @@
 
 /* ---------------- i18n ---------------- */
 const I18N = {
-fr:{xa_title:'Analyse de l’avancement',xa_phys:'Avancement physique constaté (%)',xa_actions:'Actions proposées',xa_steps:'Détail du calcul',
+fr:{nav_pass:'Préparer un marché',pa_title:'Préparer un marché',pa_obj:'Objet du besoin',pa_cat:'Nature (art. 50)',pa_amt:'Montant estimé TTC (DT)',pa_urg:'Urgence justifiée',pa_go:'Préparer',
+cat_etudes_tic:'Études et fournitures ou services informatique / TIC',cat_fournitures_services:'Fournitures ou services, autres secteurs',cat_travaux:'Travaux',cat_etudes_autres:'Études, autres secteurs',
+pa_missing:'Il manque : {f}. Indiquez-le pour que la procédure et le planning soient calculés.',f_amount_ttc:'le montant estimé TTC',f_category:'la nature du besoin',
+pa_proc:'Procédure proposée',pa_comm:'Commission compétente',pa_range:'Fourchette art. 50 : {a} à {b} DT TTC',pa_none:'aucune proposée',
+pa_pieces:'Pièces du dossier',pa_plan:'Planning prévisionnel',pa_step:'Étape',pa_date:'Date',pa_src:'Fondement',pa_mod:'Modèles disponibles',pa_prop:'Proposition : la décision revient à l’acheteur public.',
+xa_title:'Analyse de l’avancement',xa_phys:'Avancement physique constaté (%)',xa_actions:'Actions proposées',xa_steps:'Détail du calcul',
 xa_time:'Délai écoulé',xa_physl:'Avancement physique',xa_fin:'Avancement financier',xa_gap:'Écart',xa_end:'Fin projetée au rythme actuel',xa_late:'Retard projeté',xa_pts:'pts',xa_none:'—',
 xa_capped:'plafond atteint',
 risk_critique:'risque critique',risk_élevé:'risque élevé',risk_moyen:'risque moyen',risk_faible:'risque faible',
@@ -445,7 +471,12 @@ f_ref:'Référence',f_obj:'Objet',f_amt:'Montant estimé (DT)',f_pub:'Publicatio
 im_ok:'dates nettes',im_dbt:'dates douteuses',im_hover:'Survolez une case orange pour voir la raison',im_more:'+ 17 autres lignes',im_btn_ok:'Confirmer les 61 dates nettes',im_btn_prov:'Importer les 9 douteuses comme provisoires',im_see:'Voir le plan',
 im_done1:'61 dates confirmées. Il reste 9 dates douteuses.',im_done2:'25 dossiers importés. Les 9 dates provisoires apparaissent en pointillé sur le plan et dans les dossiers.',im_conf:'confirmée',im_provd:'provisoire',
 w1:'« 08/09/25 » : 8 septembre ou 9 août ? Lu comme 08/09/2025.',w2:'« fin août » : lu comme 31/08/2026.',w3:'« 12/09 » sans année : lu comme 12/09/2025.',w4:'« sem. du 15 » : mois déduit de la ligne, lu comme 15/09/2025.',w5:'Cellule fusionnée sur deux lignes : date attribuée à C-05/2026.'},
-ar:{xa_title:'تحليل تقدّم الإنجاز',xa_phys:'نسبة الإنجاز المادي المعاينة (%)',xa_actions:'الإجراءات المقترحة',xa_steps:'تفاصيل الحساب',
+ar:{nav_pass:'إعداد صفقة',pa_title:'إعداد صفقة',pa_obj:'موضوع الحاجة',pa_cat:'الصنف (الفصل 50)',pa_amt:'الكلفة التقديرية باعتبار الأداءات (د)',pa_urg:'تأكّد مبرّر',pa_go:'إعداد',
+cat_etudes_tic:'الدراسات والتزود بمواد أو خدمات في قطاع الإعلامية وتكنولوجيات الاتصال',cat_fournitures_services:'التزود بمواد أو خدمات في القطاعات الأخرى',cat_travaux:'الأشغال',cat_etudes_autres:'الدراسات في القطاعات الأخرى',
+pa_missing:'ينقص: {f}. يرجى تحديده لاحتساب الإجراء والرزنامة.',f_amount_ttc:'الكلفة التقديرية',f_category:'صنف الحاجة',
+pa_proc:'الإجراء المقترح',pa_comm:'اللجنة المختصة',pa_range:'مجال الفصل 50: من {a} إلى {b} د',pa_none:'لا شيء',
+pa_pieces:'وثائق الملف',pa_plan:'الرزنامة التقديرية',pa_step:'المرحلة',pa_date:'التاريخ',pa_src:'السند',pa_mod:'النماذج المتوفرة',pa_prop:'مقترح: القرار للمشتري العمومي.',
+xa_title:'تحليل تقدّم الإنجاز',xa_phys:'نسبة الإنجاز المادي المعاينة (%)',xa_actions:'الإجراءات المقترحة',xa_steps:'تفاصيل الحساب',
 xa_time:'المدة المنقضية',xa_physl:'الإنجاز المادي',xa_fin:'الإنجاز المالي',xa_gap:'الفارق',xa_end:'النهاية المتوقعة بالنسق الحالي',xa_late:'التأخير المتوقع',xa_pts:'نقطة',xa_none:'—',
 xa_capped:'بلوغ السقف',
 risk_critique:'خطر حرج',risk_élevé:'خطر مرتفع',risk_moyen:'خطر متوسط',risk_faible:'خطر ضعيف',
@@ -546,7 +577,7 @@ const SORT = {k:'d', dir:1};
 const PER = 15; let PAGE = 1;
 
 /* ---------------- routing ---------------- */
-const VIEWS = ['plan','ao11','m04','import','dg'];
+const VIEWS = ['plan','ao11','m04','import','passation','dg'];
 function show(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
   $$('[data-view]').forEach(s => s.classList.toggle('on', s.dataset.view === v));
@@ -1012,6 +1043,29 @@ function renderX(){
 }
 $('#x-phys').addEventListener('change', analyseX);
 
+/* ---------------- passation ---------------- */
+let PA = null;
+const nf = n => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
+$('#pa-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const amt = $('#pa-amt').value;
+  const r = await fetch('/api/passation/prepare', {method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({object:$('#pa-obj').value, category:$('#pa-cat').value, amount_ttc:amt === '' ? null : +amt, urgent:$('#pa-urg').checked})});
+  PA = r.ok ? await r.json() : null; renderPA();
+});
+function renderPA(){
+  const o = $('#pa-out'); if (!PA){ o.innerHTML = ''; return; }
+  if (PA.missing.length){ o.innerHTML = `<div class="disc"><svg class="i"><use href="#i-info"/></svg><span>${t('pa_missing', {f:PA.missing.map(f => t('f_' + f)).join(', ')})}</span></div>`; return; }
+  const p = PA.procedure;
+  o.innerHTML = `<div class="panel"><div class="panel-h"><h3>${t('pa_proc')}</h3><span class="tag int">${t('pa_prop')}</span></div><div class="pen">
+      <div class="calc"><span>${t('pa_proc')}</span><b>${esc(p.procedure)}</b><span>${t('pa_comm')}</span><b>${esc(p.commission_fr || t('pa_none'))}${p.commission_article ? ' · ' + esc(p.commission_article) : ''}</b></div>
+      <div class="clause"><q>${esc(p.quote)}</q><div class="src"><svg class="i"><use href="#i-file"/></svg>${esc(p.article)} · ${t('pa_range', {a:nf(p.floor_ttc), b:nf(p.ceiling_ttc)})}</div></div></div></div>`
+    + (PA.planning.length ? `<div class="panel"><div class="panel-h"><h3>${t('pa_plan')}</h3></div><div style="overflow-x:auto"><table class="data dgt"><thead><tr><th>${t('pa_step')}</th><th>${t('pa_date')}</th><th>${t('pa_src')}</th></tr></thead><tbody>
+      ${PA.planning.map(s => `<tr><td>${esc(s.label)}</td><td style="white-space:nowrap"><b>${dmy(s.date)}</b></td><td class="muted">${esc(s.source)}</td></tr>`).join('')}</tbody></table></div></div>` : '')
+    + (PA.pieces.length ? `<div class="panel"><div class="panel-h"><h3>${t('pa_pieces')}</h3></div><ul style="margin:0;padding:12px 16px 14px 34px">${PA.pieces.map(x => `<li>${esc(x.piece)} <span class="muted">· ${esc(x.article)}</span></li>`).join('')}</ul></div>` : '')
+    + (PA.modeles.length ? `<div class="muted">${t('pa_mod')} : ${PA.modeles.map(esc).join(', ')}</div>` : '');
+}
+
 /* ---------------- direction générale ---------------- */
 let DG = [];  // filled by load() from /api/dg/critical
 function renderDG(){
@@ -1024,7 +1078,7 @@ function renderDG(){
     : `<tr class="empty"><td colspan="6">${t('dg_empty')}</td></tr>`;
 }
 function renderAll(){
-  syncTheme(); counts(); renderDG(); renderX(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
+  syncTheme(); counts(); renderDG(); renderX(); renderPA(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
   $$('.edit.done .s').forEach(s => s.textContent = t(s.closest('.edit').classList.contains('refused') ? 's_refused' : 's_applied'));
   if (impStage){ $('#okmsg-t').textContent = t(impStage === 2 ? 'im_done2' : 'im_done1'); $$('#itbl td.c-prov small').forEach(s => s.textContent = t('im_provd')); }
   if (!pop.hidden && popChip) openPop(popChip);
