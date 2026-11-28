@@ -52,6 +52,7 @@
     <a href="#m04" data-nav="m04"><svg class="i"><use href="#i-scale"/></svg><span>M-04/2025</span></a>
     <a href="#import" data-nav="import"><svg class="i"><use href="#i-sheet"/></svg><span data-i="nav_import">Import Excel</span></a>
     <a href="#passation" data-nav="passation"><svg class="i"><use href="#i-edit"/></svg><span data-i="nav_pass">Préparer un marché</span></a>
+    <a href="#referentiel" data-nav="referentiel"><svg class="i"><use href="#i-scale"/></svg><span data-i="nav_ref">Référentiel des délais</span></a>
     <a href="#dg" data-nav="dg"><svg class="i"><use href="#i-shield"/></svg><span data-i="nav_dg">Direction Générale</span></a>
   </nav>
   <div class="r">
@@ -372,6 +373,16 @@
   </div>
 </section>
 
+<!-- ================= RÉFÉRENTIEL DES DÉLAIS ================= -->
+<section data-view="referentiel">
+  <div class="dz">
+    <div class="crumb"><a href="#plan" data-i="nav_plan">Portefeuille</a><svg class="i"><use href="#i-chev"/></svg><span data-i="nav_ref">Référentiel des délais</span></div>
+    <h1 style="font-size:24px;font-weight:600;margin:2px 0 4px" data-i="ref_title">Référentiel des délais</h1>
+    <p class="muted" style="margin:0 0 12px" data-i="ref_sub">Généré depuis les règles du moteur de calcul : le document et le calcul ne peuvent pas diverger.</p>
+    <div id="ref-out" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+</section>
+
 <!-- ================= DIRECTION GÉNÉRALE ================= -->
 <section data-view="dg">
   <div class="dz">
@@ -406,7 +417,12 @@
 
 /* ---------------- i18n ---------------- */
 const I18N = {
-fr:{imp_pick:'Choisir le tracker .xlsx',imp_hint:'feuille « آجال الصفقات », en-tête ligne 7',imp_meta:'feuille « {s} » · {n} dossiers · {l} lots',
+fr:{own_charge:'Chargé du dossier',own_chef_service:'Chef du service des marchés',own_dg:'Directeur Général',own_df:'Direction financière',own_secretariat_commission:'Secrétariat de la commission',own_direction_technique:'Direction technique',own_comptable:'Comptable public',own_commission_controle:'Commission de contrôle',
+nav_ref:'Référentiel des délais',ref_title:'Référentiel des délais',ref_sub:'Généré depuis les règles du moteur de calcul : le document et le calcul ne peuvent pas diverger.',
+ref_rule:'Délai',ref_trig:'Événement déclencheur · pièce',ref_meth:'Méthode',ref_src:'Fondement',ref_owner:'Responsable',ref_tbc:'fondement à confirmer',
+ref_cat_reglementaire:'Délais réglementaires',ref_cat_contractuel:'Délais contractuels',ref_cat_interne:'Délais internes AFI',
+mode_calendaires:'jours calendaires',mode_ouvrables:'jours ouvrables',
+imp_pick:'Choisir le tracker .xlsx',imp_hint:'feuille « آجال الصفقات », en-tête ligne 7',imp_meta:'feuille « {s} » · {n} dossiers · {l} lots',
 imp_ok:'Confirmer les {n} dates nettes',imp_allprov:'Tout importer comme provisoire',imp_flags:'{n} alertes sur des formules du tracker',f_eval:'Envoi en évaluation',
 imp_done:'{d} dossiers et {l} lots créés · {c} dates confirmées · {p} provisoires (les dossiers déjà présents sont conservés : l’application est la source).',
 sim_title:'Simuler une réunion',sim_tag:'simulation, aucune donnée modifiée',sim_date:'Date de la commission ou du CA',sim_go:'Simuler',
@@ -475,7 +491,12 @@ f_ref:'Référence',f_obj:'Objet',f_amt:'Montant estimé (DT)',f_pub:'Publicatio
 im_ok:'dates nettes',im_dbt:'dates douteuses',im_hover:'Survolez une case orange pour voir la raison',im_more:'+ 17 autres lignes',im_btn_ok:'Confirmer les 61 dates nettes',im_btn_prov:'Importer les 9 douteuses comme provisoires',im_see:'Voir le plan',
 im_done1:'61 dates confirmées. Il reste 9 dates douteuses.',im_done2:'25 dossiers importés. Les 9 dates provisoires apparaissent en pointillé sur le plan et dans les dossiers.',im_conf:'confirmée',im_provd:'provisoire',
 w1:'« 08/09/25 » : 8 septembre ou 9 août ? Lu comme 08/09/2025.',w2:'« fin août » : lu comme 31/08/2026.',w3:'« 12/09 » sans année : lu comme 12/09/2025.',w4:'« sem. du 15 » : mois déduit de la ligne, lu comme 15/09/2025.',w5:'Cellule fusionnée sur deux lignes : date attribuée à C-05/2026.'},
-ar:{imp_pick:'اختيار ملف المتابعة ‎.xlsx',imp_hint:'ورقة «آجال الصفقات»، العناوين في السطر 7',imp_meta:'ورقة «{s}» · {n} ملفا · {l} قسطا',
+ar:{own_charge:'المكلّف بالملف',own_chef_service:'رئيس مصلحة الصفقات',own_dg:'المدير العام',own_df:'الإدارة المالية',own_secretariat_commission:'كتابة اللجنة',own_direction_technique:'الإدارة الفنية',own_comptable:'المحاسب العمومي',own_commission_controle:'لجنة المراقبة',
+nav_ref:'مرجع الآجال',ref_title:'مرجع الآجال',ref_sub:'مولَّد من قواعد محرّك الحساب: لا يمكن أن يختلف المستند عن الحساب.',
+ref_rule:'الأجل',ref_trig:'الحدث المنشئ · الوثيقة',ref_meth:'الطريقة',ref_src:'السند',ref_owner:'المسؤول',ref_tbc:'السند في انتظار التأكيد',
+ref_cat_reglementaire:'آجال ترتيبية',ref_cat_contractuel:'آجال تعاقدية',ref_cat_interne:'آجال داخلية',
+mode_calendaires:'أيام تقويمية',mode_ouvrables:'أيام عمل',
+imp_pick:'اختيار ملف المتابعة ‎.xlsx',imp_hint:'ورقة «آجال الصفقات»، العناوين في السطر 7',imp_meta:'ورقة «{s}» · {n} ملفا · {l} قسطا',
 imp_ok:'تأكيد {n} تاريخا واضحا',imp_allprov:'استيراد الكل كتواريخ وقتية',imp_flags:'{n} تنبيهات حول صيغ الملف',f_eval:'الإحالة على التقييم',
 imp_done:'تم إنشاء {d} ملفا و{l} قسطا · {c} تواريخ مؤكّدة · {p} وقتية (الملفات الموجودة تبقى كما هي: التطبيق هو المرجع).',
 sim_title:'محاكاة اجتماع',sim_tag:'محاكاة، دون تغيير أي معطى',sim_date:'تاريخ اللجنة أو مجلس الإدارة',sim_go:'محاكاة',
@@ -590,7 +611,7 @@ const SORT = {k:'d', dir:1};
 const PER = 15; let PAGE = 1;
 
 /* ---------------- routing ---------------- */
-const VIEWS = ['plan','ao11','m04','import','passation','dg'];
+const VIEWS = ['plan','ao11','m04','import','passation','referentiel','dg'];
 function show(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
   $$('[data-view]').forEach(s => s.classList.toggle('on', s.dataset.view === v));
@@ -1144,6 +1165,19 @@ function renderPA(){
     + (PA.modeles.length ? `<div class="muted">${t('pa_mod')} : ${PA.modeles.map(esc).join(', ')}</div>` : '');
 }
 
+/* ---------------- référentiel des délais ---------------- */
+let REF = [];
+function renderRef(){
+  $('#ref-out').innerHTML = ['reglementaire', 'contractuel', 'interne'].map(cat => {
+    const rows = REF.filter(r => r.category === cat); if (!rows.length) return '';
+    return `<div class="panel"><div class="panel-h"><h3>${t('ref_cat_' + cat)}</h3><span class="muted">${rows.length}</span></div><div style="overflow-x:auto"><table class="data dgt">
+      <thead><tr><th>${t('ref_rule')}</th><th>${t('ref_trig')}</th><th>${t('ref_meth')}</th><th>${t('ref_src')}</th><th>${t('ref_owner')}</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><b>${esc(LANG === 'ar' ? r.ar : r.fr)}</b></td><td>${esc(r.trigger)}<small class="muted" style="display:block">${esc(r.piece)}</small></td>
+        <td style="white-space:nowrap">${r.days >= 0 ? '+' : '−'} ${Math.abs(r.days)} ${t('mode_' + r.mode)}</td>
+        <td>${esc(r.source)}${r.source_confirmed ? '' : ` <span class="tag int">${t('ref_tbc')}</span>`}</td><td>${t('own_' + r.owner)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }).join('');
+}
+
 /* ---------------- DG simulation ---------------- */
 let SIM = null;
 $('#sim-form').addEventListener('submit', async e => {
@@ -1171,7 +1205,7 @@ function renderDG(){
     : `<tr class="empty"><td colspan="6">${t('dg_empty')}</td></tr>`;
 }
 function renderAll(){
-  syncTheme(); counts(); renderDG(); renderX(); renderPA(); renderDossier(); renderSim(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
+  syncTheme(); counts(); renderDG(); renderX(); renderPA(); renderDossier(); renderSim(); renderRef(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
   $$('.edit.done .s').forEach(s => s.textContent = t(s.closest('.edit').classList.contains('refused') ? 's_refused' : 's_applied'));
   renderImp();
   if (!pop.hidden && popChip) openPop(popChip);
@@ -1193,6 +1227,7 @@ async function load(){
         d:i.next.days, dd:ddmm(i.next.due), b:i.j120_expired ? 'b_relance' : 'b_open', esc:i.state === 'late' ? ddmm(i.next.due) : null}));
     const g = await fetch('/api/dg/critical'); if (g.ok) DG = await g.json();
     await analyseX();
+    const rf = await fetch('/api/referentiel'); if (rf.ok) REF = await rf.json();
     const d0 = DOS_ID || (byRef('AO 11/2026') || {}).id; if (d0) await loadDossier(d0);
   } catch (e) {
     $('#side').innerHTML = `<div class="foot"><span>${LANG === 'ar' ? 'تعذّر تحميل الملفات من الخادم.' : 'Impossible de charger les dossiers depuis le serveur.'} (${esc(String(e.message || e))})</span></div>`;

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from . import criteria, dg, execution, passation, procedure, simulate, store
+from . import criteria, dg, execution, passation, procedure, rules, simulate, store
 from .db import Dossier
 
 
@@ -91,6 +91,11 @@ def router(db, now) -> APIRouter:
     def views(s):
         today = now()
         return [store.dossier_view(d, today) for d in s.scalars(select(Dossier).order_by(Dossier.id))]
+
+    @r.get("/referentiel")
+    def referentiel():
+        """Delay reference (§13.2 #4), generated from the same rules the engine computes with."""
+        return list(rules.RULES.values())
 
     @r.get("/dg/critical")
     def critical(s=Depends(db)):
