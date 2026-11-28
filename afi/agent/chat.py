@@ -53,7 +53,9 @@ TOOL_ARGUMENTS = {
     "compute": "Where a dossier stands: its échéances (J60, J90, J120, prorogation, evaluation report) with each "
                "calculation. Use for « où en est », « prochaines étapes », « échéances », « validité des offres » of the "
                "dossier in focus. Arguments: {}",
-    "check_procedure": "Art. 50 thresholds and the competent commission for a need. Arguments: {category, amount_ttc}; "
+    "check_procedure": "Art. 50 thresholds and the competent commission for a bare category and amount, with nothing to buy named. "
+                       "When the user names something to acquire or build (computers, works…), use prepare instead, which includes it. "
+                       "Arguments: {category, amount_ttc}; "
                        f"category is one of: {CATEGORIES}",
     "prepare": "Prepare a passation from a need: procedure, commission, pieces, dated plan, modèles; returns missing "
                "fields. Arguments: {need: {object, category?, amount_ttc?, urgent?}}; category is one of: " + CATEGORIES,
@@ -185,6 +187,22 @@ def grounding(evidence):
     found |= {figure + "%" for figure in found if re.fullmatch(r"\d+(?:[.,]\d+)?", figure)}  # a weight 60 is « 60 % »
     found |= {f"{day}{sep}{month}{sep}{year}" for year, month, day in re.findall(r"(\d{4})-(\d{2})-(\d{2})", evidence) for sep in "/-."}
     return found
+
+
+def _item_text(item):
+    """A step or action the model wrote as an object ({label, date, …}) becomes one line; ISO dates read dd/mm/yyyy."""
+    if not isinstance(item, dict):
+        return item
+    parts = [str(v) for v in item.values() if v not in (None, "", [], {})]
+    return " · ".join(re.sub(r"\b(\d{4})-(\d{2})-(\d{2})\b", r"\3/\2/\1", p) for p in parts)
+
+
+def plain_items(blocks):
+    """Steps and actions are shown as lines of text: the panel would print an object as raw JSON."""
+    for block in blocks:
+        if isinstance(block, dict) and block.get("type") in ("steps", "actions") and isinstance(block.get("content"), list):
+            block["content"] = [_item_text(item) for item in block["content"]]
+    return blocks
 
 
 def checked_facts(calls, filenames):
@@ -496,11 +514,13 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                         'A table must use Markdown pipes in text. End with actions grounded in these results. Do not add numbers. '
                         'Name the dossier by its reference and documents by their file name, never by an id. Quote the article '
                         'references present in the results as « art. N ». When a result lists changed échéances, list each one '
-                        'with its rule, the date before and the date after. Say what the user must decide or check.',
+                        'with its rule, the date before and the date after. When a prepare result is present, always show the procedure, '
+                        'the commission, the dated plan and the pieces, whatever the wording or language of the question. '
+                        'Say what the user must decide or check.',
                         {"results": evidence, "format": plan.get("format", "text"), "dossier": conversation.focus.get("dossier"),
                          "documents": filenames})
                     text = narrated.get("text", "") if narrated.get("status") != "unavailable" else ""
-                    blocks = narrated.get("blocks", []) if isinstance(narrated.get("blocks"), list) else []
+                    blocks = plain_items(narrated.get("blocks", []) if isinstance(narrated.get("blocks"), list) else [])
                     displayed = text + "\n" + json.dumps(blocks, ensure_ascii=False)
                     grounded = grounding(json.dumps(evidence, ensure_ascii=False)) | known
                     unsupported = language.figures(displayed) - grounded
@@ -531,6 +551,8 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 rendered = language.render(text, lang, script, client=client)
             except ValueError:  # the translation changed a protected value: keep the checked French text
                 rendered = {"status": "ok", "text": text}
+            if rendered.get("status") == "ok" and lang != "fr":
+                blocks = language.render_blocks(blocks, lang, script, client=client)  # tables, steps, actions follow the text
             if rendered.get("status") == "ok":
                 text = rendered["text"]
             else:

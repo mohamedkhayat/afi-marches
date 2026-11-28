@@ -82,3 +82,37 @@ def render(text_fr, lang, script, *, client=None):
     result["text"] = restore(result["text"], values)
     result["status"] = "ok"
     return result
+
+
+def render_blocks(blocks, lang, script, *, client=None):
+    """Tables, steps and actions in the user's language, in one call; figures and article ids stay masked.
+    Any failure or changed protected value keeps the checked French blocks."""
+    slots = []  # (block, key) whose string is translated; key None = the whole content
+    for block in blocks:
+        if not isinstance(block, dict) or block.get("type") not in ("table", "steps", "actions"):
+            continue
+        content = block.get("content")
+        if isinstance(content, str):
+            slots.append((block, None))
+        elif isinstance(content, list):
+            slots.extend((block, i) for i, item in enumerate(content) if isinstance(item, str))
+    if lang == "fr" or not slots:
+        return blocks
+    masked = [mask(b["content"] if k is None else b["content"][k]) for b, k in slots]
+    result = request_json(client or default_client(),
+        'Translate each text into the requested language and script. Keep Markdown table pipes and line breaks. '
+        'Preserve every protected marker exactly. Return {"texts":[...]} in the same order.',
+        {"texts": [m[0] for m in masked], "lang": lang, "script": script})
+    texts = result.get("texts") if isinstance(result, dict) else None
+    if not isinstance(texts, list) or len(texts) != len(slots):
+        return blocks
+    try:
+        restored = [restore(str(t), m[1]) for t, m in zip(texts, masked)]
+    except ValueError:
+        return blocks
+    for (b, k), t in zip(slots, restored):
+        if k is None:
+            b["content"] = t
+        else:
+            b["content"][k] = t
+    return blocks
