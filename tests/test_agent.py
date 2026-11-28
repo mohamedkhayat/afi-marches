@@ -328,3 +328,69 @@ def test_draft_requires_review_and_export_marks_pending(app_client):
     changed = {key: "Valeur vérifiée" for key in draft["slots"]}
     assert client.post(f"/api/drafts/{draft['id']}/edit", json={"values": changed}).status_code == 200
     assert client.post(f"/api/drafts/{draft['id']}/validate").json()["status"] == "validated"
+
+
+def test_a_date_is_the_same_figure_in_every_format():
+    assert language.figures("12-01-2027") == language.figures("12/01/2027") == language.figures("2027-01-12") == {"2027-01-12"}
+    assert language.figures("AO 11/2026") == {"11/2026"}
+
+
+def test_offer_values_are_read_in_the_shape_workstream_a_scores():
+    from afi.agent import checks
+    assert checks.plain("Le prix") == checks.plain("prix") == "Prix" and checks.plain("La qualité technique") == "Qualité technique"
+    assert checks.note("80 sur 100") == 80 and checks.note("16/20") == 80 and checks.number("120 000 TND") == 120000
+    assert checks.number("120.000,500 DT") == 120000.5
+    offer = checks.fit({"supplier_label": "A", "prices": {"TTC": "120000 TND"}, "criteria_values": {"Note qualité technique": "80 sur 100"}},
+                       [{"name": "Prix"}, {"name": "Qualité technique"}])
+    assert offer["price"] == 120000 and offer["criteria_values"] == {"Prix": None, "Qualité technique": 80}
+
+
+def test_offers_are_scored_only_with_the_method_the_cahier_announces(monkeypatch):
+    import importlib.machinery
+    import sys
+    import types
+    from pathlib import Path
+    from afi import documents
+    from afi.agent import checks
+    seen = {}
+    def score_offers(criteria, offers):
+        seen["criteria"], seen["offers"] = criteria, offers
+        return {"table": [{"supplier_label": o["supplier_label"], "total": 1.0} for o in offers], "ranking": ["Soumissionnaire fictif 1"]}
+    module = types.ModuleType("afi.criteria"); module.__spec__ = importlib.machinery.ModuleSpec("afi.criteria", None)
+    module.score_offers = score_offers
+    monkeypatch.setitem(sys.modules, "afi.criteria", module)
+    fixtures = Path(__file__).parent.parent / "data" / "fixtures"
+    method = "La note du prix est proportionnelle à l'offre la moins-disante : note = 100 × prix le plus bas / prix de l'offre."
+    replies = [{"criteria": [
+        {"name": "Le prix", "weight": 60, "quote": "Le prix est pondéré à 60 %.", "page": 1, "method": method},
+        {"name": "La qualité technique", "weight": 40, "quote": "La qualité technique est pondérée à 40 %.", "page": 1}]}]
+    for n, price in ((1, 120000), (2, 135000), (3, 145000)):
+        replies.append({"offers": [{"supplier_label": f"Soumissionnaire fictif {n}", "prices": {"TTC": f"{price} TND"},
+            "criteria_values": {"Qualité technique": "80 sur 100"},
+            "quote": f"Soumissionnaire fictif {n}. Prix TTC {price} TND. Note qualité technique 80 sur 100.", "page": 1}]})
+    sessions = make_sessionmaker("sqlite://")
+    with sessions() as session:
+        session.add(Dossier(ref="AO EXEMPLE/2026", objet="Exemple")); session.flush()
+        dossier = session.query(Dossier).one()
+        ids = [documents.upload(session, dossier, f"{name}.docx", (fixtures / f"{name}.docx").read_bytes(), "test").id
+               for name in ("cahier_criteres", "offre_1", "offre_2", "offre_3")]
+        result = checks.compare_offers(ids[0], ids[1:], session=session, client=FakeModelClient(replies))
+    assert result["status"] == "proposition, la commission décide" and result["methods"][0]["method"] == method
+    assert [o["criteria_values"] for o in seen["offers"]] == [
+        {"Prix": 100.0, "Qualité technique": 80}, {"Prix": 88.89, "Qualité technique": 80}, {"Prix": 82.76, "Qualité technique": 80}]
+
+
+def test_a_percentage_is_the_same_figure_however_it_is_spaced():
+    from afi.agent.chat import grounding
+    assert language.figures("60 %") == language.figures("60%") == language.figures("60,0 %") == {"60%"}
+    assert language.figures("Le prix pèse 60% et la qualité 40 %") <= grounding('{"weight": 60.0, "other": 40}')
+
+
+def test_decimal_comma_and_english_thousands_are_typography():
+    assert language.figures("85,33") == language.figures("85.33") == {"85.33"}
+    assert language.figures("150,000 TND") == language.figures("150 000 DT") == {"150000"}
+
+
+def test_a_date_written_with_its_month_is_the_same_figure():
+    assert language.figures("le 11 juin 2027") == language.figures("11/06/2027") == {"2027-06-11"}
+    assert language.figures("le 1er décembre 2026") == {"2026-12-01"}

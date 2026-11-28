@@ -49,7 +49,7 @@ def build_router(Session, now):
     @router.get("/api/assistants")
     def assistants():
         return [{"id": a.id, "name_fr": a.name_fr, "name_ar": a.name_ar, "scope": a.scope,
-                 "tools": list(a.tools), "modeles": a.modeles, "available": bool(a.tools)} for a in REGISTRY.values()]
+                 "tools": list(a.tools), "modeles": a.modeles, "available": bool(a.tools), "parent": a.parent} for a in REGISTRY.values()]
 
     @router.get("/api/agent/status")
     def status(client=Depends(model_dependency)):

@@ -17,6 +17,7 @@ class Criterion(BaseModel):
     threshold: float | None = None
     quote: str = Field(min_length=1)
     page: int = Field(ge=1)
+    method: str | None = None  # the scoring method, copied verbatim when the document announces one
 
     @field_validator("weight", "threshold", mode="before")
     @classmethod
@@ -92,20 +93,27 @@ def extract_criteria(document_id, *, session=None, client=None):
         document, result = _read(document_id, session, client,
             'Extract criteria verbatim. Return {"criteria":[{"name":"", "sub":null, "weight":null,'
             '"threshold":null,"quote":"verbatim","page":1}]}. Weights and thresholds must be JSON numbers or null. '
-            'Represent a percentage as percentage points, for example 60 percent is 60. Preserve the quoted wording exactly.')
+            'Represent a percentage as percentage points, for example 60 percent is 60. Preserve the quoted wording exactly. '
+            '"method" is the sentence that says how the criterion is scored, copied verbatim, or null if none is stated.')
         rows = [Criterion.model_validate(row).model_dump() for row in result.get("criteria", [])]
         if not all(_grounded(row, document.pages) and numeric_evidence(row, [row["weight"], row["threshold"]]) for row in rows):
             raise ValueError("Critère sans citation vérifiable")
+        for row in rows:  # a method is shown to the commission as the cahier's words: it must be in the document
+            if row["method"] and not any(row["method"] in page["text"] for page in document.pages):
+                row["method"] = None
         return rows
 
 
-def extract_offers(document_ids, *, session=None, client=None):
+def extract_offers(document_ids, *, criteria=None, session=None, client=None):
+    names = [row["name"] for row in criteria or []]
+    keyed = (' Key "criteria_values" by these criterion names when the offer gives a value for them: '
+             + "; ".join(names) + '. Put the total price including tax under "prices" key "TTC".') if names else ""
     with using_session(session) as session:
         offers = []
         for document_id in document_ids:
             document, result = _read(document_id, session, client,
                 'Extract an offer. Return {"offers":[{"supplier_label":"", "prices":{},'
-                '"criteria_values":{},"quote":"verbatim supporting values","page":1}]}. Use only explicit values.')
+                '"criteria_values":{},"quote":"verbatim supporting values","page":1}]}. Use only explicit values.' + keyed)
             for row in result.get("offers", []):
                 if not _grounded(row, document.pages) or not {"supplier_label", "prices", "criteria_values"} <= row.keys():
                     raise ValueError("Offre sans citation vérifiable")

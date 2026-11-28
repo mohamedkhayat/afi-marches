@@ -15,7 +15,7 @@ const labels = {
     downHint:'Les calculs, les documents et les brouillons restent disponibles.',
     welcome:'Je prépare, vérifie et explique les marchés publics de l’AFI.',
     welcomeSub:'Chaque chiffre vient des règles de l’application ou d’un document cité. Rien n’est envoyé, signé ou attribué sans vous.',
-    tryThis:'Essayez', outOfScope:'Hors périmètre', toSpecify:'À préciser',
+    tryThis:'Essayez', outOfScope:'Hors périmètre', toSpecify:'À préciser', team:'Assistants spécialisés',
     steps:"Étapes de l'assistant", rawData:'Données brutes', reused:'Résultats réutilisés', toolOk:'fait', toolMissing:'à compléter',
     toolPending:'en préparation (workstream A)', toolDown:'indisponible',
     officialText:'Texte officiel copié du décret 2014-1039', readArticle:"Lire l'article", hideArticle:"Masquer l'article", articles:'Articles proches',
@@ -39,7 +39,7 @@ const labels = {
     downHint:'الحسابات والوثائق والمسودات تبقى متاحة.',
     welcome:'أُعِدّ الصفقات العمومية للوكالة وأتثبت منها وأشرحها.',
     welcomeSub:'كل رقم مصدره قواعد التطبيق أو وثيقة مستشهد بها. لا يُرسل شيء ولا يُمضى ولا يُسند دون موافقتك.',
-    tryThis:'جرّب', outOfScope:'خارج النطاق', toSpecify:'يجب التدقيق',
+    tryThis:'جرّب', outOfScope:'خارج النطاق', toSpecify:'يجب التدقيق', team:'المساعدون المختصون',
     steps:'خطوات المساعد', rawData:'البيانات الخام', reused:'نتائج سابقة', toolOk:'تم', toolMissing:'ينقصه معطى',
     toolPending:'قيد الإعداد', toolDown:'غير متاح',
     officialText:'نص رسمي منقول من الأمر 2014-1039', readArticle:'قراءة الفصل', hideArticle:'إخفاء الفصل', articles:'فصول قريبة',
@@ -89,9 +89,11 @@ const fieldNames = {
 };
 const missingNames = {
   fr:{amount_ttc:'Montant estimé TTC', category:'Catégorie (fournitures, services, travaux, études)', object:'Objet du besoin',
-      dossier:'Dossier', document_id:'Document', urgent:'Urgence', start:'Date de démarrage', duration_days:'Délai contractuel'},
+      dossier:'Dossier', document_id:'Document', urgent:'Urgence', start:'Date de démarrage', duration_days:'Délai contractuel',
+      zone:'Zone ou région', superficie:'Superficie', budget:'Budget ou prix', activite:'Activité prévue', delai:'Délai souhaité'},
   ar:{amount_ttc:'المبلغ التقديري باعتبار الأداءات', category:'الصنف', object:'موضوع الحاجة', dossier:'الملف', document_id:'الوثيقة',
-      urgent:'التأكد', start:'تاريخ الانطلاق', duration_days:'الأجل التعاقدي'}
+      urgent:'التأكد', start:'تاريخ الانطلاق', duration_days:'الأجل التعاقدي',
+      zone:'المنطقة أو الولاية', superficie:'المساحة', budget:'الميزانية أو السعر', activite:'النشاط المزمع', delai:'الأجل المرغوب'}
 };
 const states = {
   fr:{pending:'À confirmer',accepted:'Confirmée',corrected:'Corrigée',refused:'Refusée',regenerated:'Remplacée'},
@@ -261,7 +263,7 @@ button.pill{cursor:pointer;color:var(--ink-2,#435869)}button.pill:hover{backgrou
 .notice{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:8px;background:var(--wait,#EAF0F4);color:var(--wait-t,#4A5F70);font-size:13px}
 .notice .i{margin-top:2px}.notice b{display:block;color:var(--ink,#0F2A40);font-weight:600}
 .notice.refused{background:var(--soon,#FFF3AE);color:var(--soon-t,#715800)}
-.blk{margin-top:8px}.blk ol,.blk ul{margin:4px 0;padding-inline-start:20px}
+.blk{margin-top:8px}.blk ol,.blk ul{margin:4px 0;padding-inline-start:20px}.blk a.btn{text-decoration:none}
 .tbl{overflow:auto;margin:8px 0;border:1px solid var(--line,#D2DDE5);border-radius:6px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border-bottom:1px solid var(--hair,#E4EBF0);padding:6px 9px;text-align:start;vertical-align:top}
 th{font-weight:600;font-size:12px;background:var(--sunk,#EFF3F6);color:var(--ink-2,#435869)}tr:last-child td{border-bottom:0}
@@ -290,7 +292,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.5 ui-monospace,Con
 .welcome p{margin:0 0 12px;color:var(--ink-2,#435869);font-size:13px}
 .welcome small{display:block;font-size:12px;font-weight:600;color:var(--ink-3,#586E7F);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em}
 :host-context([lang="ar"]) .welcome small{text-transform:none;letter-spacing:0}
-.welcome .actions{flex-direction:column;align-items:stretch}
+.welcome .actions{flex-direction:column;align-items:stretch}.welcome .actions.team{flex-direction:row;align-items:center;margin:0 0 12px}
 .res{border-top:1px solid var(--hair,#E4EBF0);flex-shrink:0}
 .res>summary{display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer;list-style:none}
 .res>summary::-webkit-details-marker{display:none}
@@ -361,6 +363,7 @@ export class AgentPanel extends HTMLElement {
     this.resourcesOpen = false;
     this.modelState = {status:'unknown'};
     this.documents = [];
+    this.assistants = {};
   }
 
   get language() { return document.documentElement.lang?.startsWith('ar') ? 'ar' : 'fr'; }
@@ -371,6 +374,7 @@ export class AgentPanel extends HTMLElement {
     this.build();
     this.loadPortfolio();
     this.loadStatus();
+    this.loadAssistants();
     this.observer = new MutationObserver(() => this.build());
     this.observer.observe(document.documentElement, {attributes:true, attributeFilter:['lang','dir']});
   }
@@ -424,6 +428,19 @@ export class AgentPanel extends HTMLElement {
   async loadPortfolio() {
     try { const data = await this.api('/api/portfolio'); this.portfolio = data.items; this.fillOptions(); }
     catch (error) { this.setStatus(error.message); }
+  }
+
+  async loadAssistants() {
+    try {
+      const list = await this.api('/api/assistants');
+      this.assistants = Object.fromEntries(list.map(entry => [entry.id, entry]));
+      if (this.messages?.querySelector('.welcome')) this.showWelcome();
+    } catch { this.assistants = {}; }
+  }
+
+  assistantName(id) {
+    const entry = this.assistants[id];
+    return entry ? (this.language === 'ar' ? entry.name_ar : entry.name_fr) : this.t.agent;
   }
 
   async loadStatus() {
@@ -575,7 +592,18 @@ export class AgentPanel extends HTMLElement {
     this.messages.replaceChildren();
     const box = node('div', undefined, 'welcome');
     const hello = node('div', undefined, 'hello'); hello.append(icon('spark'), node('span', this.t.welcome));
-    box.append(hello, node('p', this.t.welcomeSub), node('small', this.t.tryThis));
+    box.append(hello, node('p', this.t.welcomeSub));
+    const team = Object.values(this.assistants).filter(entry => entry.parent === 'marches');
+    if (team.length) {
+      const row = node('div', undefined, 'actions team');
+      row.append(node('span', this.t.team, 'tag'));
+      for (const entry of team) {
+        const tag = node('span', this.language === 'ar' ? entry.name_ar : entry.name_fr, 'tag ok');
+        tag.title = entry.scope; row.append(tag);
+      }
+      box.append(row);
+    }
+    box.append(node('small', this.t.tryThis));
     const list = node('div', undefined, 'actions');
     const asked = this.context ? suggestions[this.language].dossier.concat(suggestions[this.language].global.slice(1, 2))
                                : suggestions[this.language].global;
@@ -629,7 +657,7 @@ export class AgentPanel extends HTMLElement {
 
   renderTurn(turn) {
     const message = node('div', undefined, 'msg');
-    const who = node('div', undefined, 'w'); who.append(node('span', this.t.agent));
+    const who = node('div', undefined, 'w'); who.append(node('span', this.assistantName(turn.handled_by)));
     if (turn.refused) who.append(node('span', this.t.outOfScope, 'tag soon'));
     message.append(who);
     if (turn.status === 'unavailable') {
@@ -679,6 +707,11 @@ export class AgentPanel extends HTMLElement {
           list.append(chip);
         }
         box.append(list);
+      } else if (block.type === 'download' && block.content?.href?.startsWith('/api/')) {
+        const link = node('a', undefined, 'btn sm primary');
+        link.href = block.content.href; link.target = '_blank'; link.rel = 'noopener';
+        link.append(icon('file'), node('span', block.content.label || this.t.docx));
+        box.append(link);
       } else if (block.type === 'articles') {
         box.append(node('h4', this.t.articles));
         for (const row of block.content || []) box.append(this.articleCard(row));
