@@ -148,7 +148,10 @@ def build_router(db, now, model):
 
     @router.post("/api/agent/ask")
     def ask(body: Question, client=Depends(model)):
-        return legal.answer(body.question, at=now(), client=client)
+        try:
+            return legal.answer(body.question, at=now(), client=client)
+        except ValueError as error:  # citation guard: the model's answer is refused, never shown
+            raise HTTPException(422, str(error)) from error
 
     @router.post("/api/agent/transcribe")
     async def transcribe(file: UploadFile):

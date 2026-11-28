@@ -217,6 +217,14 @@ def test_legal_guard_rejects_unretrieved_citation():
         legal.answer("règlement définitif soumission", client=fake)
 
 
+def test_ask_route_refuses_unretrieved_citation_without_server_error(app_client):
+    client, fake, _ = app_client
+    fake.responses.append({"text": "invention", "citations": ["2014-1039/art999"], "quotes": []})
+    response = client.post("/api/agent/ask", json={"question": "règlement définitif soumission"})
+    assert response.status_code == 422
+    assert "citation" in response.json()["detail"]
+
+
 def test_legal_versions_and_offline_excerpts():
     old = legal.open_articles(["2014-1039/art53"], at=date(2014, 4, 1))
     latest = legal.open_articles(["2014-1039/art53"], at=date(2026, 11, 28))
