@@ -8,12 +8,14 @@ import Passation from './pages/Passation.jsx';
 import Dg from './pages/Dg.jsx';
 import Import from './pages/Import.jsx';
 import Referentiel from './pages/Referentiel.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Plan from './pages/Plan.jsx';
 import AgentDrawer from './components/AgentDrawer.jsx';
 import { useLive } from './live.js';
 
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
-const route = () => location.hash.slice(1) || 'plan';
+const route = () => location.hash.slice(1) || 'tableau';
 const DEMO_REF = 'AO 11/2026';
 
 export default function App() {
@@ -60,19 +62,22 @@ export default function App() {
   const demoId = pf?.items.find(i => i.ref === DEMO_REF)?.id;
   const [view, arg] = hash.split('/');
   // the AO 11 / M-04 shortcuts were prototype demo tabs: dossiers open from the plan and the DG page
-  const nav = [['plan', 'plan', t('nav_plan')], ['passation', 'edit', t('nav_pass')], ['execution', 'scale', t('nav_exec')],
+  // v2: the Tableau de bord is the home page; the « plan de lotissement » board stays under Portefeuille (#plan)
+  const nav = [['tableau', 'table', t('nav_home')], ['plan', 'plan', t('nav_plan')], ['plan-previsionnel', 'sheet', t('nav_planp')],
+    ['passation', 'edit', t('nav_pass')], ['execution', 'scale', t('nav_exec')],
     ['dg', 'shield', t('nav_dg')], ['import', 'sheet', t('nav_import')], ['referentiel', 'file', t('nav_delais')]];
   const here = view === 'm04' ? 'execution' : view === 'ao11' ? 'dossier' : view;
 
   let page;
   if (view === 'dossier' && arg && arg !== 'undefined') page = <Dossier key={arg} id={+arg} />;
   else if (view === 'dossier' || view === 'ao11') page = demoId ? <Dossier key={demoId} id={demoId} /> : null;
-  else page = { m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel /> }[view] ?? <Portfolio />;
+  else if (view === 'plan-previsionnel') page = <Plan key={arg || 'plan'} prefillRef={arg ? decodeURIComponent(arg) : ''} />;
+  else page = { tableau: <Dashboard />, m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel /> }[view] ?? <Portfolio />;
 
   return (
     <Ctx.Provider value={ctx}>
       <header className="top">
-        <a className="brand" href="#plan" aria-label="AFI Marchés, accueil">
+        <a className="brand" href="#tableau" aria-label="AFI Marchés, accueil">
           <i className="logo"><img src={LOGO} alt="" width="45" height="42" /></i>
           <span>{t('brand_sub')}</span><em className="demo">{t('demo')}</em>
         </a>
