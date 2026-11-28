@@ -105,6 +105,7 @@ export class AgentPanel extends HTMLElement {
       .pending{border-inline-start:3px dashed #e94e1b;padding-inline-start:10px} .quote{white-space:pre-wrap;font-size:13px;margin:6px 0}
       .status{padding:0 14px;color:${dark?'#ffb69b':'#ae370e'};white-space:pre-wrap}.composer{border-bottom:0;border-top:1px solid #8a9faf55}
       summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Arial,sans-serif}a{color:${dark?'#9dcee8':'#17598b'}}
+      .result-table{overflow:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #8a9faf77;padding:6px 8px;text-align:start;vertical-align:top}th{font-weight:600;background:${dark?'#24445c':'#eff3f6'}}
       .hint{font-size:12px;color:${dark?'#b8cbda':'#586e7f'}} label{display:block} input[type=checkbox]{margin-inline-end:6px}
     `;
     this.shadowRoot.append(style);
@@ -178,12 +179,39 @@ export class AgentPanel extends HTMLElement {
     this.messages.scrollTop=this.messages.scrollHeight;
   }
 
+  renderBlocks(blocks) {
+    for(const block of blocks) {
+      if(block.type==='table' && typeof block.content==='string') {
+        const lines=block.content.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('|')&&!/^[\s|:\-]+$/.test(line));
+        const rows=lines.map(line=>line.replace(/^\||\|$/g,'').split('|').map(cell=>cell.trim()));
+        if(!rows.length)continue;
+        const wrapper=node('div',undefined,'result-table');
+        const table=node('table');
+        const header=node('thead');const heading=node('tr');
+        rows[0].forEach(cell=>{const th=node('th',cell);th.scope='col';heading.append(th);});
+        header.append(heading);table.append(header);
+        const body=node('tbody');
+        for(const values of rows.slice(1)){const row=node('tr');values.forEach(value=>row.append(node('td',value)));body.append(row);}
+        table.append(body);wrapper.append(table);this.messages.append(wrapper);
+      } else if(block.type==='steps'||block.type==='actions') {
+        if(Array.isArray(block.content)) {
+          const list=node(block.type==='steps'?'ol':'ul');
+          for(const item of block.content)list.append(node('li',typeof item==='string'?item:JSON.stringify(item)));
+          this.messages.append(list);
+        } else if(typeof block.content==='string') {
+          this.messages.append(node('div',block.content,'message'));
+        }
+      }
+    }
+  }
+
   async send() {
     const message=this.question.value.trim(); if (!message) return;
     this.message(message,true); this.question.value='';
     const turn=await this.post('/api/chat',{message,conversation_id:this.conversationId,dossier:this.context,
       document_ids:Array.from(this.selectedDocuments)});
     this.conversationId=turn.conversation_id; this.message(turn.text);
+    this.renderBlocks(turn.blocks || []);
     if (turn.tool_calls.length) {
       const details=node('details'); details.append(node('summary',this.t.source));
       details.append(node('pre',JSON.stringify(turn.tool_calls,null,2))); this.messages.append(details);

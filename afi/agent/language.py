@@ -9,7 +9,8 @@ PROTECTED = re.compile(r"\b(?:AO|M|C)[-\s]*\d{1,3}/\d{4}\b|\d{4}-\d+/art\d+(?:@[
 
 
 def figures(text):
-    return set(FIGURE.findall(text))
+    prose = re.sub(r"(?m)^\s*\d+[.)]\s+", "", text)
+    return set(FIGURE.findall(prose))
 
 
 def mask(text):

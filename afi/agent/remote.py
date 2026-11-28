@@ -25,5 +25,5 @@ def cpu_request(payload):
         if not isinstance(result, dict):
             raise ValueError("Invalid CPU worker response")
         return result
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return {"status": "unavailable", "code": "remote_cpu_failed"}
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        return {"status": "unavailable", "code": "remote_cpu_" + type(error).__name__}

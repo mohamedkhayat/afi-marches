@@ -1,6 +1,7 @@
 """Observable B workflows on a synthetic dossier and scripted model replies."""
 from datetime import date
 from io import BytesIO
+import json
 
 from docx import Document as WordDocument
 from fastapi.testclient import TestClient
@@ -10,7 +11,7 @@ from sqlalchemy import select
 
 from afi.api import create_app
 from afi.db import Audit, DateRef, Dossier, make_sessionmaker
-from afi.agent.client import FakeModelClient, ModelClient, Settings, private_endpoint
+from afi.agent.client import FakeModelClient, ModelClient, Settings, private_endpoint, request_json
 from afi.agent import legal, language
 from afi.routes_chat import model_dependency
 
@@ -74,6 +75,19 @@ def test_public_model_endpoint_is_rejected_without_network():
     assert private_endpoint("http://100.80.43.34/v1")
     result = ModelClient(Settings(base_url="https://example.com/v1")).complete([])
     assert result.code == "endpoint_not_private"
+
+
+def test_structured_request_enables_server_json_mode():
+    def respond(request):
+        if request.url.path == "/running":
+            return httpx.Response(200, json={"running": [{"model": "main", "state": "ready"}]})
+        payload = json.loads(request.content)
+        constrained = payload.get("response_format") == {"type": "json_object"}
+        plain_json = constrained and payload.get("chat_template_kwargs") == {"enable_thinking": False}
+        content = '{"ready":true}' if plain_json else '```json\n{"ready":true}\n```'
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+    client = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
+    assert request_json(client, "Return a ready object", {}).get("ready") is True
 
 
 def test_model_outage_returns_typed_result_and_portfolio_still_loads(app_client):

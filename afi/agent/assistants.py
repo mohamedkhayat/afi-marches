@@ -1,6 +1,7 @@
 """Business assistants register existing tools over the shared model client."""
 from dataclasses import dataclass
 from importlib import import_module
+from importlib.util import find_spec
 
 
 def deferred(module_name, name):
@@ -12,7 +13,12 @@ def deferred(module_name, name):
                 raise
             return {"status": "unavailable", "code": "workstream_a_pending", "tool": name}
         return getattr(module, name)(**arguments)
+    call.tool_module = module_name
     return call
+
+
+def tool_availability(assistant):
+    return {name: find_spec(tool.tool_module) is not None for name, tool in assistant.tools.items()}
 
 
 @dataclass(frozen=True)

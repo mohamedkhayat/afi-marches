@@ -61,3 +61,12 @@ def test_model_cannot_add_figures_to_a_narrative():
     with sessions() as session:
         with pytest.raises(ValueError, match="outil sourcé"):
             reply(None, "Bonjour", session=session, client=fake)
+
+
+def test_scope_description_can_use_numbered_steps():
+    sessions = make_sessionmaker("sqlite://")
+    fake = FakeModelClient([detect("Bonjour"), {"in_scope": True, "calls": [],
+        "text": "1. Préparer les dossiers.\n2. Vérifier les documents."}])
+    with sessions() as session:
+        turn = reply(None, "Bonjour", session=session, client=fake)
+        assert turn["status"] == "ok" and "Préparer" in turn["text"]

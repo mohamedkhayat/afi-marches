@@ -7,7 +7,7 @@ import re
 
 from fastapi.encoders import jsonable_encoder
 
-from .assistants import REGISTRY
+from .assistants import REGISTRY, tool_availability
 from .client import default_client, request_json
 from .context import using_session
 from . import language
@@ -26,6 +26,7 @@ class Turn:
     missing: list
     conversation_id: str
     status: str = "ok"
+    unavailable_code: str | None = None
 
 
 TOOL_ARGUMENTS = {
@@ -114,8 +115,10 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
         lang, script = detected.get("lang", "fr"), detected.get("script", "latin")
         calls, citations, missing, blocks = [], [], [], []
         status, refused = "ok", False
+        unavailable_code = None
         if detected.get("status") == "unavailable":
             text, status = detected.get("message", "Agent indisponible."), "unavailable"
+            unavailable_code = detected.get("code")
         else:
             history = conversations.history(session, conversation)
             plan = request_json(client,
@@ -126,10 +129,13 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 '"format":"steps|table|text"}. Use the prior result for format changes, with calls=[]. '
                 'A prepare tool with incomplete input can return missing fields. Never invent a financial amount or contract clause.',
                 {"message": detected["text_fr"], "scope": definition.scope, "tools": TOOL_ARGUMENTS if definition.tools else {},
+                 "tool_availability": tool_availability(definition),
+                 "availability_instruction": "State which capabilities are still in preparation. Never advertise unavailable tools as ready.",
                  "focus": conversation.focus, "history": history[-12:],
                  "documents": [{"id": document.id, "filename": document.filename} for document in allowed_documents]})
             if plan.get("status") == "unavailable":
                 text, status = plan.get("message", "Agent indisponible."), "unavailable"
+                unavailable_code = plan.get("code")
             elif not plan.get("in_scope", False):
                 refused = True
                 text = "Je peux vous aider sur les marchés publics de l'AFI. Précisez votre besoin dans ce périmètre."
@@ -172,8 +178,9 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 text = rendered["text"]
             else:
                 text, status = "Agent indisponible pour répondre dans votre langue.", "unavailable"
+                unavailable_code = rendered.get("code")
         turn = jsonable_encoder(Turn(text, blocks, list(dict.fromkeys(citations)), calls, lang, script,
-                                    refused, list(dict.fromkeys(missing)), conversation.id, status))
+                                    refused, list(dict.fromkeys(missing)), conversation.id, status, unavailable_code))
         conversations.append(session, conversation, message, turn)
         if os.getenv("AFI_TRACES") == "1":
             from .traces import record
