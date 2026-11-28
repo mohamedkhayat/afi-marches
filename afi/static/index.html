@@ -322,7 +322,7 @@
     <div class="okmsg" id="okmsg" hidden><svg class="i"><use href="#i-check"/></svg><span id="okmsg-t"></span><a class="btn sm" href="#plan" data-i="im_see">Voir le plan</a></div>
     <div class="imp">
       <div class="panel">
-        <div class="file"><span class="ic"><svg class="i"><use href="#i-sheet"/></svg></span><span><b>Suivi_marches_2025-2026.xlsx</b><small data-i="im_meta">feuille « Suivi » · 25 lignes · 14 colonnes</small></span></div>
+        <label class="file" style="cursor:pointer"><span class="ic"><svg class="i"><use href="#i-sheet"/></svg></span><span><b id="imp-name" data-i="imp_pick">Choisir le tracker .xlsx</b><small id="imp-meta" data-i="imp_hint">feuille « آجال الصفقات », en-tête ligne 7</small></span><input id="imp-file" type="file" accept=".xlsx" hidden></label>
         <div class="panel-h" style="border-bottom:0;padding-bottom:4px"><h3 style="font-size:13.5px" data-i="im_map">Correspondance proposée par l'agent</h3></div>
         <ul class="maps">
           <li><span class="col">N° AO</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_ref">Référence</option></select></li>
@@ -330,33 +330,22 @@
           <li><span class="col">Montant estimatif</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_amt">Montant estimé (DT)</option></select></li>
           <li><span class="col">Date pub TUNEPS</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_pub">Date de publication</option></select></li>
           <li><span class="col">Date ouverture</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_open">Ouverture des plis</option></select></li>
-          <li class="doubt"><span class="col">Date OS</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_os">OS de commencement</option><option data-i="f_os2">OS (autre)</option></select><span class="why" data-i="f_os_w">À vérifier : la colonne mélange plusieurs types d'OS.</span></li>
-          <li class="doubt"><span class="col">Obs.</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_obs">Observations</option><option data-i="f_ign">Ignorer</option></select><span class="why" data-i="f_obs_w">À vérifier : contient aussi des dates en texte libre.</span></li>
           <li><span class="col">Chargé</span><svg class="i flip"><use href="#i-arrow"/></svg><select><option data-i="f_owner">Chargé du dossier</option></select></li>
         </ul>
       </div>
       <div class="panel">
         <div class="cnt">
-          <span><span class="sw ok"></span><b id="n-ok">61</b><span data-i="im_ok">dates nettes</span></span>
-          <span><span class="sw late" style="background:var(--late)"></span><b id="n-dbt">9</b><span data-i="im_dbt">dates douteuses</span></span>
+          <span><span class="sw ok"></span><b id="n-ok">–</b><span data-i="im_ok">dates nettes</span></span>
+          <span><span class="sw late" style="background:var(--late)"></span><b id="n-dbt">–</b><span data-i="im_dbt">dates douteuses</span></span>
           <span class="sp"></span><span class="muted" data-i="im_hover">Survolez une case orange pour voir la raison</span>
         </div>
         <div style="overflow-x:auto"><table class="data" id="itbl">
-          <thead><tr><th data-i="f_ref">Référence</th><th data-i="f_obj">Objet</th><th data-i="f_pub">Publication</th><th data-i="f_open">Ouverture</th><th data-i="f_os">OS commencement</th></tr></thead>
-          <tbody>
-            <tr><td class="ref">AO 01/2025</td><td>Bâtiments relais, Jendouba</td><td class="c-ok">12/02/2025</td><td class="c-ok">31/05/2025</td><td>—</td></tr>
-            <tr><td class="ref">AO 09/2025</td><td>Station de relevage, Sfax</td><td class="c-ok">03/06/2025</td><td class="c-doubt" data-why="w1">08/09/25<small>jour/mois ?</small></td><td>—</td></tr>
-            <tr><td class="ref">AO 11/2025</td><td>ZI Oued Zitoun, VRD</td><td class="c-ok">15/07/2026</td><td class="c-ok">30/08/2026</td><td>—</td></tr>
-            <tr><td class="ref">AO 12/2025</td><td>Clôture ZI Mornag</td><td class="c-ok">22/07/2026</td><td class="c-doubt" data-why="w2">fin août<small>texte libre</small></td><td>—</td></tr>
-            <tr><td class="ref">M-02/2025</td><td>Éclairage public, Béja</td><td class="c-ok">10/01/2025</td><td class="c-ok">14/03/2025</td><td class="c-doubt" data-why="w3">12/09<small>année ?</small></td></tr>
-            <tr><td class="ref">M-03/2025</td><td>Réseau AEP, Siliana</td><td class="c-ok">05/02/2025</td><td class="c-ok">28/04/2025</td><td class="c-doubt" data-why="w4">sem. du 15<small>texte libre</small></td></tr>
-            <tr><td class="ref">M-04/2025</td><td>VRD Enfidha II, lot 1</td><td class="c-ok">18/03/2025</td><td class="c-ok">26/06/2025</td><td class="c-ok">15/01/2026</td></tr>
-            <tr><td class="ref">C-05/2026</td><td>Études géotechniques</td><td class="c-ok">02/10/2026</td><td class="c-doubt" data-why="w5">2026-10-31 ?<small>cellule fusionnée</small></td><td>—</td></tr>
-          </tbody></table></div>
+          <thead><tr><th data-i="f_ref">Référence</th><th data-i="f_obj">Objet</th><th data-i="f_pub">Publication</th><th data-i="f_open">Ouverture</th><th data-i="f_eval">Envoi en évaluation</th></tr></thead>
+          <tbody id="imp-body"></tbody></table></div>
         <div class="imp-actions" id="imp-act">
-          <span class="muted" data-i="im_more">+ 17 autres lignes</span><span style="flex:1"></span>
-          <button class="btn sm primary" type="button" id="im-ok"><svg class="i"><use href="#i-check"/></svg><span data-i="im_btn_ok">Confirmer les 61 dates nettes</span></button>
-          <button class="btn sm" type="button" id="im-prov"><span class="sw prov"></span><span data-i="im_btn_prov">Importer les 9 douteuses comme provisoires</span></button>
+          <span class="muted" id="imp-flags"></span><span style="flex:1"></span>
+          <button class="btn sm primary" type="button" id="im-ok"><svg class="i"><use href="#i-check"/></svg><span id="imp-ok-t"></span></button>
+          <button class="btn sm" type="button" id="im-prov"><span class="sw prov"></span><span data-i="imp_allprov">Tout importer comme provisoire</span></button>
         </div>
       </div>
     </div>
@@ -417,7 +406,10 @@
 
 /* ---------------- i18n ---------------- */
 const I18N = {
-fr:{sim_title:'Simuler une réunion',sim_tag:'simulation, aucune donnée modifiée',sim_date:'Date de la commission ou du CA',sim_go:'Simuler',
+fr:{imp_pick:'Choisir le tracker .xlsx',imp_hint:'feuille « آجال الصفقات », en-tête ligne 7',imp_meta:'feuille « {s} » · {n} dossiers · {l} lots',
+imp_ok:'Confirmer les {n} dates nettes',imp_allprov:'Tout importer comme provisoire',imp_flags:'{n} alertes sur des formules du tracker',f_eval:'Envoi en évaluation',
+imp_done:'{d} dossiers et {l} lots créés · {c} dates confirmées · {p} provisoires (les dossiers déjà présents sont conservés : l’application est la source).',
+sim_title:'Simuler une réunion',sim_tag:'simulation, aucune donnée modifiée',sim_date:'Date de la commission ou du CA',sim_go:'Simuler',
 sim_none:'Aucune offre n’expire avant cette réunion.',sim_n:'{n} dossier(s) dont les offres expirent avant la réunion',sim_by:'prorogation à demander au plus tard le {d}',sim_j120:'J120 le {d}',
 rail_refs:'Dates de référence',d_since:'depuis {n} j',d_lots:'{n} lot(s)',d_noamt:'non renseigné',d_ok:'confirmée',d_prov:'provisoire',d_by:'par {a}',
 d_confirm:'Confirmer',d_fix:'Corriger',d_save:'Enregistrer',d_reason:'Motif (facultatif)',d_corr:'corrigée',d_steps:'Calcul',
@@ -483,7 +475,10 @@ f_ref:'Référence',f_obj:'Objet',f_amt:'Montant estimé (DT)',f_pub:'Publicatio
 im_ok:'dates nettes',im_dbt:'dates douteuses',im_hover:'Survolez une case orange pour voir la raison',im_more:'+ 17 autres lignes',im_btn_ok:'Confirmer les 61 dates nettes',im_btn_prov:'Importer les 9 douteuses comme provisoires',im_see:'Voir le plan',
 im_done1:'61 dates confirmées. Il reste 9 dates douteuses.',im_done2:'25 dossiers importés. Les 9 dates provisoires apparaissent en pointillé sur le plan et dans les dossiers.',im_conf:'confirmée',im_provd:'provisoire',
 w1:'« 08/09/25 » : 8 septembre ou 9 août ? Lu comme 08/09/2025.',w2:'« fin août » : lu comme 31/08/2026.',w3:'« 12/09 » sans année : lu comme 12/09/2025.',w4:'« sem. du 15 » : mois déduit de la ligne, lu comme 15/09/2025.',w5:'Cellule fusionnée sur deux lignes : date attribuée à C-05/2026.'},
-ar:{sim_title:'محاكاة اجتماع',sim_tag:'محاكاة، دون تغيير أي معطى',sim_date:'تاريخ اللجنة أو مجلس الإدارة',sim_go:'محاكاة',
+ar:{imp_pick:'اختيار ملف المتابعة ‎.xlsx',imp_hint:'ورقة «آجال الصفقات»، العناوين في السطر 7',imp_meta:'ورقة «{s}» · {n} ملفا · {l} قسطا',
+imp_ok:'تأكيد {n} تاريخا واضحا',imp_allprov:'استيراد الكل كتواريخ وقتية',imp_flags:'{n} تنبيهات حول صيغ الملف',f_eval:'الإحالة على التقييم',
+imp_done:'تم إنشاء {d} ملفا و{l} قسطا · {c} تواريخ مؤكّدة · {p} وقتية (الملفات الموجودة تبقى كما هي: التطبيق هو المرجع).',
+sim_title:'محاكاة اجتماع',sim_tag:'محاكاة، دون تغيير أي معطى',sim_date:'تاريخ اللجنة أو مجلس الإدارة',sim_go:'محاكاة',
 sim_none:'لا تنتهي صلوحية أي عرض قبل هذا الاجتماع.',sim_n:'{n} ملفات تنتهي صلوحية عروضها قبل الاجتماع',sim_by:'طلب التمديد في أجل أقصاه {d}',sim_j120:'أجل 120 يوما في {d}',
 rail_refs:'التواريخ المرجعية',d_since:'منذ {n} يوما',d_lots:'{n} قسط',d_noamt:'غير مضمّن',d_ok:'مؤكّد',d_prov:'وقتي',d_by:'من قبل {a}',
 d_confirm:'تأكيد',d_fix:'تصحيح',d_save:'حفظ',d_reason:'السبب (اختياري)',d_corr:'مصحّح',d_steps:'الحساب',
@@ -1006,21 +1001,37 @@ $('#clause-ok').addEventListener('click', () => {
   $('#clause-act').remove(); $('#calc').classList.remove('prov');
 });
 
-/* ---------------- import ---------------- */
-let impStage = 0;
-$('#itbl').addEventListener('mouseover', e => { const c = e.target.closest('td[data-why]'); if (c) c.title = t(c.dataset.why); });
-$('#im-ok').addEventListener('click', () => {
-  $$('#itbl td.c-ok').forEach(c => c.title = t('im_conf'));
-  $('#im-ok').disabled = true; impStage = 1;
-  $('#okmsg').hidden = false; $('#okmsg-t').textContent = t('im_done1'); $('#okmsg .btn').hidden = true; $('#n-ok').textContent = '61 ✓'.replace(' ✓', '');
+/* ---------------- import (tracker → preview → commit) ---------------- */
+let IMP = null, IMP_DONE = null;
+$('#itbl').addEventListener('mouseover', e => { const c = e.target.closest('td[data-why]'); if (c) c.title = c.dataset.why; });
+$('#imp-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append('file', f);
+  const r = await fetch('/api/import/preview', {method:'POST', body:fd});
+  IMP = r.ok ? await r.json() : {error:(await r.json()).detail}; IMP.filename = f.name; IMP_DONE = null; e.target.value = ''; renderImp();
 });
-$('#im-prov').addEventListener('click', () => {
-  $$('#itbl td.c-doubt').forEach(c => { c.className = 'c-prov'; c.querySelector('small').textContent = t('im_provd'); });
-  $('#im-ok').disabled = true; $('#im-prov').disabled = true; impStage = 2;
-  $$('#steps li').forEach(li => { li.className = 'done'; });
-  $('#okmsg').hidden = false; $('#okmsg-t').textContent = t('im_done2'); $('#okmsg .btn').hidden = false;
-  $('#n-dbt').textContent = '0';
-});
+async function commitImp(green){
+  const r = await fetch(`/api/import/${IMP.id}/commit`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm_green:green})});
+  IMP_DONE = r.ok ? await r.json() : {error:(await r.json()).detail}; renderImp(); if (r.ok) load();
+}
+$('#im-ok').addEventListener('click', () => commitImp(true));
+$('#im-prov').addEventListener('click', () => commitImp(false));
+function renderImp(){
+  const has = IMP && !IMP.error, sm = has ? IMP.summary : null;
+  $('#imp-name').textContent = IMP ? IMP.filename : t('imp_pick');
+  $('#imp-meta').textContent = IMP ? (IMP.error || t('imp_meta', {s:IMP.sheet, n:sm.dossiers, l:sm.lots})) : t('imp_hint');
+  $('#n-ok').textContent = has ? sm.green : '–'; $('#n-dbt').textContent = has ? sm.orange : '–';
+  $('#imp-ok-t').textContent = t('imp_ok', {n:has ? sm.green : 0});
+  $('#imp-flags').textContent = has && sm.flags ? t('imp_flags', {n:sm.flags}) : '';
+  $('#im-ok').disabled = $('#im-prov').disabled = !has || !!IMP_DONE;
+  const cell = x => !x || !x.value ? '<td>—</td>' : x.status === 'green' ? `<td class="c-ok">${dmy(x.value)}</td>`
+    : `<td class="c-doubt" data-why="${esc(x.reason || '')}">${dmy(x.value)}<small>${esc(x.raw || '')}</small></td>`;
+  $('#imp-body').innerHTML = has ? IMP.dossiers.slice().sort((a, b) => Object.values(b.dates).some(x => x.status === 'orange') - Object.values(a.dates).some(x => x.status === 'orange'))
+    .map(d => `<tr><td class="ref" style="white-space:nowrap">${esc(d.ref)}</td><td dir="auto">${esc(d.objet)}</td>${cell(d.dates.tunepsInsertion)}${cell(d.dates.opening)}${cell(d.dates.eval_sent)}</tr>`).join('') : '';
+  $('#okmsg').hidden = !IMP_DONE; $('#okmsg .btn').hidden = !IMP_DONE || !!IMP_DONE.error;
+  if (IMP_DONE) $('#okmsg-t').textContent = IMP_DONE.error || t('imp_done', {d:IMP_DONE.dossiers, l:IMP_DONE.lots, c:IMP_DONE.confirmed, p:IMP_DONE.provisional});
+  $$('#steps li').forEach((li, n) => li.className = n < (IMP_DONE ? 4 : has ? 2 : 0) ? 'done' : n === (IMP_DONE ? 4 : has ? 2 : 0) ? 'cur' : '');
+}
 
 /* ---------------- misc ---------------- */
 let tt;
@@ -1162,7 +1173,7 @@ function renderDG(){
 function renderAll(){
   syncTheme(); counts(); renderDG(); renderX(); renderPA(); renderDossier(); renderSim(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
   $$('.edit.done .s').forEach(s => s.textContent = t(s.closest('.edit').classList.contains('refused') ? 's_refused' : 's_applied'));
-  if (impStage){ $('#okmsg-t').textContent = t(impStage === 2 ? 'im_done2' : 'im_done1'); $$('#itbl td.c-prov small').forEach(s => s.textContent = t('im_provd')); }
+  renderImp();
   if (!pop.hidden && popChip) openPop(popChip);
 }
 async function load(){
