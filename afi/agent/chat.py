@@ -181,9 +181,18 @@ def compact(call):
     return {"name": call.get("name"), "args": call.get("args"), "result": result}
 
 
+# Delays the decree writes in words (art. 101 « huit jours »): the narrator may show them as digits.
+NUMBER_WORDS = {"deux": "2", "trois": "3", "quatre": "4", "cinq": "5", "six": "6", "sept": "7", "huit": "8",
+                "neuf": "9", "dix": "10", "quinze": "15", "vingt": "20", "trente": "30", "quarante": "40",
+                "quarante cinq": "45", "quarante-cinq": "45", "soixante": "60", "quatre-vingt-dix": "90",
+                "quatre vingt dix": "90", "cent vingt": "120", "cent": "100"}
+NUMBER_WORD = re.compile(r"(?<![\w-])(" + "|".join(sorted(map(re.escape, NUMBER_WORDS), key=len, reverse=True)) + r")(?![\w-])", re.I)
+
+
 def grounding(evidence):
     """Figures the narrator may show: those in the results, article numbers of cited ids, ISO dates as dd/mm/yyyy, dd-mm-yyyy or dd.mm.yyyy."""
     found = language.figures(evidence) | set(re.findall(r"/art(\d+)", evidence))
+    found |= {NUMBER_WORDS[w.lower()] for w in NUMBER_WORD.findall(evidence)}
     found |= {figure + "%" for figure in found if re.fullmatch(r"\d+(?:[.,]\d+)?", figure)}  # a weight 60 is « 60 % »
     found |= {f"{day}{sep}{month}{sep}{year}" for year, month, day in re.findall(r"(\d{4})-(\d{2})-(\d{2})", evidence) for sep in "/-."}
     return found
@@ -556,7 +565,7 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                         'Say what the user must decide or check.',
                         {"results": evidence, "format": plan.get("format", "text"), "dossier": conversation.focus.get("dossier"),
                          "documents": filenames})
-                    text = narrated.get("text", "") if narrated.get("status") != "unavailable" else ""
+                    text = _dmy(narrated.get("text", "")) if narrated.get("status") != "unavailable" else ""
                     blocks = plain_items(narrated.get("blocks", []) if isinstance(narrated.get("blocks"), list) else [])
                     displayed = text + "\n" + json.dumps(blocks, ensure_ascii=False)
                     grounded = grounding(json.dumps(evidence, ensure_ascii=False)) | known

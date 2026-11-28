@@ -43,3 +43,8 @@ def test_wrapped_objects_seen_on_gemma_become_text():
     assert blocks[2]["content"] == ["CCAG (art. 29)", "Offre (art. 30)"]
     assert "28/11/2026" in blocks[3]["content"]
     assert "{" not in str([b["content"] for b in blocks])
+
+
+def test_a_delay_the_decree_writes_in_words_may_be_shown_as_digits():
+    found = chat.grounding("dans un délai maximum de huit jours ; porté à quarante cinq (45) jours")
+    assert {"8", "45"} <= found and "1" not in found  # « un délai » grants no figure
