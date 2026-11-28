@@ -46,6 +46,13 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 
 ## Setup on a new machine
 
+**The human does these first** (an agent can't do them):
+
+1. Get collaborator access to the private repo from mohamedkhayat, then clone it (below).
+2. Download the folders `Cycle de vie des marchés publics/` and `Hackathon Agentic/` from the organisers' Drive folder « Agentic hackathon » and drop them at the repo root, unchanged (see "Files you must ask for").
+3. Workstream B only: join the team's Tailscale network so `100.80.43.34` is reachable, and get the llama-swap API key by hand. Then export it in the shell you start the agent from: `export AFI_LLM_API_KEY=…`. Never put it in a file inside the repo. A doesn't need the key.
+4. Tell your agent whether it is A or B.
+
 ```bash
 git clone git@github.com:mohamedkhayat/afi-marches.git && cd afi-marches
 uv sync
