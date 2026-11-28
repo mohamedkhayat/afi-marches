@@ -72,7 +72,7 @@ def test_status_route_reports_the_model(app_client):
     assert body["status"] == "ready" and body["model"] == "fake" and body["embeddings"] in {"configured", "unconfigured"}
 
 
-@pytest.mark.parametrize("running", [[], ["other"], ["main", "other"], {"unrecognised": []}])
+@pytest.mark.parametrize("running", [["other"], ["other", "judge-x"]])
 def test_busy_gpu_receives_no_prompt(running):
     paths = []
     def respond(request):
@@ -81,6 +81,33 @@ def test_busy_gpu_receives_no_prompt(running):
     model = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
     result = model.complete([{"role": "user", "content": "confidential"}])
     assert result.status == "unavailable" and paths == ["/running"]
+
+
+def test_loaded_model_is_used_even_beside_another():
+    """The team's choice: our model already loaded is enough; another model loaded beside it does not block the call."""
+    paths = []
+    def respond(request):
+        paths.append(request.url.path)
+        if request.url.path == "/running":
+            return httpx.Response(200, json={"running": [{"model": "main"}, {"model": "other"}]})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+    model = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
+    model.complete([{"role": "user", "content": "q"}])
+    assert paths == ["/running", "/v1/chat/completions"]
+    assert model.status()["status"] == "ready"
+
+
+def test_an_idle_gpu_loads_the_model():
+    """Nothing loaded (llama-swap's ttl ran out): the call goes through and llama-swap loads the main model."""
+    paths = []
+    def respond(request):
+        paths.append(request.url.path)
+        if request.url.path == "/running":
+            return httpx.Response(200, json={"running": []})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+    model = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
+    model.complete([{"role": "user", "content": "q"}])
+    assert paths == ["/running", "/v1/chat/completions"] and model.status()["status"] == "ready"
 
 
 def test_public_model_endpoint_is_rejected_without_network():
@@ -394,3 +421,16 @@ def test_decimal_comma_and_english_thousands_are_typography():
 def test_a_date_written_with_its_month_is_the_same_figure():
     assert language.figures("le 11 juin 2027") == language.figures("11/06/2027") == {"2027-06-11"}
     assert language.figures("le 1er décembre 2026") == {"2026-12-01"}
+
+
+def test_a_loaded_variant_of_the_same_model_is_used_as_is():
+    """gemma4-31b-no-think loaded for gemma4-31b: the request names the loaded variant, so nothing is swapped."""
+    sent = []
+    def respond(request):
+        if request.url.path == "/running":
+            return httpx.Response(200, json={"running": [{"model": "main-no-think"}]})
+        sent.append(json.loads(request.content)["model"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+    model = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
+    model.complete([{"role": "user", "content": "q"}])
+    assert sent == ["main-no-think"] and model.status()["status"] == "ready"

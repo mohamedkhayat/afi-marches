@@ -412,6 +412,7 @@ export class AgentPanel extends HTMLElement {
   setDisabled(disabled) {
     this.shadowRoot.querySelectorAll('button,select,input,textarea').forEach(element => {
       if (element.classList.contains('mic') && this.recorder?.state === 'recording') return;
+      if (element.type === 'file') return;  // « Joindre » opens it while busy: a disabled file input ignores click()
       element.disabled = disabled;
     });
   }
@@ -919,6 +920,8 @@ export class AgentPanel extends HTMLElement {
     const [documents, proposals, drafts] = await Promise.all([
       this.api(base + '/documents'), this.api(base + '/proposals'), this.api(base + '/drafts')]);
     this.documents = documents;
+    // A page showing the same dossier (the dossier's « Pièces » column) refreshes after an upload, extraction or draft.
+    this.dispatchEvent(new CustomEvent('afi-dossier-resources', {bubbles:true, composed:true, detail:{ref:this.context}}));
     this.resources.replaceChildren();
     const pending = proposals.filter(proposal => proposal.status === 'pending').length;
     this.resourcesSummary.replaceChildren(icon('folder'), node('span', this.t.resources));

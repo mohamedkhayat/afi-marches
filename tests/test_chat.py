@@ -299,9 +299,10 @@ def test_indicator_lines_keep_their_definitions_intact():
 
 
 def test_tables_are_shown_in_the_user_language_with_their_figures_kept():
-    from afi.agent.chat import translated
-    fake = FakeModelClient([{"text": "| Procedure | Threshold |\n|---|---|\n| Simplified | ⟦AFI_0⟧ TND |"}])
-    block = translated({"type": "table", "content": "| Procédure | Seuil |\n|---|---|\n| Simplifiée | 200000 TND |"}, "en", "latin", fake)
-    assert block["content"].startswith("| Procedure") and "200000 TND" in block["content"]
-    changed = translated({"type": "table", "content": "| Seuil | 200000 |"}, "en", "latin", FakeModelClient([{"text": "| Threshold | 999 |"}]))
-    assert changed["content"] == "| Seuil | 200000 |"  # a translation that changes a figure is dropped
+    fake = FakeModelClient([{"texts": ["| Procedure | Threshold |\n|---|---|\n| Simplified | ⟦AFI_0⟧ TND |"]}])
+    blocks = language.render_blocks([{"type": "table", "content": "| Procédure | Seuil |\n|---|---|\n| Simplifiée | 200000 TND |"}],
+                                    "en", "latin", client=fake)
+    assert blocks[0]["content"].startswith("| Procedure") and "200000 TND" in blocks[0]["content"]
+    kept = language.render_blocks([{"type": "table", "content": "| Seuil | 200000 |"}], "en", "latin",
+                                  client=FakeModelClient([{"texts": ["| Threshold | 999 |"]}]))
+    assert kept[0]["content"] == "| Seuil | 200000 |"  # a translation that changes a figure is dropped

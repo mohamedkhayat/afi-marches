@@ -53,7 +53,9 @@ TOOL_ARGUMENTS = {
     "compute": "Where a dossier stands: its échéances (J60, J90, J120, prorogation, evaluation report) with each "
                "calculation. Use for « où en est », « prochaines étapes », « échéances », « validité des offres » of the "
                "dossier in focus. Arguments: {}",
-    "check_procedure": "Art. 50 thresholds and the competent commission for a need. Arguments: {category, amount_ttc}; "
+    "check_procedure": "Art. 50 thresholds and the competent commission for a bare category and amount, with nothing to buy named. "
+                       "When the user names something to acquire or build (computers, works…), use prepare instead, which includes it. "
+                       "Arguments: {category, amount_ttc}; "
                        f"category is one of: {CATEGORIES}",
     "prepare": "Prepare a passation from a need: procedure, commission, pieces, dated plan, modèles; returns missing "
                "fields. Arguments: {need: {object, category?, amount_ttc?, urgent?}}; category is one of: " + CATEGORIES,
@@ -85,6 +87,9 @@ TOOL_ARGUMENTS = {
     "check_pieces": "Check a selected dossier de consultation against the pieces of art. 29 and 30. Arguments: {document_id}",
     "draft": "Draft a letter from an AFI modèle for the dossier in focus (prorogation, convocation, relance_evaluation, "
              "synthese_dg). Arguments: {modele}",
+    "edit_draft": "Propose a change to a letter already drafted for the dossier in focus: fill an empty field, rewrite a field, "
+                  "or rewrite a paragraph (target « §3 »). Nothing is applied: the chargé accepts, corrects, refuses or "
+                  "regenerates. Arguments: {target, instruction, draft_id?}",
     "toc": "Browse the decree's table of contents. Arguments: {node_id}",
     "open_articles": "Open decree articles by id. Arguments: {ids}",
     "score_offers": "Score offers on criteria and offers you already have. Prefer compare_offers. Arguments: {criteria, offers}",
@@ -152,24 +157,6 @@ def grouped(value):
     return f"{value:,}".replace(",", " ") if isinstance(value, (int, float)) else str(value)
 
 
-def translated(block, lang, script, client):
-    """Tables and steps shown under the answer, in the user's language; figures stay protected, as in the text."""
-    if block.get("type") not in ("table", "steps", "actions"):
-        return block
-    def one(text):
-        try:
-            result = language.render(text, lang, script, client=client)
-        except ValueError:
-            return text
-        return result["text"] if result.get("status") == "ok" else text
-    content = block.get("content")
-    if isinstance(content, str):
-        return {**block, "content": one(content)}
-    if isinstance(content, list) and all(isinstance(item, str) for item in content):
-        return {**block, "content": [one(item) for item in content]}
-    return block
-
-
 def french_date(value):
     return re.sub(r"^(\d{4})-(\d{2})-(\d{2})$", r"\3/\2/\1", str(value)) if value else "—"
 
@@ -197,12 +184,72 @@ def compact(call):
     return {"name": call.get("name"), "args": call.get("args"), "result": result}
 
 
+# Delays the decree writes in words (art. 101 « huit jours »): the narrator may show them as digits.
+NUMBER_WORDS = {"deux": "2", "trois": "3", "quatre": "4", "cinq": "5", "six": "6", "sept": "7", "huit": "8",
+                "neuf": "9", "dix": "10", "quinze": "15", "vingt": "20", "trente": "30", "quarante": "40",
+                "quarante cinq": "45", "quarante-cinq": "45", "soixante": "60", "quatre-vingt-dix": "90",
+                "quatre vingt dix": "90", "cent vingt": "120", "cent": "100"}
+NUMBER_WORD = re.compile(r"(?<![\w-])(" + "|".join(sorted(map(re.escape, NUMBER_WORDS), key=len, reverse=True)) + r")(?![\w-])", re.I)
+
+
 def grounding(evidence):
-    """Figures the narrator may show: those in the results, article numbers of cited ids, ISO dates as dd/mm/yyyy."""
+    """Figures the narrator may show: those in the results, article numbers of cited ids, ISO dates as dd/mm/yyyy, dd-mm-yyyy or dd.mm.yyyy."""
     found = language.figures(evidence) | set(re.findall(r"/art(\d+)", evidence))
+    found |= {NUMBER_WORDS[w.lower()] for w in NUMBER_WORD.findall(evidence)}
     found |= {figure + "%" for figure in found if re.fullmatch(r"\d+(?:[.,]\d+)?", figure)}  # a weight 60 is « 60 % »
-    found |= {f"{day}/{month}/{year}" for year, month, day in re.findall(r"(\d{4})-(\d{2})-(\d{2})", evidence)}
+    found |= {f"{day}{sep}{month}{sep}{year}" for year, month, day in re.findall(r"(\d{4})-(\d{2})-(\d{2})", evidence) for sep in "/-."}
     return found
+
+
+ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+DATA_BLOCKS = {"sources", "download", "articles"}  # rendered from structured data by the panel
+
+
+def _dmy(text):
+    return ISO_DATE.sub(r"\3/\2/\1", text)
+
+
+def _item_text(item):
+    """One line for a step or action the model wrote as an object ({label, date, …}); ISO dates read dd/mm/yyyy."""
+    if isinstance(item, dict):
+        return " · ".join(_item_text(v) for v in item.values() if v not in (None, "", [], {}))
+    if isinstance(item, list):
+        return " · ".join(_item_text(v) for v in item)
+    return _dmy(str(item))
+
+
+def _unwrap(content):
+    """{"steps": [...]} or {"pieces": "..."}: the model sometimes wraps the content under one key."""
+    while isinstance(content, dict) and len(content) == 1:
+        content = next(iter(content.values()))
+    return content
+
+
+def plain_items(blocks):
+    """Blocks are shown as text, never as raw JSON: steps and actions become lines, any other object a paragraph."""
+    out = []
+    for block in blocks:
+        if not isinstance(block, dict) or block.get("type") in DATA_BLOCKS:
+            out.append(block)
+            continue
+        content = _unwrap(block.get("content"))
+        if block.get("type") in ("steps", "actions"):
+            if isinstance(content, dict):
+                content = [f"{k} : {_item_text(v)}" for k, v in content.items()]
+            content = [_item_text(i) for i in content] if isinstance(content, list) else _dmy(str(content or ""))
+        elif block.get("type") == "table" and isinstance(content, list) and all(isinstance(r, dict) for r in content):
+            content = [{k: _dmy(v) if isinstance(v, str) else v for k, v in r.items()} for r in content]
+        elif isinstance(content, dict):
+            content = "\n".join(f"{k} : {_item_text(v)}" for k, v in content.items())
+        elif isinstance(content, list):
+            content = "\n".join(_item_text(i) for i in content)
+        elif content is not None:
+            content = _dmy(str(content))
+        if block.get("type") not in ("steps", "actions", "table"):  # the panel shows only these: other types become lines
+            block = {**block, "type": "steps"}
+            content = [line for line in str(content or "").splitlines() if line.strip()]
+        out.append({**block, "content": content})
+    return out
 
 
 def checked_facts(calls, filenames):
@@ -335,7 +382,7 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
     if not isinstance(arguments, dict) or any(k in arguments for k in ("session", "client", "today", "actor")):
         raise ValueError("Arguments d'outil invalides")
     dossier = documents.dossier_by_ref(session, focus["dossier"]) if focus.get("dossier") else None
-    if name in {"compute", "draft", "correct_date"} and dossier is None:
+    if name in {"compute", "draft", "correct_date", "edit_draft"} and dossier is None:
         return {"missing": ["dossier"], "question": "Quel dossier souhaitez-vous consulter ?"}
     if name in {"extract", "extract_criteria", "check_pieces", "extract_offers", "compare_offers", "check_criteria"}:
         ids = [value for key in ("document_id", "cdc_id", "report_id") if (value := arguments.get(key)) is not None]
@@ -381,6 +428,22 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
         return assistant.tools[name](events=dict(arguments.get("events") or {}), today=today)
     if name == "legal.answer":
         return assistant.tools[name](**arguments, client=client, at=today)
+    if name == "edit_draft":
+        from . import edit
+        from .models import Draft
+        rows = session.scalars(select(Draft).where(Draft.dossier_id == dossier.id).order_by(Draft.id.desc())).all()
+        row = next((r for r in rows if r.id == arguments.get("draft_id")), rows[0] if rows else None)
+        if row is None:
+            return {"missing": ["brouillon"], "question": "Aucune lettre n'est préparée pour ce dossier. Laquelle préparer ?"}
+        target = str(arguments.get("target") or "").strip()
+        context = {"dossier": {k: v for k, v in store.dossier_view(dossier, today).items() if k in ("ref", "objet", "dates", "echeances")},
+                   "documents": [{"filename": d.filename, "text": "\n".join(p.get("text", "") for p in d.pages)[:6000]}
+                                 for d in (documents.get_document(session, i, dossier.id) for i in selected)]}
+        proposal = edit.propose_edit(session, row, target, str(arguments.get("instruction") or user_message),
+                                     client=client, context=context)
+        return {"status": "proposition, à accepter, corriger ou refuser", "draft_id": row.id, "modele": row.modele,
+                "target": target, "current": proposal.current["value"], "proposed": proposal.proposed["value"],
+                "proposal_id": proposal.id}
     if name == "draft":
         from . import draft
         prepared = draft.draft(arguments["modele"], store.dossier_view(dossier, today), today=today)
@@ -517,11 +580,15 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                         'A table must use Markdown pipes in text. End with actions grounded in these results. Do not add numbers. '
                         'Name the dossier by its reference and documents by their file name, never by an id. Quote the article '
                         'references present in the results as « art. N ». When a result lists changed échéances, list each one '
-                        'with its rule, the date before and the date after. Say what the user must decide or check.',
+                        'with its rule, the date before and the date after. When a prepare result is present, always show the procedure, '
+                        'the commission, the dated plan and the pieces, whatever the wording or language of the question. '
+                        'In a procedure result, eligible tells whether the art. 50 procédure simplifiée applies; the field '
+                        'procedure is the procedure proposed, never « non éligible ». '
+                        'Say what the user must decide or check.',
                         {"results": evidence, "format": plan.get("format", "text"), "dossier": conversation.focus.get("dossier"),
                          "documents": filenames})
-                    text = narrated.get("text", "") if narrated.get("status") != "unavailable" else ""
-                    blocks = narrated.get("blocks", []) if isinstance(narrated.get("blocks"), list) else []
+                    text = _dmy(narrated.get("text", "")) if narrated.get("status") != "unavailable" else ""
+                    blocks = plain_items(narrated.get("blocks", []) if isinstance(narrated.get("blocks"), list) else [])
                     displayed = text + "\n" + json.dumps(blocks, ensure_ascii=False)
                     grounded = grounding(json.dumps(evidence, ensure_ascii=False)) | known
                     unsupported = language.figures(displayed) - grounded
@@ -552,8 +619,8 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 rendered = language.render(text, lang, script, client=client)
             except ValueError:  # the translation changed a protected value: keep the checked French text
                 rendered = {"status": "ok", "text": text}
-            if lang != "fr" and rendered.get("status") == "ok":
-                blocks = [translated(block, lang, script, client) for block in blocks]
+            if rendered.get("status") == "ok" and lang != "fr":
+                blocks = language.render_blocks(blocks, lang, script, client=client)  # tables, steps, actions follow the text
             if rendered.get("status") == "ok":
                 text = rendered["text"]
             else:
