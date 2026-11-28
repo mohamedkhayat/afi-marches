@@ -322,7 +322,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
   - an OCR step that handles Arabic.
 
   Checked on 27/11: llama-swap answers at `http://100.80.43.34:8080/v1` (Tailscale name `mohamed-pc`). It needs an API key, which is shared by hand and never committed. Candidates:
-  - main: `google/gemma-4-31B-it` (Apache-2.0, QAT Q4_0 GGUF, about 18 GB of weights), chosen for its multilingual strength. Project 1 uses the same model to generate and clean its derja dataset, so when both projects are loaded the card holds one main model, not two. It is added to llama-swap by the GPU owner's human. Fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
+  - main: `google/gemma-4-31B-it` (Apache-2.0, QAT Q4_0 GGUF, about 18 GB of weights), chosen for its multilingual strength. Project 1 uses the same model to generate and clean its derja dataset, so when both projects are loaded the card holds one main model, not two. Already in llama-swap as `gemma4-31b` (checked 28/11). Fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
   - derja layer: Project 1's QLoRA fine-tune of `google/gemma-4-12B-it`, served by Project 1 over HTTP (`AFI_DERJA_URL`). Project 2 calls it to read derja and arabizi into French and to write answers back in the user's script. When it is absent or busy, the main model does both, and the fallback is recorded in the conversation trace;
   - judge: `d1-3b` (about 4 GB; not a chat model, `POST /v1/systemone`);
   - OCR: `minicpm-v-4.7-1b`;

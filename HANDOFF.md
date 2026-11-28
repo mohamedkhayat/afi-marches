@@ -96,7 +96,7 @@ Not from Drive:
 - **Endpoint:** llama-swap at `http://100.80.43.34:8080/v1` over Tailscale (host `mohamed-pc`). The API key is shared by hand and never committed.
 - **Proposed env names:** `AFI_LLM_BASE_URL`, `AFI_LLM_API_KEY`, `AFI_LLM_MAIN`, `AFI_LLM_JUDGE`, `AFI_LLM_OCR`, `AFI_DERJA_URL` (Project 1's derja service). Model names live in config, never in code.
 - **Candidate models:**
-  - main: `gemma-4-31B-it` (QAT Q4_0), the same model Project 1 uses to build its derja dataset; `gemma-4-12B-it` if VRAM is short at serving time; fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
+  - main: `gemma4-31b` in llama-swap (`google/gemma-4-31B-it`), the same model Project 1 uses to build its derja dataset; `gemma-4-12B-it` if VRAM is short at serving time; fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
   - derja and arabizi: Project 1's fine-tune of `gemma-4-12B-it`, served by Project 1 at `AFI_DERJA_URL`. Without it, the main model reads and writes derja itself (SPEC module 19);
   - judge: `d1-3b` (not a chat model: `POST /v1/systemone` with `"model": "d1-3b"`);
   - OCR: `minicpm-v-4.7-1b`;
