@@ -306,3 +306,13 @@ def test_tables_are_shown_in_the_user_language_with_their_figures_kept():
     kept = language.render_blocks([{"type": "table", "content": "| Seuil | 200000 |"}], "en", "latin",
                                   client=FakeModelClient([{"texts": ["| Threshold | 999 |"]}]))
     assert kept[0]["content"] == "| Seuil | 200000 |"  # a translation that changes a figure is dropped
+
+
+def test_amine_is_named_in_the_registry_and_the_api():
+    from fastapi.testclient import TestClient
+    from afi.api import create_app
+    from afi.agent.assistants import REGISTRY
+    assert REGISTRY["marches"].persona["name_ar"] == "أمين" and REGISTRY["recrutement"].persona is None
+    rows = {row["id"]: row for row in TestClient(create_app("sqlite://")).get("/api/assistants").json()}
+    assert rows["marches"]["persona"]["name_fr"] == "Amine" and rows["passation"]["persona"]["name_fr"] == "Amine"
+    assert rows["passation"]["persona"]["greeting_fr"].startswith("Bonjour, je suis Amine")

@@ -40,6 +40,7 @@ class Assistant:
     modeles: tuple
     prompt: str
     parent: str | None = None  # a specialist answers inside its parent's conversation
+    persona: dict | None = None  # name, greeting, avatar, voices (SPEC module 26); optional for other entries
 
 
 TOOLS = {name: deferred(module, function) for name, module, function in [
@@ -61,6 +62,17 @@ LEGAL = ("legal.answer", "toc", "open_articles")
 RULE = "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required."
 
 
+# Amine (أمين, « trustworthy »): the agent's name and greeting live here, so renaming him or changing his voice needs no
+# code. The voices are the male Piper voices chosen in SPEC module 26 (used once the voice module lands).
+AMINE = {
+    "name_fr": "Amine", "name_ar": "أمين", "avatar": "A",
+    "greeting_fr": "Bonjour, je suis Amine. Je prépare, vérifie et explique les marchés publics de l'AFI ; la décision vous revient.",
+    "greeting_ar": "مرحبا، أنا أمين. أُعِدّ صفقات الوكالة العمومية وأتثبّت منها وأشرحها، والقرار يعود إليكم.",
+    "greeting_en": "Hello, I am Amine. I prepare, check and explain the AFI's public procurement; the decision is yours.",
+    "voices": {"fr": "fr_FR-upmc-medium:pierre", "ar": "ar_JO-clartts-medium", "en": "en_US-joe-medium"},
+}
+
+
 def pick(*names):
     return {name: TOOLS[name] for name in names}
 
@@ -71,6 +83,7 @@ REGISTRY = {
         "Préparation, passation, exécution et contrôle des marchés publics de l'AFI",
         dict(TOOLS), ("prorogation", "convocation", "relance_evaluation", "synthese_dg"),
         RULE + " Route each question to the specialist whose scope fits it.",
+        persona=AMINE,
     ),
     "passation": Assistant(
         "passation", "Assistant passation des marchés", "مساعد إبرام الصفقات",

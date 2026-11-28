@@ -227,6 +227,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--blue,#0A6FA9);outline-offset:2px}
 .ag-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--hair,#E4EBF0);flex-shrink:0}
 .ag-h h2{margin:0;font-size:15px;font-weight:600}
+.avatar{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--primary,#17598B);color:var(--on-primary,#fff);font-weight:700;font-size:13px;flex:none}
 .model{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3,#586E7F)}
 .model i{width:7px;height:7px;border-radius:50%;background:var(--wait-line,#8A9FAF)}
 .model.ready i{background:var(--ok-line,#2F8A4F);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-line,#2F8A4F) 22%,transparent)}
@@ -435,13 +436,24 @@ export class AgentPanel extends HTMLElement {
     try {
       const list = await this.api('/api/assistants');
       this.assistants = Object.fromEntries(list.map(entry => [entry.id, entry]));
+      if (this.titleNode) this.titleNode.textContent = this.personaName();
+      if (this.avatarNode) this.avatarNode.textContent = this.persona?.avatar || 'A';
       if (this.messages?.querySelector('.welcome')) this.showWelcome();
     } catch { this.assistants = {}; }
   }
 
+  get persona() { return this.assistants.marches?.persona || null; }
+
+  personaName() {
+    const persona = this.persona;
+    return persona ? (this.language === 'ar' ? persona.name_ar : persona.name_fr) : this.t.agent;
+  }
+
   assistantName(id) {
+    // « Amine · Assistant passation des marchés »: the persona answers, the specialist says which part of him did
     const entry = this.assistants[id];
-    return entry ? (this.language === 'ar' ? entry.name_ar : entry.name_fr) : this.t.agent;
+    const specialist = entry && entry.parent ? (this.language === 'ar' ? entry.name_ar : entry.name_fr) : '';
+    return specialist ? `${this.personaName()} · ${specialist}` : this.personaName();
   }
 
   async loadStatus() {
@@ -490,7 +502,10 @@ export class AgentPanel extends HTMLElement {
     const header = node('header', undefined, 'ag-h');
     this.modelBadge = node('span', undefined, 'model');
     this.modelBadge.append(node('i'), node('span', ''));
-    header.append(node('h2', this.t.title), this.modelBadge,
+    this.avatarNode = node('span', this.persona?.avatar || 'A', 'avatar');
+    this.avatarNode.setAttribute('aria-hidden', 'true');
+    this.titleNode = node('h2', this.persona ? this.personaName() : this.t.title);
+    header.append(this.avatarNode, this.titleNode, this.modelBadge,
       this.button(this.t.new, async () => { this.conversationId = null; this.messages.replaceChildren(); this.showWelcome(); }, 'btn sm ghost', 'plus'));
     if (this.hasAttribute('closable')) {
       const close = node('button', undefined, 'btn sm ghost close'); close.type = 'button';
@@ -592,7 +607,8 @@ export class AgentPanel extends HTMLElement {
     if (this.messages.childElementCount && !this.messages.querySelector('.welcome')) return;
     this.messages.replaceChildren();
     const box = node('div', undefined, 'welcome');
-    const hello = node('div', undefined, 'hello'); hello.append(icon('spark'), node('span', this.t.welcome));
+    const greeting = this.persona?.[this.language === 'ar' ? 'greeting_ar' : 'greeting_fr'];
+    const hello = node('div', undefined, 'hello'); hello.append(icon('spark'), node('span', greeting || this.t.welcome));
     box.append(hello, node('p', this.t.welcomeSub));
     const team = Object.values(this.assistants).filter(entry => entry.parent === 'marches');
     if (team.length) {
