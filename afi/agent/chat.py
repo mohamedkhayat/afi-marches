@@ -189,20 +189,55 @@ def grounding(evidence):
     return found
 
 
+ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+DATA_BLOCKS = {"sources", "download", "articles"}  # rendered from structured data by the panel
+
+
+def _dmy(text):
+    return ISO_DATE.sub(r"\3/\2/\1", text)
+
+
 def _item_text(item):
-    """A step or action the model wrote as an object ({label, date, …}) becomes one line; ISO dates read dd/mm/yyyy."""
-    if not isinstance(item, dict):
-        return item
-    parts = [str(v) for v in item.values() if v not in (None, "", [], {})]
-    return " · ".join(re.sub(r"\b(\d{4})-(\d{2})-(\d{2})\b", r"\3/\2/\1", p) for p in parts)
+    """One line for a step or action the model wrote as an object ({label, date, …}); ISO dates read dd/mm/yyyy."""
+    if isinstance(item, dict):
+        return " · ".join(_item_text(v) for v in item.values() if v not in (None, "", [], {}))
+    if isinstance(item, list):
+        return " · ".join(_item_text(v) for v in item)
+    return _dmy(str(item))
+
+
+def _unwrap(content):
+    """{"steps": [...]} or {"pieces": "..."}: the model sometimes wraps the content under one key."""
+    while isinstance(content, dict) and len(content) == 1:
+        content = next(iter(content.values()))
+    return content
 
 
 def plain_items(blocks):
-    """Steps and actions are shown as lines of text: the panel would print an object as raw JSON."""
+    """Blocks are shown as text, never as raw JSON: steps and actions become lines, any other object a paragraph."""
+    out = []
     for block in blocks:
-        if isinstance(block, dict) and block.get("type") in ("steps", "actions") and isinstance(block.get("content"), list):
-            block["content"] = [_item_text(item) for item in block["content"]]
-    return blocks
+        if not isinstance(block, dict) or block.get("type") in DATA_BLOCKS:
+            out.append(block)
+            continue
+        content = _unwrap(block.get("content"))
+        if block.get("type") in ("steps", "actions"):
+            if isinstance(content, dict):
+                content = [f"{k} : {_item_text(v)}" for k, v in content.items()]
+            content = [_item_text(i) for i in content] if isinstance(content, list) else _dmy(str(content or ""))
+        elif block.get("type") == "table" and isinstance(content, list) and all(isinstance(r, dict) for r in content):
+            content = [{k: _dmy(v) if isinstance(v, str) else v for k, v in r.items()} for r in content]
+        elif isinstance(content, dict):
+            content = "\n".join(f"{k} : {_item_text(v)}" for k, v in content.items())
+        elif isinstance(content, list):
+            content = "\n".join(_item_text(i) for i in content)
+        elif content is not None:
+            content = _dmy(str(content))
+        if block.get("type") not in ("steps", "actions", "table"):  # the panel shows only these: other types become lines
+            block = {**block, "type": "steps"}
+            content = [line for line in str(content or "").splitlines() if line.strip()]
+        out.append({**block, "content": content})
+    return out
 
 
 def checked_facts(calls, filenames):
@@ -516,6 +551,8 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                         'references present in the results as « art. N ». When a result lists changed échéances, list each one '
                         'with its rule, the date before and the date after. When a prepare result is present, always show the procedure, '
                         'the commission, the dated plan and the pieces, whatever the wording or language of the question. '
+                        'In a procedure result, eligible tells whether the art. 50 procédure simplifiée applies; the field '
+                        'procedure is the procedure proposed, never « non éligible ». '
                         'Say what the user must decide or check.',
                         {"results": evidence, "format": plan.get("format", "text"), "dossier": conversation.focus.get("dossier"),
                          "documents": filenames})

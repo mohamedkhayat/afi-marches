@@ -82,8 +82,9 @@ function DockedAgent({ dossierRef, onChanged }) {
     document.body.classList.add('agent-docked');
     const changed = () => onChanged();
     el.current.addEventListener('afi-dossier-changed', changed);
+    el.current.addEventListener('afi-dossier-resources', changed);
     const node = el.current;
-    return () => { node.removeEventListener('afi-dossier-changed', changed); document.body.classList.remove('agent-docked'); ctx(null); };
+    return () => { node.removeEventListener('afi-dossier-changed', changed); node.removeEventListener('afi-dossier-resources', changed); document.body.classList.remove('agent-docked'); ctx(null); };
   }, [dossierRef]);
   return <aside className="agent-dock"><afi-agent-panel ref={el} /></aside>;
 }
@@ -196,7 +197,7 @@ export default function Dossier({ id }) {
             <ul className="dls" style={{ paddingTop: 12 }}>{d.flags.filter(f => f.level !== 'info').map((f, i) => <li key={i}><span className="sw late" /><span><b>{f.text}</b><small>{f.source}</small></span><span /></li>)}</ul>
           </div>}
         </div>
-        <DockedAgent dossierRef={d.ref} onChanged={loadPieces} />
+        <DockedAgent dossierRef={d.ref} onChanged={() => { loadPieces(); api(`/api/dossiers/${id}`).then(setD).catch(() => {}); }} />
       </div>
     </div>);
 }

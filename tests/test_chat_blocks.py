@@ -29,3 +29,17 @@ def test_a_translation_that_changes_a_figure_keeps_the_french(monkeypatch):
     monkeypatch.setattr(language, "request_json", lambda c, p, payload: {"texts": ["Amount 200 000"]})
     blocks = [{"type": "steps", "content": ["Montant ⟦x⟧ 150 000"]}]
     assert language.render_blocks(blocks, "en", "latin", client=object())[0]["content"] == ["Montant ⟦x⟧ 150 000"]
+
+
+def test_wrapped_objects_seen_on_gemma_become_text():
+    """Shapes gemma4-31b returned on 28/11: {"procedure": "..."}, {"pieces": [...]}, {"steps": [{label, date}]}."""
+    blocks = chat.plain_items([
+        {"type": "text", "content": {"procedure": "Appel d'offres\nCommission : commission d'ouverture"}},
+        {"type": "steps", "content": {"steps": [{"label": "Publication", "date": "2026-11-28"}]}},
+        {"type": "actions", "content": {"pieces": ["CCAG (art. 29)", "Offre (art. 30)"]}},
+        {"type": "table", "content": "| Date | Étape |\n| 2026-11-28 | Publication |"}])
+    assert blocks[0] == {"type": "steps", "content": ["Appel d'offres", "Commission : commission d'ouverture"]}
+    assert blocks[1]["content"] == ["Publication · 28/11/2026"]
+    assert blocks[2]["content"] == ["CCAG (art. 29)", "Offre (art. 30)"]
+    assert "28/11/2026" in blocks[3]["content"]
+    assert "{" not in str([b["content"] for b in blocks])

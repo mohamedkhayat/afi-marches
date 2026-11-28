@@ -72,6 +72,14 @@ def loaded_models(payload):
     return set()
 
 
+def loaded_variant(name, running):
+    """The model as loaded: itself, or a variant of the same weights (gemma4-31b-no-think for gemma4-31b), which
+    llama-swap serves without swapping anything out (team choice 28/11). None when neither is loaded."""
+    if name in running:
+        return name
+    return next((m for m in sorted(running) if m.startswith(name + "-")), None)
+
+
 class ModelClient:
     def __init__(self, settings=None, transport=None):
         self.settings = settings or Settings()
@@ -95,7 +103,7 @@ class ModelClient:
             return {"status": "unreachable", "code": "gpu_check_failed", "model": config.model}
         # Ready when our model is loaded, or when nothing is (llama-swap then loads it: the team allowed it, 28/11).
         # Another model alone means the GPU is in use by someone else: never swap it out.
-        ready = config.model in running or not running
+        ready = loaded_variant(config.model, running) is not None or not running
         return {"status": "ready" if ready else "busy", "code": None if ready else "gpu_busy", "model": config.model}
 
     def complete(self, messages, *, model=None, json_mode=False):
@@ -117,11 +125,12 @@ class ModelClient:
                 running = loaded_models(check.json())
                 # Send when our model is loaded (others beside it are fine) or nothing is (llama-swap loads it, team choice 28/11);
                 # never when only other models are loaded: that would unload someone else's work.
-                if running and selected not in running:
+                if running and loaded_variant(selected, running) is None:
                     return unavailable("gpu_busy")
                 endpoint = "/systemone" if selected == config.judge else "/chat/completions"
                 stage = "completion"
-                payload = {"model": selected, "messages": messages, "temperature": 0,
+                served = loaded_variant(selected, running) or selected  # nothing loaded: llama-swap loads the configured one
+                payload = {"model": served, "messages": messages, "temperature": 0,
                            "max_tokens": DEFAULTS["max_tokens"]}
                 if json_mode:
                     payload["response_format"] = {"type": "json_object"}

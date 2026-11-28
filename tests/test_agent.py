@@ -421,3 +421,16 @@ def test_decimal_comma_and_english_thousands_are_typography():
 def test_a_date_written_with_its_month_is_the_same_figure():
     assert language.figures("le 11 juin 2027") == language.figures("11/06/2027") == {"2027-06-11"}
     assert language.figures("le 1er décembre 2026") == {"2026-12-01"}
+
+
+def test_a_loaded_variant_of_the_same_model_is_used_as_is():
+    """gemma4-31b-no-think loaded for gemma4-31b: the request names the loaded variant, so nothing is swapped."""
+    sent = []
+    def respond(request):
+        if request.url.path == "/running":
+            return httpx.Response(200, json={"running": [{"model": "main-no-think"}]})
+        sent.append(json.loads(request.content)["model"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+    model = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
+    model.complete([{"role": "user", "content": "q"}])
+    assert sent == ["main-no-think"] and model.status()["status"] == "ready"
