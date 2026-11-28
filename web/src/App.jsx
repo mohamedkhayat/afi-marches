@@ -11,6 +11,7 @@ import Referentiel from './pages/Referentiel.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Plan from './pages/Plan.jsx';
 import AgentDrawer from './components/AgentDrawer.jsx';
+import Chat from './components/Chat.jsx';
 import { useLive } from './live.js';
 
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
@@ -72,7 +73,7 @@ export default function App() {
   if (view === 'dossier' && arg && arg !== 'undefined') page = <Dossier key={arg} id={+arg} />;
   else if (view === 'dossier' || view === 'ao11') page = demoId ? <Dossier key={demoId} id={demoId} /> : null;
   else if (view === 'plan-previsionnel') page = <Plan key={arg || 'plan'} prefillRef={arg ? decodeURIComponent(arg) : ''} />;
-  else page = { tableau: <Dashboard />, m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel /> }[view] ?? <Portfolio />;
+  else page = { tableau: <Dashboard />, m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel />, assistant: <div className="assistant-page"><Chat full /></div> }[view] ?? <Portfolio />;
 
   return (
     <Ctx.Provider value={ctx}>
@@ -107,7 +108,7 @@ export default function App() {
         {err && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('load_err')} ({err})</span></div></div>}
         <section className="on" data-view={view}>{page}</section>
       </main>
-      <AgentDrawer />
+      {view !== 'assistant' && <AgentDrawer />}
       <div className={`toast${toast ? ' on' : ''}`} role="status" aria-live="polite">{toast}</div>
     </Ctx.Provider>
   );

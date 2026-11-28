@@ -89,8 +89,12 @@ TOOL_ARGUMENTS = {
                         "Arguments: {document_id}",
     "extract_offers": "Read selected offers. Arguments: {document_ids}",
     "check_pieces": "Check a selected dossier de consultation against the pieces of art. 29 and 30. Arguments: {document_id}",
-    "draft": "Draft a document from an AFI modèle for the dossier in focus (prorogation, convocation, relance_evaluation, "
-             "synthese_dg, cahier_des_charges, avis_appel_offres). Arguments: {modele}",
+    "draft": "Draft a document from an AFI modèle for the dossier in focus. Modèles: prorogation, convocation, "
+             "relance_evaluation, synthese_dg, cahier_des_charges, avis_appel_offres, avis_plan, note_estimation, pv_ouverture, "
+             "rapport_evaluation, transmission_controle, lettre_pieces_manquantes (art. 60), lettre_offre_anormalement_basse "
+             "(art. 65), lettre_motifs_rejet (art. 62, only after the commission's recorded decision), ordre_service, "
+             "mise_en_demeure (art. 119), pv_reception, avenant, mainlevee, reglement_definitif, note_pdg, convocation_ar, "
+             "prorogation_ar (Arabic). Arguments: {modele}",
     "edit_draft": "Propose a change to a letter already drafted for the dossier in focus: fill an empty field, rewrite a field, "
                   "or rewrite a paragraph (target « §3 »). Nothing is applied: the chargé accepts, corrects, refuses or "
                   "regenerates. Arguments: {target, instruction, draft_id?}",

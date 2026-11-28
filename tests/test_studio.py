@@ -113,3 +113,44 @@ def test_the_cover_mail_is_drafted_validated_then_downloaded_never_sent(c):
 def test_a_document_without_a_cover_mail_says_so(c):
     d = c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "cahier_des_charges"}).json()
     assert c.post(f"/api/drafts/{d['id']}/courriel").status_code == 404
+
+
+def test_the_mise_en_demeure_refuses_a_delay_under_ten_days(c):
+    d = c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "mise_en_demeure"}).json()
+    refused = c.post(f"/api/drafts/{d['id']}/edit", json={"values": {"delai_jours": "8"}})
+    assert refused.status_code == 422 and "dix jours" in refused.json()["detail"]
+    assert c.post(f"/api/drafts/{d['id']}/edit", json={"values": {"delai_jours": "15"}}).status_code == 200
+    assert c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "mise_en_demeure", "values": {"delai_jours": "5"}}).status_code == 422
+
+
+def test_rejection_reasons_cannot_be_drafted_before_the_recorded_decision(c, tmp_path):
+    refused = c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "lettre_motifs_rejet"})
+    assert refused.status_code == 422 and "décision de la commission" in refused.json()["detail"]
+
+
+def test_the_decision_guard_opens_once_a_person_confirmed_the_signed_report():
+    from afi.agent import draft
+    dossier = {"ref": "AO EXEMPLE/2026", "objet": "Fournitures synthétiques",
+               "dates": [{"kind": "eval_received", "value": "2026-11-20", "confirmed": False}]}
+    with pytest.raises(ValueError):
+        draft.draft("lettre_motifs_rejet", dossier, today=date(2026, 11, 28))
+    dossier["dates"][0]["confirmed"] = True
+    prepared = draft.draft("lettre_motifs_rejet", dossier, today=date(2026, 11, 28))
+    assert prepared["slots"]["date_decision"]["value"] == "20/11/2026" and prepared["slots"]["motifs_rejet"]["value"] is None
+
+
+def test_the_missing_documents_letter_carries_the_means_of_reply_of_art_60(c):
+    d = c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "lettre_pieces_manquantes",
+                                                     "values": {"date_limite_complement": "05/12/2026"}}).json()
+    checked = {m["id"]: m["status"] for m in c.get(f"/api/drafts/{d['id']}/mentions").json()["mentions"]}
+    assert checked == {"moyens": "présente", "elimination": "présente", "delai": "présente"}
+
+
+def test_every_cover_mail_uses_only_the_slots_of_its_attached_modele():
+    slots = json.loads((ROOT / "data/modeles/slots.json").read_text(encoding="utf-8"))
+    for mail in studio.catalogue()["courriels"]:
+        if not mail.get("subject"):
+            continue
+        names = set(re.findall(r"\{(\w+)\}", mail["subject"] + mail["body"]))
+        known = set().union(*(slots[m]["slots"] for m in mail["attaches"])) | {"ref_ao", "objet"}
+        assert names <= known, (mail["id"], names - known)

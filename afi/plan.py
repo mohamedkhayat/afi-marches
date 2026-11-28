@@ -169,8 +169,31 @@ def execution_du_plan(lignes, views, today):
         rows.append({"numero": ligne["numero"], "objet": ligne["objet"], "dossier_ref": ligne.get("dossier_ref"),
                      "planned": {"publication": planned_pub, "ouverture": planned_open},
                      "real": {"publication": real_pub, "ouverture": real_open}, "slippage_days": slip,
-                     "launched": bool(real_open or real_pub)})
+                     "launched": bool(real_open or real_pub),
+                     # story 178: the timeline compares the nine planned jalons with the dossier's real dates
+                     "type": ligne.get("type"), "financement": ligne.get("financement"), "jalons": dict(ligne["jalons"]),
+                     "reels": {jalon: real.get(kind) for jalon, kind in REAL_OF_JALON.items()}})
     return rows
+
+
+# The dossier's date de référence that realises each jalon of the plan (the others have no recorded date).
+REAL_OF_JALON = {"publication": "tunepsInsertion", "ouverture": "opening", "evaluation": "eval_sent",
+                 "avis_commission_eval": "cm_date", "signature": "signature"}
+
+
+def revisions_summary(versions):
+    """Each révision of the year with what it changed against its parent (story 178: « combien de révisions et pourquoi »)."""
+    by_id = {version.id: version for version in versions}
+    out = []
+    for version in versions:
+        parent = by_id.get(version.parent_id)
+        change = diff([ligne_dict(row) for row in parent.lignes] if parent else [], [ligne_dict(row) for row in version.lignes])
+        out.append({"revision": version.revision, "status": version.status, "reason": version.reason,
+                    "validated_on": version.validated_on.isoformat() if version.validated_on else None,
+                    "published_on": version.published_on.isoformat() if version.published_on else None,
+                    "added": len(change["added"]), "changed": len({c["numero"] for c in change["changed"]}),
+                    "removed": len(change["removed"])})
+    return out
 
 
 def plan_echeances(version, today):

@@ -27,6 +27,9 @@ Object.assign(I18N.fr, {
   ne_signature: 'Signature du marché par les deux parties : le dossier passe en Exécution.',
   dec_approuvé: 'Avis favorable', 'dec_approuvé avec réserves': 'Avis favorable avec réserves', dec_ajourné: 'Ajourné (compléments demandés)', dec_refusé: 'Avis défavorable',
   docs_title: 'Documents et brouillons', docs_none: 'Aucun document pour l’instant. Les PV, rapports et brouillons de lettres apparaîtront ici avec le module documents (workstream B).',
+  pl_tl: 'Chronologie des lignes', pl_tl_all: 'tous', pl_tl_state: 'État', pl_tl_late: 'glissement > 30 j', pl_tl_soon: 'glissement', pl_tl_ok: 'à l’heure', pl_tl_wait: 'non lancée',
+  pl_tl_real: 'réel', pl_tl_legend: 'Carrés gris : jalons prévus au plan · ronds bleus : dates réelles du dossier · trait rouge : aujourd’hui.',
+  pl_rev_counts: '+{a} ajoutée(s), {c} modifiée(s), −{d} retirée(s)',
 });
 Object.assign(I18N.ar, {
   plan_next: 'انطلاق مبرمج في المخطط السنوي', cart_sub2: 'الوضعية بتاريخ {d} · محسوبة بالقواعد',
@@ -52,6 +55,9 @@ Object.assign(I18N.ar, {
   ne_signature: 'إمضاء الصفقة من الطرفين: ينتقل الملف إلى التنفيذ.',
   dec_approuvé: 'رأي إيجابي', 'dec_approuvé avec réserves': 'رأي إيجابي مع تحفظات', dec_ajourné: 'تأجيل (طلب وثائق إضافية)', dec_refusé: 'رأي سلبي',
   docs_title: 'الوثائق والمسودات', docs_none: 'لا توجد وثائق حاليا. ستظهر هنا المحاضر والتقارير ومسودات الرسائل مع وحدة الوثائق (الفريق ب).',
+  pl_tl: 'التسلسل الزمني للأسطر', pl_tl_all: 'الكل', pl_tl_state: 'الحالة', pl_tl_late: 'تأخير > 30 يوما', pl_tl_soon: 'تأخير', pl_tl_ok: 'في الموعد', pl_tl_wait: 'لم تنطلق',
+  pl_tl_real: 'فعلي', pl_tl_legend: 'مربعات رمادية: المراحل المبرمجة · دوائر زرقاء: التواريخ الفعلية للملف · خط أحمر: اليوم.',
+  pl_rev_counts: '+{a} مضافة، {c} معدلة، −{d} محذوفة',
 });
 
 export const Ctx = createContext(null);

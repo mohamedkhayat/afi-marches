@@ -22,18 +22,49 @@ def dmy(value):
     return date.fromisoformat(str(value)[:10]).strftime("%d/%m/%Y")
 
 
+def definitions():
+    return json.loads((MODELES / "slots.json").read_text(encoding="utf-8"))
+
+
+def check_values(modele, values):
+    """The modèle's own rules on a value (for example the mise en demeure's delay of at least ten days, art. 119)."""
+    for name, rule in (definitions().get(modele, {}).get("checks") or {}).items():
+        value = values.get(name)
+        if value in (None, ""):
+            continue
+        number = re.search(r"\d+", str(value))
+        if "min" in rule and (number is None or int(number[0]) < rule["min"]):
+            raise ValueError(rule["message"])
+
+
+def decision_recorded(dossier):
+    """The commission's decision as a person recorded it: the signed evaluation report's date, confirmed (story 203)."""
+    return next((d for d in dossier.get("dates", []) if d["kind"] == "eval_received" and d["value"] and d["confirmed"]), None)
+
+
 def draft(modele, dossier, *, today=None, values=None):
-    definitions = json.loads((MODELES / "slots.json").read_text(encoding="utf-8"))
-    if modele not in definitions:
+    all_definitions = definitions()
+    if modele not in all_definitions:
         raise ValueError("Modèle inconnu")
-    definition = definitions[modele]
+    definition = all_definitions[modele]
     today = today or date.today()
+    decision = decision_recorded(dossier)
+    if modele == "lettre_motifs_rejet" and decision is None:
+        raise ValueError("Les motifs de rejet ne se rédigent qu'après la décision de la commission enregistrée par une personne "
+                         "(rapport d'évaluation signé, date confirmée).")
+    check_values(modele, values or {})
     slots = {name: {"value": None, "source": spec["source"], "confirmed": False}
              for name, spec in definition["slots"].items()}
-    known = {"ref_ao": dossier.get("ref"), "objet": dossier.get("objet"), "date_lettre": today.strftime("%d/%m/%Y")}
+    opening = next((d for d in dossier.get("dates", []) if d["kind"] == "opening" and d["value"]), None)
+    known = {"ref_ao": dossier.get("ref"), "ref_marche": dossier.get("ref"), "objet": dossier.get("objet"),
+             "date_lettre": today.strftime("%d/%m/%Y"), "annee": str(today.year),
+             "date_ouverture": opening and dmy(opening["value"]), "date_decision": decision and dmy(decision["value"])}
+    sources = {"date_lettre": "date du jour", "annee": "date du jour", "date_ouverture": "dossier (date d'ouverture)",
+               "date_decision": "dossier (rapport d'évaluation signé, date confirmée)"}
     for name, value in known.items():
         if name in slots and value is not None:
-            slots[name] = {"value": str(value), "source": "dossier" if name != "date_lettre" else "date du jour", "confirmed": True}
+            confirmed = name != "date_ouverture" or bool(opening and opening["confirmed"])
+            slots[name] = {"value": str(value), "source": sources.get(name, "dossier"), "confirmed": confirmed}
     if "duree_validite_offres" in slots:  # art. 54: 60 days unless the cahier des charges sets another (120 at most)
         slots["duree_validite_offres"] = {"value": "60", "source": "Décret 2014-1039, art. 54 (durée par défaut, à confirmer)",
                                           "confirmed": False}
@@ -66,6 +97,7 @@ def view(row):
 
 
 def update_slots(session, row, values, actor):
+    check_values(row.modele, values)
     revised = dict(row.slots)
     for key, value in values.items():
         if not isinstance(value, str) or not value.strip():
@@ -84,6 +116,7 @@ def update_slots(session, row, values, actor):
 def validate(session, row, actor):
     if any(not value.get("confirmed") or value.get("value") is None for value in row.slots.values()):
         raise ValueError("Complétez et confirmez tous les champs avant validation")
+    check_values(row.modele, {name: slot.get("value") for name, slot in row.slots.items()})
     if row.status != "validated":
         row.status, row.actor = "validated", actor
         session.add(Audit(actor=actor, dossier_id=row.dossier_id, action="validate", target=f"draft:{row.id}", after="validated"))

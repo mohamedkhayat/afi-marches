@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Crumb, Icon, api, ddmm, dmy, useApp } from '../lib.jsx';
 import { onLive } from '../live.js';
+import SweepInbox from '../components/SweepInbox.jsx';
 
 const STATE = { late: 'late', soon: 'soon', ok: 'ok', done: 'ok' };
 
@@ -83,6 +84,7 @@ export default function Dashboard() {
         </div>
         <div className="stackcol">
           {role !== 'dg' && <TraiterPanel t={t} critical={critical} drafts={drafts} relD={relD} />}
+          <SweepInbox />
           <section className="panel" aria-labelledby="db-al">
             <div className="panel-h"><h2 id="db-al">{t('db_alarms')}</h2>
               <button type="button" className="btn sm" style={{ marginInlineStart: 'auto' }} onClick={testChannels}><Icon name="info" />{t('db_test')}</button></div>

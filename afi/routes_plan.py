@@ -76,6 +76,7 @@ def router(db, now):
                                 "apres": plan.financing(draft_lines) if draft_lines is not None else None},
                 "echeances": plan.plan_echeances(current, today) if current else [],
                 "execution": plan.execution_du_plan(base_lines, views, today),
+                "revisions": plan.revisions_summary(versions),
                 # a dossier of another year is not in this year's plan: only « …/<year> » references are checked
                 "warnings": plan.warnings_art12([v for v in views if v["ref"].endswith(f"/{year}")], versions)}
 

@@ -67,14 +67,60 @@ export default function Plan({ prefillRef }) {
               <li key={v.id}><span className={`sw ${v.status === 'validé' ? 'ok' : 'soon'}`} />
                 <span><b>{t('pl_rev', { r: v.revision })}</b><small>{v.reason || ''}</small></span>
                 <span className="st">{v.status === 'validé' ? t('pl_validated', { d: dmy(v.validated_on) }) : t('pl_draft')}
-                  {v.published_on ? ` · ${t('pl_published', { d: dmy(v.published_on) })}` : ''} · {t('pl_nlines', { n: v.lignes })}</span>
+                  {v.published_on ? ` · ${t('pl_published', { d: dmy(v.published_on) })}` : ''} · {t('pl_nlines', { n: v.lignes })}
+                  {(() => { const r = (data.revisions || []).find(x => x.revision === v.revision);
+                    return r && v.revision > 0 ? ` · ${t('pl_rev_counts', { a: r.added, c: r.changed, d: r.removed })}` : ''; })()}</span>
                 {v.status === 'validé' && !v.published_on && <PublishForm t={t} version={v} act={act} min={v.validated_on} max={todayIso} />}
               </li>))}</ul>
           </section>
+          <Timeline t={t} rows={data.execution} todayIso={todayIso} />
         </div>
         <div className="stackcol"><NewProject t={t} act={act} draft={draft} year={data.year} prefillRef={prefillRef} onYear={setYear} /></div>
       </div>
     </div>);
+}
+
+/** Story 178: each line's nine planned jalons against the dossier's real dates, filterable by type, financing and state. */
+function Timeline({ t, rows, todayIso }) {
+  const [type, setType] = useState('');
+  const [fin, setFin] = useState('');
+  const [state, setState] = useState('');
+  const types = [...new Set(rows.map(r => r.type).filter(Boolean))], fins = [...new Set(rows.map(r => r.financement).filter(Boolean))];
+  const stateOf = r => r.slippage_days > 30 ? 'late' : r.slippage_days > 0 ? 'soon' : r.launched ? 'ok' : 'wait';
+  const shown = rows.filter(r => (!type || r.type === type) && (!fin || r.financement === fin) && (!state || stateOf(r) === state));
+  const all = rows.flatMap(r => [...Object.values(r.jalons || {}), ...Object.values(r.reels || {})]).filter(Boolean).sort();
+  if (!all.length) return null;
+  const start = new Date(all[0]), end = new Date(all[all.length - 1] > todayIso ? all[all.length - 1] : todayIso);
+  const span = Math.max(1, end - start), pos = d => `${((new Date(d) - start) / span) * 100}%`;
+  return (
+    <section className="panel" aria-labelledby="pl-tl">
+      <div className="panel-h"><h2 id="pl-tl">{t('pl_tl')}</h2>
+        <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <select className="input" aria-label={t('pl_type')} value={type} onChange={e => setType(e.target.value)}>
+            <option value="">{t('pl_type')} : {t('pl_tl_all')}</option>{types.map(x => <option key={x}>{x}</option>)}</select>
+          <select className="input" aria-label={t('pl_fin')} value={fin} onChange={e => setFin(e.target.value)}>
+            <option value="">{t('pl_fin')} : {t('pl_tl_all')}</option>{fins.map(x => <option key={x}>{x}</option>)}</select>
+          <select className="input" aria-label={t('pl_tl_state')} value={state} onChange={e => setState(e.target.value)}>
+            <option value="">{t('pl_tl_state')} : {t('pl_tl_all')}</option>
+            {['late', 'soon', 'ok', 'wait'].map(x => <option key={x} value={x}>{t(`pl_tl_${x}`)}</option>)}</select></span></div>
+      <p className="muted" style={{ fontSize: 12, padding: '8px 16px 0', margin: 0 }}>{t('pl_tl_legend')}</p>
+      <ul className="dls">{shown.map(r => (
+        <li key={r.numero} style={{ display: 'block' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><span className={`sw ${stateOf(r) === 'wait' ? '' : stateOf(r)}`} />
+            <b>{r.dossier_ref || `L${r.numero}`}</b><small dir="auto" style={{ flex: 1 }}>{r.objet}</small>
+            {r.slippage_days ? <span className={`st ${stateOf(r)}`}>{t('db_slip', { n: r.slippage_days })}</span> : null}</div>
+          <div style={{ position: 'relative', height: 26, margin: '6px 0 2px', borderBottom: '1px solid var(--hair)' }}
+            role="img" aria-label={MILESTONES.map(m => `${t(`ms_${m}`)} ${dmy(r.jalons?.[m])}${r.reels?.[m] ? ' / ' + dmy(r.reels[m]) : ''}`).join(' · ')}>
+            <span style={{ position: 'absolute', insetInlineStart: pos(todayIso), top: 0, bottom: 0, borderInlineStart: '1px dashed var(--late-line)' }} />
+            {MILESTONES.map(m => r.jalons?.[m] && (
+              <span key={m} title={`${t(`ms_${m}`)} : ${dmy(r.jalons[m])}`}
+                style={{ position: 'absolute', insetInlineStart: pos(r.jalons[m]), top: 4, width: 8, height: 8, marginInlineStart: -4, borderRadius: 2, background: 'var(--line)', border: '1px solid var(--ink-3)' }} />))}
+            {Object.entries(r.reels || {}).map(([m, d]) => d && (
+              <span key={`r${m}`} title={`${t(`ms_${m}`)} (${t('pl_tl_real')}) : ${dmy(d)}`}
+                style={{ position: 'absolute', insetInlineStart: pos(d), top: 14, width: 9, height: 9, marginInlineStart: -4.5, borderRadius: '50%', background: 'var(--navy)' }} />))}
+          </div>
+        </li>))}</ul>
+    </section>);
 }
 
 function DraftPanel({ t, data, draft, diff, act, role }) {

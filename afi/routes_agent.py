@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from . import documents, proposals, store
-from .agent import draft, edit, extract, legal, studio, stt
+from .agent import draft, edit, extract, legal, studio, stt, voice
 from .agent.models import Document, Draft, Proposal
 from .db import Audit
 
@@ -31,6 +31,11 @@ class EditRequest(BaseModel):
     slot: str
     instruction: str = Field(min_length=1, max_length=5000)
     document_ids: list[int] = Field(default_factory=list)  # what the agent may read to suggest an empty field
+
+
+class Speech(BaseModel):
+    text: str = Field(min_length=1, max_length=20000)
+    lang: str = "fr"
 
 
 class MailEdit(BaseModel):
@@ -117,7 +122,10 @@ def build_router(db, now, model):
     @router.post("/api/dossiers/{ref:path}/drafts")
     def create_draft(ref: str, body: DraftRequest, session=Depends(db)):
         dossier = documents.dossier_by_ref(session, ref)
-        prepared = draft.draft(body.modele, store.dossier_view(dossier, now()), today=now(), values=body.values)
+        try:
+            prepared = draft.draft(body.modele, store.dossier_view(dossier, now()), today=now(), values=body.values)
+        except ValueError as error:  # unknown modèle, a modèle rule (art. 119) or the decision guard (art. 62)
+            raise HTTPException(422, str(error)) from error
         return draft.view(draft.save(session, dossier.id, prepared, actor))
 
     @router.get("/api/dossiers/{ref:path}/drafts")
@@ -128,7 +136,10 @@ def build_router(db, now, model):
     @router.post("/api/drafts/{id}/edit")
     def edit_draft(id: int, body: SlotsRequest, session=Depends(db)):
         row = get(session, Draft, id)
-        draft.update_slots(session, row, body.values, actor)
+        try:
+            draft.update_slots(session, row, body.values, actor)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         return draft.view(row)
 
     @router.post("/api/drafts/{id}/propose-edit")
@@ -143,7 +154,10 @@ def build_router(db, now, model):
     @router.post("/api/drafts/{id}/validate")
     def validate_draft(id: int, session=Depends(db)):
         row = get(session, Draft, id)
-        draft.validate(session, row, actor)
+        try:
+            draft.validate(session, row, actor)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         return draft.view(row)
 
     @router.get("/api/drafts/{id}/export")
@@ -240,6 +254,21 @@ def build_router(db, now, model):
             return legal.answer(body.question, at=now(), client=client)
         except ValueError as error:  # citation guard: the model's answer is refused, never shown
             raise HTTPException(422, str(error)) from error
+
+    @router.get("/api/agent/voice")
+    def voice_status():
+        return voice.status()
+
+    @router.post("/api/agent/speakable")
+    def voice_text(body: Speech):
+        return voice.speakable(body.text, body.lang)
+
+    @router.post("/api/agent/speak")
+    def voice_audio(body: Speech):
+        try:
+            return Response(voice.synthesize(body.text, body.lang), media_type="audio/wav")
+        except RuntimeError as error:
+            raise HTTPException(503, str(error)) from error
 
     @router.post("/api/agent/transcribe")
     async def transcribe(file: UploadFile):

@@ -2,9 +2,19 @@
  "note": "Catalogue des documents et courriels de l'AFI le long du cycle (SPEC module 31). Chaque article cité existe dans legal/articles.jsonl ; « à confirmer » là où aucun article n'a été vérifié. Les mentions obligatoires sont vérifiées par le code sur le texte du brouillon (motif « pattern », insensible à la casse) ; la décision reste humaine.",
  "documents": [
   {"id": "plan_previsionnel", "label_fr": "Plan prévisionnel annuel et ses révisions (deux feuilles)", "label_ar": "المخطط التقديري السنوي ومراجعاته", "phase": "programmation", "basis": ["2014-1039/art8"], "tuneps_screen": "Plan prévisionnel", "modele": null, "export": "/api/plan", "format": "xlsx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Must", "owner": "A"},
-  {"id": "avis_plan", "label_fr": "Avis du plan prévisionnel / de sa révision", "label_ar": "إعلان المخطط التقديري أو مراجعته", "phase": "programmation", "basis": ["2014-1039/art12"], "tuneps_screen": "Plan prévisionnel", "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Should"},
-  {"id": "transmission_plan", "label_fr": "Transmission du plan aux commissions de contrôle", "label_ar": "إحالة المخطط على لجان المراقبة", "phase": "programmation", "basis": ["2014-1039/art8"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "note_estimation", "label_fr": "Note d'estimation et de financement", "label_ar": "مذكرة التقدير والتمويل", "phase": "preparation", "basis": ["2014-1039/art11"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Should"},
+  {"id": "avis_plan", "label_fr": "Avis du plan prévisionnel / de sa révision", "label_ar": "إعلان المخطط التقديري أو مراجعته", "phase": "programmation", "basis": ["2014-1039/art12"], "tuneps_screen": "Plan prévisionnel", "modele": "avis_plan", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "delai7", "text_fr": "Délai de sept jours avant toute procédure", "article": "2014-1039/art12", "pattern": "sept \\(7\\) jours"}
+   ], "ai_sections": [], "tier": "Should"},
+  {"id": "transmission_plan", "label_fr": "Transmission du plan aux commissions de contrôle", "label_ar": "إحالة المخطط على لجان المراقبة", "phase": "programmation", "basis": ["2014-1039/art8"], "tuneps_screen": null, "modele": "transmission_plan", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "pour_information", "text_fr": "Transmission pour information", "article": "2014-1039/art8", "pattern": "pour information"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "note_estimation", "label_fr": "Note d'estimation et de financement", "label_ar": "مذكرة التقدير والتمويل", "phase": "preparation", "basis": ["2014-1039/art11"], "tuneps_screen": null, "modele": "note_estimation", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "estimation", "text_fr": "Montant de l'estimation arrêté", "article": "2014-1039/art11", "pattern": "montant estimé"},
+    {"id": "financement", "text_fr": "Disponibilité des financements", "article": "2014-1039/art11", "pattern": "disponibilité des crédits"}
+   ], "ai_sections": [], "tier": "Should"},
   {"id": "cahier_des_charges", "label_fr": "Cahier des charges (clauses administratives et spécifications techniques)", "label_ar": "كراس الشروط", "phase": "preparation", "basis": ["2014-1039/art29", "2014-1039/art54", "2014-1039/art55", "2014-1039/art56", "2014-1039/art63"], "tuneps_screen": "Dossier d'appel d'offres", "modele": "cahier_des_charges", "format": "docx", "lang": "fr",
    "required_mentions": [
     {"id": "ccag", "text_fr": "Référence au cahier des clauses administratives générales applicable", "article": "2014-1039/art29", "pattern": "clauses administratives générales"},
@@ -32,21 +42,85 @@
    "required_mentions": [
     {"id": "echeance", "text_fr": "Échéance interne de référence (note DG)", "article": null, "pattern": "échéance"}
    ], "ai_sections": [], "tier": "Must"},
-  {"id": "pv_ouverture", "label_fr": "PV d'ouverture des plis", "label_ar": "محضر فتح العروض", "phase": "passation", "basis": ["2014-1039/art61"], "tuneps_screen": "Ouverture des plis", "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Should"},
-  {"id": "rapport_evaluation", "label_fr": "Rapport d'évaluation avec le tableau comparatif", "label_ar": "تقرير التقييم", "phase": "passation", "basis": ["2014-1039/art67", "2014-1039/art70", "2014-1039/art71"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Should"},
-  {"id": "transmission_controle", "label_fr": "Transmission à la commission de contrôle", "label_ar": "إحالة على لجنة المراقبة", "phase": "passation", "basis": ["2014-1039/art70", "2014-1039/art72"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Should"},
-  {"id": "designation_commissions", "label_fr": "Décisions de désignation des commissions", "label_ar": "قرارات تعيين اللجان", "phase": "passation", "basis": ["2014-1039/art58", "2014-1039/art63"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "rapport_special", "label_fr": "Rapport spécial", "label_ar": "تقرير خاص", "phase": "passation", "basis": ["2014-1039/art169"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "restitution_cautionnement_provisoire", "label_fr": "Restitution du cautionnement provisoire", "label_ar": "إرجاع الضمان الوقتي", "phase": "passation", "basis": ["2014-1039/art76"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "avis_relance", "label_fr": "Avis de relance après un infructueux", "label_ar": "إعلان إعادة طلب العروض", "phase": "passation", "basis": "à confirmer", "tuneps_screen": "Avis", "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "note_pdg", "label_fr": "Note au PDG pour une consultation", "label_ar": "مذكرة للرئيس المدير العام", "phase": "passation", "basis": "interne", "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "ordre_service", "label_fr": "Ordre de service (commencement, arrêt, reprise)", "label_ar": "إذن بالخدمة", "phase": "execution", "basis": "à confirmer", "tuneps_screen": "Ordre de service", "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Should"},
-  {"id": "mise_en_demeure", "label_fr": "Mise en demeure (lettre recommandée, au moins 10 jours)", "label_ar": "تنبيه", "phase": "execution", "basis": ["2014-1039/art119"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Should"},
-  {"id": "pv_reception", "label_fr": "PV de réception provisoire / définitive", "label_ar": "محضر الاستلام", "phase": "execution", "basis": ["2014-1039/art108", "2014-1039/art111"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "avenant", "label_fr": "Avenant", "label_ar": "ملحق", "phase": "execution", "basis": "à confirmer", "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "mainlevee", "label_fr": "Mainlevée du cautionnement définitif / de la retenue de garantie", "label_ar": "رفع اليد عن الضمان", "phase": "execution", "basis": ["2014-1039/art108", "2014-1039/art109", "2014-1039/art110", "2014-1039/art111"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "reglement_definitif", "label_fr": "Projet de règlement définitif", "label_ar": "مشروع الختم النهائي", "phase": "execution", "basis": ["2014-1039/art104"], "tuneps_screen": null, "modele": null, "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
-  {"id": "synthese_dg", "label_fr": "Synthèse pour la Direction Générale", "label_ar": "ملخص للإدارة العامة", "phase": "pilotage", "basis": "interne", "tuneps_screen": null, "modele": "synthese_dg", "export": "/api/dg/synthese", "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": ["recommandations"], "tier": "Must"}
+  {"id": "pv_ouverture", "label_fr": "PV d'ouverture des plis", "label_ar": "محضر فتح العروض", "phase": "passation", "basis": ["2014-1039/art61"], "tuneps_screen": "Ouverture des plis", "modele": "pv_ouverture", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "numeros", "text_fr": "Numéros d'ordre, date d'arrivée et participants", "article": "2014-1039/art61", "pattern": "numéros d.ordre"},
+    {"id": "manquants", "text_fr": "Documents exigés non présentés", "article": "2014-1039/art61", "pattern": "non présentés"},
+    {"id": "delai", "text_fr": "Délai accordé pour compléter les documents", "article": "2014-1039/art61", "pattern": "délai accordé"},
+    {"id": "signature", "text_fr": "Signature par tous les membres présents", "article": "2014-1039/art61", "pattern": "signé par tous les membres"}
+   ], "ai_sections": [], "tier": "Should"},
+  {"id": "rapport_evaluation", "label_fr": "Rapport d'évaluation avec le tableau comparatif", "label_ar": "تقرير التقييم", "phase": "passation", "basis": ["2014-1039/art67", "2014-1039/art70", "2014-1039/art71"], "tuneps_screen": null, "modele": "rapport_evaluation", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "methodologie", "text_fr": "Méthodologie du cahier des charges", "article": "2014-1039/art63", "pattern": "méthodologie"},
+    {"id": "proposition", "text_fr": "Proposition au sujet de l'attribution", "article": "2014-1039/art67", "pattern": "au sujet de l.attribution"},
+    {"id": "reserves", "text_fr": "Réserves des membres, le cas échéant", "article": "2014-1039/art67", "pattern": "réserves"},
+    {"id": "signature", "text_fr": "Signature des membres", "article": "2014-1039/art67", "pattern": "signé par les membres"}
+   ], "ai_sections": [], "tier": "Should"},
+  {"id": "transmission_controle", "label_fr": "Transmission à la commission de contrôle", "label_ar": "إحالة على لجنة المراقبة", "phase": "passation", "basis": ["2014-1039/art70", "2014-1039/art72"], "tuneps_screen": null, "modele": "transmission_controle", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "offres", "text_fr": "Ensemble des offres et cahiers des charges joints", "article": "2014-1039/art70", "pattern": "ensemble des offres"},
+    {"id": "avis_motive", "text_fr": "Avis motivé sur l'attributaire et les prix", "article": "2014-1039/art71", "pattern": "avis motivé"},
+    {"id": "delai20", "text_fr": "Délai d'avis de vingt jours", "article": "2014-1039/art72", "pattern": "vingt \\(20\\) jours"}
+   ], "ai_sections": [], "tier": "Should"},
+  {"id": "designation_commissions", "label_fr": "Décisions de désignation des commissions", "label_ar": "قرارات تعيين اللجان", "phase": "passation", "basis": ["2014-1039/art58", "2014-1039/art63"], "tuneps_screen": null, "modele": "designation_commissions", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "trois_membres", "text_fr": "Commission d'ouverture de trois membres", "article": "2014-1039/art58", "pattern": "trois membres"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "rapport_special", "label_fr": "Rapport spécial", "label_ar": "تقرير خاص", "phase": "passation", "basis": ["2014-1039/art169"], "tuneps_screen": null, "modele": "rapport_special", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "opportunite", "text_fr": "Opportunité, efficacité et financement", "article": "2014-1039/art169", "pattern": "opportunité"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "restitution_cautionnement_provisoire", "label_fr": "Restitution du cautionnement provisoire", "label_ar": "إرجاع الضمان الوقتي", "phase": "passation", "basis": ["2014-1039/art76"], "tuneps_screen": null, "modele": "restitution_cautionnement_provisoire", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "caution", "text_fr": "Cautionnement provisoire restitué", "article": "2014-1039/art76", "pattern": "cautionnement provisoire"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "avis_relance", "label_fr": "Avis de relance après un infructueux", "label_ar": "إعلان إعادة طلب العروض", "phase": "passation", "basis": "à confirmer", "tuneps_screen": "Avis", "modele": "avis_relance", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "date_limite", "text_fr": "Date limite de réception des offres", "article": null, "pattern": "date limite"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "note_pdg", "label_fr": "Note au PDG pour une consultation", "label_ar": "مذكرة للرئيس المدير العام", "phase": "passation", "basis": "interne", "tuneps_screen": null, "modele": "note_pdg", "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
+  {"id": "ordre_service", "label_fr": "Ordre de service (commencement, arrêt, reprise)", "label_ar": "إذن بالخدمة", "phase": "execution", "basis": "à confirmer", "tuneps_screen": "Ordre de service", "modele": "ordre_service", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "date_effet", "text_fr": "Date d'effet de l'ordre", "article": null, "pattern": "à compter du"},
+    {"id": "delai", "text_fr": "Délai contractuel d'exécution", "article": null, "pattern": "délai contractuel"}
+   ], "ai_sections": [], "tier": "Should"},
+  {"id": "mise_en_demeure", "label_fr": "Mise en demeure (lettre recommandée, au moins 10 jours)", "label_ar": "تنبيه", "phase": "execution", "basis": ["2014-1039/art119"], "tuneps_screen": null, "modele": "mise_en_demeure", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "recommandee", "text_fr": "Envoi par lettre recommandée", "article": "2014-1039/art119", "pattern": "lettre recommandée"},
+    {"id": "delai", "text_fr": "Délai d'au moins dix jours", "article": "2014-1039/art119", "pattern": "délai de \\d+ jours"},
+    {"id": "resiliation", "text_fr": "Conséquence : résiliation ou exécution aux frais du titulaire", "article": "2014-1039/art119", "pattern": "résilier"}
+   ], "ai_sections": [], "tier": "Should"},
+  {"id": "pv_reception", "label_fr": "PV de réception provisoire / définitive", "label_ar": "محضر الاستلام", "phase": "execution", "basis": ["2014-1039/art108", "2014-1039/art111"], "tuneps_screen": null, "modele": "pv_reception", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "date", "text_fr": "Date de la réception (point de départ des délais de garantie)", "article": "2014-1039/art111", "pattern": "prononcée le"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "avenant", "label_fr": "Avenant", "label_ar": "ملحق", "phase": "execution", "basis": "à confirmer", "tuneps_screen": null, "modele": "avenant", "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": [], "tier": "Could"},
+  {"id": "mainlevee", "label_fr": "Mainlevée du cautionnement définitif / de la retenue de garantie", "label_ar": "رفع اليد عن الضمان", "phase": "execution", "basis": ["2014-1039/art108", "2014-1039/art109", "2014-1039/art110", "2014-1039/art111"], "tuneps_screen": null, "modele": "mainlevee", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "obligations", "text_fr": "Titulaire acquitté de toutes ses obligations", "article": "2014-1039/art108", "pattern": "toutes ses obligations"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "reglement_definitif", "label_fr": "Projet de règlement définitif", "label_ar": "مشروع الختم النهائي", "phase": "execution", "basis": ["2014-1039/art104"], "tuneps_screen": null, "modele": "reglement_definitif", "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "delai90", "text_fr": "Délai de quatre-vingt-dix jours", "article": "2014-1039/art104", "pattern": "quatre-vingt-dix \\(90\\) jours"}
+   ], "ai_sections": [], "tier": "Could"},
+  {"id": "synthese_dg", "label_fr": "Synthèse pour la Direction Générale", "label_ar": "ملخص للإدارة العامة", "phase": "pilotage", "basis": "interne", "tuneps_screen": null, "modele": "synthese_dg", "export": "/api/dg/synthese", "format": "docx", "lang": "fr", "required_mentions": [], "ai_sections": ["recommandations"], "tier": "Must"},
+  {"id": "lettre_pieces_manquantes", "label_fr": "Demande de documents manquants aux soumissionnaires", "label_ar": "طلب الوثائق المنقوصة", "phase": "passation", "basis": ["2014-1039/art60"], "tier": "Should", "tuneps_screen": null, "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "moyens", "text_fr": "Moyens de réponse : lettre recommandée, rapid-poste ou bureau d'ordre", "article": "2014-1039/art60", "pattern": "rapid-poste"},
+    {"id": "elimination", "text_fr": "Sous peine d'élimination de l'offre", "article": "2014-1039/art60", "pattern": "sous peine d.élimination"},
+    {"id": "delai", "text_fr": "Délai prescrit", "article": "2014-1039/art60", "pattern": "au plus tard le"}
+   ], "ai_sections": [], "modele": "lettre_pieces_manquantes"},
+  {"id": "lettre_offre_anormalement_basse", "label_fr": "Demande de précisions sur une offre anormalement basse", "label_ar": "طلب توضيحات حول عرض منخفض بشكل غير عادي", "phase": "passation", "basis": ["2014-1039/art65"], "tier": "Should", "tuneps_screen": null, "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "par_ecrit", "text_fr": "Précisions demandées par écrit", "article": "2014-1039/art65", "pattern": "par écrit les précisions"},
+    {"id": "avant_decision", "text_fr": "Aucun rejet avant vérification des justifications", "article": "2014-1039/art65", "pattern": "aucune décision"}
+   ], "ai_sections": [], "modele": "lettre_offre_anormalement_basse"},
+  {"id": "lettre_motifs_rejet", "label_fr": "Information des soumissionnaires des motifs de rejet", "label_ar": "إعلام العارضين بأسباب الرفض", "phase": "passation", "basis": ["2014-1039/art62"], "tier": "Could", "guard": "Rédigée seulement après la décision de la commission enregistrée par une personne.", "tuneps_screen": null, "format": "docx", "lang": "fr",
+   "required_mentions": [
+    {"id": "motifs", "text_fr": "Motifs du rejet communiqués par écrit", "article": "2014-1039/art62", "pattern": "pour les motifs suivants"}
+   ], "ai_sections": [], "modele": "lettre_motifs_rejet"},
+  {"id": "convocation_ar", "label_fr": "Convocation de la commission d'ouverture (arabe)", "label_ar": "استدعاء لجنة فتح العروض", "phase": "passation", "basis": ["2014-1039/art58"], "tier": "Could", "lang": "ar", "tuneps_screen": null, "format": "docx", "required_mentions": [], "ai_sections": [], "modele": "convocation_ar"},
+  {"id": "prorogation_ar", "label_fr": "Demande de prorogation de la validité des offres (arabe)", "label_ar": "طلب التمديد في صلوحية العروض", "phase": "passation", "basis": ["2014-1039/art54"], "tier": "Could", "lang": "ar", "tuneps_screen": null, "format": "docx", "required_mentions": [], "ai_sections": [], "modele": "prorogation_ar"}
  ],
  "courriels": [
   {"id": "courriel_convocation", "kind": "courriel", "label_fr": "Convocation des membres de la commission d'ouverture, avec le dossier", "phase": "passation", "to_roles": ["commission d'ouverture des offres"], "cc_roles": ["chef du service des marchés"], "attaches": ["convocation"], "basis": ["2014-1039/art58"], "tier": "Must",
@@ -55,15 +129,24 @@
    "subject": "Demande de prorogation de la validité de votre offre — {ref_ao}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-joint notre demande de prorogation de la validité de votre offre pour l'appel d'offres {ref_ao} relatif à {objet}. Nous vous remercions de nous faire parvenir votre accord écrit au plus tard le {date_reponse}.\n\nCordialement,\n{signataire}"},
   {"id": "courriel_relance_evaluation", "kind": "courriel", "label_fr": "Rappel à la commission d'évaluation, courriel d'accompagnement", "phase": "passation", "to_roles": ["commission d'évaluation"], "cc_roles": ["chef du service des marchés"], "attaches": ["relance_evaluation"], "basis": "interne", "tier": "Must",
    "subject": "Rappel — rapport d'évaluation, {ref_ao}", "body": "Madame, Monsieur,\n\nNous vous rappelons que le rapport d'évaluation des offres de l'appel d'offres {ref_ao} relatif à {objet} était attendu pour le {date_echeance}. Le rappel est joint.\n\nCordialement,\n{signataire}"},
-  {"id": "courriel_pieces_manquantes", "kind": "courriel", "label_fr": "Invitation à compléter les documents manquants", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art60"], "tier": "Should"},
-  {"id": "courriel_offre_anormalement_basse", "kind": "courriel", "label_fr": "Demande de précisions sur une offre anormalement basse", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art65"], "tier": "Should"},
-  {"id": "courriel_transmission_controle", "kind": "courriel", "label_fr": "Transmission du rapport d'évaluation à la commission de contrôle", "phase": "passation", "to_roles": ["commission de contrôle"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art70", "2014-1039/art72"], "tier": "Should"},
-  {"id": "courriel_motifs_rejet", "kind": "courriel", "label_fr": "Motifs du rejet d'une offre (après la décision enregistrée)", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art62"], "requires_decision": "decision_commission", "tier": "Could"},
-  {"id": "courriel_restitution_offres", "kind": "courriel", "label_fr": "Restitution des offres tardives ou rejetées", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art62"], "tier": "Could"},
-  {"id": "courriel_note_dg", "kind": "courriel", "label_fr": "Note à la DG / au PDG", "phase": "passation", "to_roles": ["Direction Générale"], "cc_roles": [], "attaches": [], "basis": "interne", "tier": "Should"},
-  {"id": "courriel_ordre_service", "kind": "courriel", "label_fr": "Courriel d'accompagnement d'un ordre de service", "phase": "execution", "to_roles": ["titulaire"], "cc_roles": [], "attaches": [], "basis": "à confirmer", "tier": "Should"},
-  {"id": "courriel_mise_en_demeure", "kind": "courriel", "label_fr": "Mise en demeure, lettre recommandée, au moins 10 jours", "phase": "execution", "to_roles": ["titulaire"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art119"], "tier": "Should"},
+  {"id": "courriel_pieces_manquantes", "kind": "courriel", "label_fr": "Invitation à compléter les documents manquants", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": ["lettre_pieces_manquantes"], "basis": ["2014-1039/art60"], "tier": "Should",
+   "subject": "Documents manquants — appel d'offres {ref_ao}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-joint la demande de la commission d'ouverture des offres relative aux documents manquants de votre offre pour l'appel d'offres {ref_ao}. Les documents sont attendus au plus tard le {date_limite_complement}, par lettre recommandée, rapid-poste ou au bureau d'ordre de l'Agence.\n\nCordialement,\n{signataire}"},
+  {"id": "courriel_offre_anormalement_basse", "kind": "courriel", "label_fr": "Demande de précisions sur une offre anormalement basse", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": ["lettre_offre_anormalement_basse"], "basis": ["2014-1039/art65"], "tier": "Should",
+   "subject": "Demande de précisions — appel d'offres {ref_ao}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-joint notre demande de précisions sur les prix de votre offre pour l'appel d'offres {ref_ao}. Votre réponse écrite est attendue au plus tard le {date_reponse}.\n\nCordialement,\n{signataire}"},
+  {"id": "courriel_transmission_controle", "kind": "courriel", "label_fr": "Transmission du rapport d'évaluation à la commission de contrôle", "phase": "passation", "to_roles": ["commission de contrôle"], "cc_roles": [], "attaches": ["transmission_controle"], "basis": ["2014-1039/art70", "2014-1039/art72"], "tier": "Should",
+   "subject": "Transmission du rapport d'évaluation — appel d'offres {ref_ao}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-joint la lettre de transmission du rapport d'évaluation de l'appel d'offres {ref_ao} relatif à {objet}. Le dossier complet est déposé selon les modalités de la commission.\n\nCordialement,\n{signataire}"},
+  {"id": "courriel_motifs_rejet", "kind": "courriel", "label_fr": "Motifs du rejet d'une offre (après la décision enregistrée)", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": ["lettre_motifs_rejet"], "basis": ["2014-1039/art62"], "requires_decision": "decision_commission", "tier": "Could",
+   "subject": "Résultat de l'appel d'offres {ref_ao}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-joint la lettre vous informant des motifs pour lesquels votre offre à l'appel d'offres {ref_ao} n'a pas été retenue.\n\nCordialement,\n{signataire}"},
+  {"id": "courriel_restitution_offres", "kind": "courriel", "label_fr": "Restitution des offres tardives ou rejetées", "phase": "passation", "to_roles": ["soumissionnaire"], "cc_roles": [], "attaches": ["restitution_cautionnement_provisoire"], "basis": ["2014-1039/art62"], "tier": "Could",
+   "subject": "Restitution du cautionnement provisoire — {ref_ao}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-joint la lettre de restitution de votre cautionnement provisoire pour l'appel d'offres {ref_ao}.\n\nCordialement,\n{signataire}"},
+  {"id": "courriel_note_dg", "kind": "courriel", "label_fr": "Note à la DG / au PDG", "phase": "passation", "to_roles": ["Direction Générale"], "cc_roles": [], "attaches": ["synthese_dg"], "basis": "interne", "tier": "Should",
+   "subject": "Synthèse des marchés critiques — {date_lettre}", "body": "Monsieur le Président-Directeur Général,\n\nVeuillez trouver ci-jointe la synthèse des marchés critiques au {date_lettre}, avec les risques et les décisions attendues.\n\nRespectueusement,\nLe chef du service des marchés"},
+  {"id": "courriel_ordre_service", "kind": "courriel", "label_fr": "Courriel d'accompagnement d'un ordre de service", "phase": "execution", "to_roles": ["titulaire"], "cc_roles": [], "attaches": ["ordre_service"], "basis": "à confirmer", "tier": "Should",
+   "subject": "Ordre de service n° {numero_ordre} — marché {ref_marche}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-joint l'ordre de service n° {numero_ordre} relatif au marché {ref_marche}, prenant effet à compter du {date_effet}.\n\nCordialement,\n{signataire}"},
+  {"id": "courriel_mise_en_demeure", "kind": "courriel", "label_fr": "Mise en demeure, lettre recommandée, au moins 10 jours", "phase": "execution", "to_roles": ["titulaire"], "cc_roles": [], "attaches": ["mise_en_demeure"], "basis": ["2014-1039/art119"], "tier": "Should",
+   "subject": "Mise en demeure — marché {ref_marche}", "body": "Madame, Monsieur,\n\nCopie pour information de la mise en demeure adressée par lettre recommandée au titre du marché {ref_marche} (délai de {delai_jours} jours). Seule la lettre recommandée fait foi.\n\nCordialement,\n{signataire}"},
   {"id": "courriel_df_paiement", "kind": "courriel", "label_fr": "Demande à la DF sur un délai de paiement", "phase": "execution", "to_roles": ["Direction financière"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art102", "2014-1039/art103"], "tier": "Could"},
-  {"id": "courriel_restitution_garantie", "kind": "courriel", "label_fr": "Restitution du cautionnement définitif / de la retenue de garantie", "phase": "execution", "to_roles": ["titulaire"], "cc_roles": [], "attaches": [], "basis": ["2014-1039/art108", "2014-1039/art111"], "tier": "Could"}
+  {"id": "courriel_restitution_garantie", "kind": "courriel", "label_fr": "Restitution du cautionnement définitif / de la retenue de garantie", "phase": "execution", "to_roles": ["titulaire"], "cc_roles": [], "attaches": ["mainlevee"], "basis": ["2014-1039/art108", "2014-1039/art111"], "tier": "Could",
+   "subject": "Restitution du cautionnement définitif — marché {ref_marche}", "body": "Madame, Monsieur,\n\nVeuillez trouver ci-jointe la mainlevée du cautionnement définitif du marché {ref_marche}.\n\nCordialement,\n{signataire}"}
  ]
 }

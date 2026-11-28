@@ -4,6 +4,8 @@ The AFI brief (§1.1) names three assistants: passation, suivi de l'exécution a
 registry entries with their own scope, tools and modèles, children of « marches »: one conversation routes each
 question to the right one and says which answered, so nobody has to pick. A new business process is a new entry.
 """
+import json
+from pathlib import Path
 from dataclasses import dataclass
 from importlib import import_module
 from importlib.util import find_spec
@@ -82,7 +84,7 @@ REGISTRY = {
     "marches": Assistant(
         "marches", "Assistant marchés", "مساعد الصفقات العمومية",
         "Préparation, passation, exécution et contrôle des marchés publics de l'AFI",
-        dict(TOOLS), ("prorogation", "convocation", "relance_evaluation", "synthese_dg", "cahier_des_charges", "avis_appel_offres"),
+        dict(TOOLS), tuple(json.loads((Path(__file__).resolve().parents[2] / "data" / "modeles" / "slots.json").read_text(encoding="utf-8"))),
         RULE + " Route each question to the specialist whose scope fits it.",
         persona=AMINE,
     ),
@@ -95,19 +97,20 @@ REGISTRY = {
              "extract_criteria",
              "extract_offers", "score_offers",
              "compute", "correct_date", "draft", "edit_draft", *LEGAL),
-        ("convocation", "prorogation", "relance_evaluation", "cahier_des_charges", "avis_appel_offres"), RULE, parent="marches",
+        ("convocation", "prorogation", "relance_evaluation", "cahier_des_charges", "avis_appel_offres", "avis_plan", "note_estimation", "pv_ouverture", "rapport_evaluation", "transmission_controle", "lettre_pieces_manquantes", "lettre_offre_anormalement_basse", "lettre_motifs_rejet", "designation_commissions", "rapport_special", "restitution_cautionnement_provisoire", "avis_relance", "convocation_ar", "prorogation_ar"), RULE, parent="marches",
     ),
     "execution": Assistant(
         "execution", "Assistant suivi de l'exécution", "مساعد متابعة التنفيذ",
         "Ordres de service ; délais contractuels ; avancement physique et financier ; décomptes ; pénalités ; garanties ; "
         "avenants ; réceptions ; règlement définitif",
-        pick("analyse", "execution_deadlines", "compute", "correct_date", "extract", "draft", *LEGAL), (), RULE, parent="marches",
+        pick("analyse", "execution_deadlines", "compute", "correct_date", "extract", "draft", *LEGAL),
+        ("ordre_service", "mise_en_demeure", "pv_reception", "avenant", "mainlevee", "reglement_definitif"), RULE, parent="marches",
     ),
     "direction_generale": Assistant(
         "direction_generale", "Assistant Direction Générale", "مساعد الإدارة العامة",
         "Vue consolidée du portefeuille ; indicateurs ; retards ; risques ; engagements et paiements ; décisions "
         "attendues ; simulations documentées",
-        pick("critical", "portfolio_kpis", "dg_synthesis", "simulate", "compute", "draft", *LEGAL), ("synthese_dg",), RULE,
+        pick("critical", "portfolio_kpis", "dg_synthesis", "simulate", "compute", "draft", *LEGAL), ("synthese_dg", "note_pdg", "transmission_plan"), RULE,
         parent="marches",
     ),
     "foncier": Assistant("foncier", "Assistant foncier", "مساعد الأراضي الصناعية",

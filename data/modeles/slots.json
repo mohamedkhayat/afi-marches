@@ -231,5 +231,808 @@
         "kind": "text"
       }
     }
+  },
+  "avis_plan": {
+    "file": "avis_plan.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "annee": {
+        "source": "plan prévisionnel",
+        "kind": "text"
+      },
+      "revision": {
+        "source": "plan prévisionnel",
+        "kind": "text"
+      },
+      "date_publication": {
+        "source": "saisie (date de mise en ligne)",
+        "kind": "text"
+      },
+      "projets": {
+        "source": "plan prévisionnel (lignes de la révision)",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "transmission_plan": {
+    "file": "transmission_plan.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "commission_controle": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "annee": {
+        "source": "plan prévisionnel",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "note_estimation": {
+    "file": "note_estimation.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "montant_estime_ttc": {
+        "source": "saisie ou plan prévisionnel",
+        "kind": "text"
+      },
+      "methode_estimation": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "financement": {
+        "source": "plan prévisionnel",
+        "kind": "text"
+      },
+      "disponibilite_credits": {
+        "source": "saisie (Direction financière)",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "pv_ouverture": {
+    "file": "pv_ouverture.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "date_ouverture": {
+        "source": "dossier (date d'ouverture)",
+        "kind": "text"
+      },
+      "heure_ouverture": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "membres_presents": {
+        "source": "saisie (commission)",
+        "kind": "text"
+      },
+      "plis_recus": {
+        "source": "proposition d'Amine à partir des offres jointes, à vérifier",
+        "kind": "text"
+      },
+      "documents_presentes": {
+        "source": "proposition d'Amine (art. 29 et 30), à vérifier",
+        "kind": "text"
+      },
+      "documents_manquants": {
+        "source": "proposition d'Amine, à vérifier",
+        "kind": "text"
+      },
+      "offres_irrecevables": {
+        "source": "décision de la commission",
+        "kind": "text"
+      },
+      "delai_complement": {
+        "source": "décision de la commission",
+        "kind": "text"
+      },
+      "reserves": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "rapport_evaluation": {
+    "file": "rapport_evaluation.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "membres": {
+        "source": "saisie (décision de désignation)",
+        "kind": "text"
+      },
+      "methodologie": {
+        "source": "cahier des charges (critères publiés)",
+        "kind": "text"
+      },
+      "verification_administrative": {
+        "source": "proposition d'Amine, à vérifier",
+        "kind": "text"
+      },
+      "tableau_comparatif": {
+        "source": "proposition d'Amine (notation sur les critères publiés), à vérifier",
+        "kind": "text"
+      },
+      "proposition_attribution": {
+        "source": "décision de la commission (jamais proposée par Amine)",
+        "kind": "text"
+      },
+      "reserves": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "transmission_controle": {
+    "file": "transmission_controle.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "commission_controle": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "avis_motive": {
+        "source": "saisie (Direction)",
+        "kind": "text"
+      },
+      "pieces_jointes": {
+        "source": "documents du dossier",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "designation_commissions": {
+    "file": "designation_commissions.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "numero_decision": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "commission_ouverture": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "commission_evaluation": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_effet": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "rapport_special": {
+    "file": "rapport_special.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "presentation": {
+        "source": "rédaction proposée par Amine, à valider",
+        "kind": "text"
+      },
+      "eclaircissements": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "restitution_cautionnement_provisoire": {
+    "file": "restitution_cautionnement_provisoire.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "adresse_soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "reference_caution": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "avis_relance": {
+    "file": "avis_relance.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "date_limite": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "note_pdg": {
+    "file": "note_pdg.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "situation": {
+        "source": "rédaction proposée par Amine à partir des échéances, à valider",
+        "kind": "text"
+      },
+      "decision_attendue": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "ordre_service": {
+    "file": "ordre_service.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "numero_ordre": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_marche": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "nature_ordre": {
+        "source": "saisie (commencement, arrêt ou reprise)",
+        "kind": "text"
+      },
+      "date_effet": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "delai_contractuel": {
+        "source": "marché",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "mise_en_demeure": {
+    "file": "mise_en_demeure.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "adresse_titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_marche": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "manquements": {
+        "source": "rédaction proposée par Amine à partir de l'analyse d'exécution, à valider",
+        "kind": "text"
+      },
+      "delai_jours": {
+        "source": "saisie (au moins 10 jours, art. 119)",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    },
+    "checks": {
+      "delai_jours": {
+        "min": 10,
+        "article": "2014-1039/art119",
+        "message": "Le délai de la mise en demeure ne peut être inférieur à dix jours (art. 119)."
+      }
+    }
+  },
+  "pv_reception": {
+    "file": "pv_reception.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_marche": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "type_reception": {
+        "source": "saisie (provisoire ou définitive)",
+        "kind": "text"
+      },
+      "date_reception": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "reserves": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "membres": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "avenant": {
+    "file": "avenant.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "numero_avenant": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_marche": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "objet_avenant": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "incidence": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "incidence_delai": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "mainlevee": {
+    "file": "mainlevee.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "adresse_titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_marche": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "date_reception_definitive": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "reference_caution": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "reglement_definitif": {
+    "file": "reglement_definitif.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_marche": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "titulaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "montant_marche": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "montant_realise": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "penalites": {
+        "source": "analyse d'exécution (indicatives), à confirmer",
+        "kind": "text"
+      },
+      "solde": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_reception_definitive": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "lettre_pieces_manquantes": {
+    "file": "lettre_pieces_manquantes.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "soumissionnaire": {
+        "source": "saisie (PV d'ouverture)",
+        "kind": "text"
+      },
+      "adresse_soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "date_ouverture": {
+        "source": "dossier (date d'ouverture)",
+        "kind": "text"
+      },
+      "pieces_manquantes": {
+        "source": "PV d'ouverture (liste des pièces manquantes)",
+        "kind": "text"
+      },
+      "date_limite_complement": {
+        "source": "saisie (délai fixé par le président)",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie (président de la commission)",
+        "kind": "text"
+      }
+    }
+  },
+  "lettre_offre_anormalement_basse": {
+    "file": "lettre_offre_anormalement_basse.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "adresse_soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "postes_concernes": {
+        "source": "tableau comparatif (proposition d'Amine), à vérifier",
+        "kind": "text"
+      },
+      "date_reponse": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "lettre_motifs_rejet": {
+    "file": "lettre_motifs_rejet.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "adresse_soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "date_decision": {
+        "source": "dossier (décision enregistrée par une personne)",
+        "kind": "text"
+      },
+      "motifs_rejet": {
+        "source": "décision de la commission (jamais rédigée par Amine)",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "convocation_ar": {
+    "file": "convocation_ar.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "date_seance": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "lieu": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "prorogation_ar": {
+    "file": "prorogation_ar.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "soumissionnaire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "date_validite_actuelle": {
+        "source": "règle J120",
+        "kind": "text"
+      },
+      "date_validite_nouvelle": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_reponse": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
   }
 }
