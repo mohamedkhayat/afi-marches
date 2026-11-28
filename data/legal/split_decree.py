@@ -96,7 +96,7 @@ if __name__ == "__main__":
     d, out = Path(sys.argv[1]), Path(sys.argv[2])
     amended = {int(x) for x in sys.argv[3].split(",")} if len(sys.argv) > 3 and sys.argv[3] else set()
 
-    fr_lines = (d / "fr_cols.txt").read_text().split("\n")
+    fr_lines = (d / "fr_cols.txt").read_text(encoding="utf-8").split("\n")
     start = next(i for i, l in enumerate(fr_lines) if l.startswith("Article premier - Le présent décret"))
     end = next(i for i, l in enumerate(fr_lines) if i > start and l.startswith("Tunis, le 13 mars 2014"))
     head_start = max(i for i in range(start) if fr_lines[i].startswith("TITRE PREMIER"))
@@ -104,7 +104,7 @@ if __name__ == "__main__":
                         re.compile(r"^(Article premier|Art(?:icle)?\.?\s?(\d+))\.?\s?[-–]?\s"), ("Article premier",), HEAD_FR)
 
     # the OCR often runs a heading into the previous line: break before every "الفصل N -"
-    ar_all = re.sub(r"\s(الفصل \d+\s?[-–])", r"\n\1", (d / "fr.txt").read_text()).split("\n")
+    ar_all = re.sub(r"\s(الفصل \d+\s?[-–])", r"\n\1", (d / "fr.txt").read_text(encoding="utf-8")).split("\n")
     astart = next(i for i, l in enumerate(ar_all) if l.startswith("الفصل الأول") and "الأمر" in l)
     aend = next(i for i, l in enumerate(ar_all) if i > astart and l.startswith("الفصل 194"))
     ahead = max(i for i in range(astart) if ar_all[i].strip() == "العنوان الأول")
@@ -126,11 +126,11 @@ if __name__ == "__main__":
             source_url="https://www.lois.tn/doc/16035", category="reglementaire",
             extraction="FR: PDF officiel lois.tn ; AR: reconnaissance automatique lois.tn (seul le PDF fait foi)"))
     # Decree 2018-416 (JORT n° 38, 11/05/2018) replaced art. 53 §1–3 and added art. 77 §2; the only amendment lois.tn lists.
-    for a in json.loads((Path(__file__).parent / "amend_2018_416.json").read_text()):
+    for a in json.loads((Path(__file__).parent / "amend_2018_416.json").read_text(encoding="utf-8")):
         base = rows[a["article"] - 1]
         rows.append({**a, "path_fr": base["path_fr"], "path_ar": base["path_ar"], "cites": cites(a["text_fr"], a["article"])})
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
-    (out.parent / "toc.json").write_text(json.dumps(toc(rows[:194]), ensure_ascii=False, indent=1) + "\n")
+    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8", newline="\n")
+    (out.parent / "toc.json").write_text(json.dumps(toc(rows[:194]), ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print("fr missing", [r["article"] for r in rows if not r["text_fr"]],
           "ar missing", [r["article"] for r in rows if not r["text_ar"]])
