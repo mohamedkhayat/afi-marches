@@ -9,6 +9,7 @@ import Dg from './pages/Dg.jsx';
 import Import from './pages/Import.jsx';
 import Referentiel from './pages/Referentiel.jsx';
 import AgentDrawer from './components/AgentDrawer.jsx';
+import { useLive } from './live.js';
 
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
@@ -24,6 +25,16 @@ export default function App() {
   const [err, setErr] = useState(null);
 
   const reload = useCallback(() => api('/api/portfolio').then(p => { setPf(p); setErr(null); }).catch(e => setErr(e.message)), []);
+  const [toast, setToast] = useState(null);
+  // module 29: every write anywhere refetches the portfolio, pages refetch their own data, owners see a toast
+  const live = useLive(ev => {
+    reload();
+    dispatchEvent(new CustomEvent('afi-live', { detail: ev }));
+    const text = lang === 'ar' ? ev.summary_ar : ev.summary_fr;
+    if (text && text !== 'Mise à jour' && text !== 'تحديث') setToast(text);
+  });
+  useEffect(() => { if (!toast) return undefined; const h = setTimeout(() => setToast(null), 4000); return () => clearTimeout(h); }, [toast]);
+  const hhmm = d => (d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '');
   useEffect(() => { reload(); }, [reload]);
   useEffect(() => {
     const on = () => { setHash(route()); window.scrollTo(0, 0); };
@@ -80,14 +91,19 @@ export default function App() {
           <button type="button" className="tbtn" onClick={toggleTheme} aria-label={t(theme === 'dark' ? 'theme_l' : 'theme_d')} title={t(theme === 'dark' ? 'theme_l' : 'theme_d')}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
+          <span className={`live ${live.live ? 'on' : 'off'}`} title={live.last ? t('live_upd', { h: hhmm(live.last) }) : ''}>
+            <i />{t(live.live ? 'live_on' : 'live_off')}
+          </span>
           <span className="who"><i>{role === 'dg' ? 'DG' : 'SB'}</i><span>{t(role === 'dg' ? 'user_dg' : 'user_chg')}</span></span>
         </div>
       </header>
       <main>
+        {!live.live && live.everConnected && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('live_banner', { h: hhmm(live.last) })}</span></div></div>}
         {err && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('load_err')} ({err})</span></div></div>}
         <section className="on" data-view={view}>{page}</section>
       </main>
       <AgentDrawer />
+      <div className={`toast${toast ? ' on' : ''}`} role="status" aria-live="polite">{toast}</div>
     </Ctx.Provider>
   );
 }

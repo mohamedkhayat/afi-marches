@@ -1,7 +1,10 @@
 from datetime import date
+import os
 from pathlib import Path
 
 import pytest
+
+os.environ.setdefault("AFI_TICK_SECONDS", "0")  # tests run the tick by hand (tests/test_live.py), never in a thread
 from fastapi.testclient import TestClient
 
 from afi.api import create_app

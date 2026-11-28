@@ -3,11 +3,14 @@ import os
 from datetime import date
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import importer, routes_cycle, store
+from . import importer, live, routes_cycle, store
 from .db import DateRef, Dossier, ImportBatch, make_sessionmaker
 from .routes_chat import build_router
 from .routes_drafts import router as drafts_router
@@ -24,10 +27,37 @@ class Commit(BaseModel):
     confirm_green: bool = True
 
 
+DATE_KINDS_FR = {"opening": "date d'ouverture", "eval_sent": "envoi pour évaluation", "eval_received": "réception du rapport",
+                 "signature": "signature", "tunepsInsertion": "publication TUNEPS"}
+
+
 def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
-    app = FastAPI(title="AFI Marchés")
     Session = make_sessionmaker(db_url or os.environ.get("AFI_DB", "sqlite:///afi.db"))
     fixed_today = today or (date.fromisoformat(os.environ["AFI_TODAY"]) if os.environ.get("AFI_TODAY") else None)
+    tick = live.Tick(Session, lambda: fixed_today or date.today())
+
+    @asynccontextmanager
+    async def lifespan(app):
+        tick.start()  # recompute the échéances every AFI_TICK_SECONDS (module 29)
+        yield
+        tick.stop()
+
+    app = FastAPI(title="AFI Marchés", lifespan=lifespan)
+    app.state.tick = tick
+
+    @app.middleware("http")
+    async def announce(request: Request, call_next):
+        """After a successful write, tell every open screen to refetch (a route may already have said it better)."""
+        response = await call_next(request)
+        kind = live.event_type(request.url.path)
+        if request.method != "GET" and kind and response.status_code < 400 and not getattr(request.state, "announced", False):
+            live.HUB.publish(kind, None, "Mise à jour", "تحديث", ACTOR)
+        return response
+
+    @app.get("/api/stream")
+    async def stream():
+        return StreamingResponse(live.stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     def db():
         with Session() as s:
@@ -56,15 +86,21 @@ def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
         return store.history(s, id_)
 
     @app.post("/api/dates/{id_}/confirm")
-    def confirm(id_: int, s=Depends(db)):
+    def confirm(id_: int, request: Request, s=Depends(db)):
         d = get(s, DateRef, id_)
         store.confirm_date(s, d, ACTOR)
+        label = DATE_KINDS_FR.get(d.kind, d.kind)
+        live.HUB.publish("dossier", d.dossier_id, f"{d.dossier.ref} : {label} confirmée par {ACTOR}", d.dossier.ref, ACTOR)
+        request.state.announced = True
         return store.dossier_view(d.dossier, now())
 
     @app.post("/api/dates/{id_}/correct")
-    def correct(id_: int, body: Correct, s=Depends(db)):
+    def correct(id_: int, body: Correct, request: Request, s=Depends(db)):
         d = get(s, DateRef, id_)
         store.correct_date(s, d, body.value, ACTOR, body.reason)
+        label = DATE_KINDS_FR.get(d.kind, d.kind)
+        live.HUB.publish("dossier", d.dossier_id, f"{d.dossier.ref} : {label} corrigée par {ACTOR}", d.dossier.ref, ACTOR)
+        request.state.announced = True
         return store.dossier_view(d.dossier, now())
 
     @app.post("/api/import/preview")

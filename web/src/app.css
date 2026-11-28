@@ -538,3 +538,9 @@ body:not(.agent-docked) main{padding-bottom:76px}  /* keeps the last button clea
 .sheet .para-btn{margin-inline-start:6px;padding:0 6px;border:1px solid transparent;border-radius:4px;background:none;font:600 11px/1.6 inherit;color:var(--blue);cursor:pointer;opacity:.35}
 .sheet .para-edit:hover .para-btn,.sheet .para-btn:focus-visible{opacity:1;border-color:color-mix(in srgb,var(--blue) 40%,transparent)}
 @media (hover:none){.sheet .para-btn{opacity:1}}
+
+/* live status (module 29) */
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--bar-ink-2,#B8CBDA);white-space:nowrap}
+.live i{width:7px;height:7px;border-radius:50%;background:#8A9FAF}
+.live.on i{background:#4DB37B;box-shadow:0 0 0 3px rgba(77,179,123,.25)}
+.live.off i{background:#F2733F}

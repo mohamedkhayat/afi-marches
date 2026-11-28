@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onLive } from '../live.js';
 import { Crumb, Icon, Track, api, dmy, fmtAmt, inputStyle, useApp } from '../lib.jsx';
 import DraftSheet from '../components/DraftSheet.jsx';
 
@@ -130,6 +131,8 @@ export default function Dossier({ id }) {
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(new Set());
   useEffect(() => { api(`/api/dossiers/${id}`).then(setD).catch(e => setError(e.message)); }, [id]);
+  // module 29: a change anywhere (a colleague, the tick) refetches this dossier
+  useEffect(() => onLive(() => { api(`/api/dossiers/${id}`).then(setD).catch(() => {}); }), [id]);
   const [docs, setDocs] = useState([]);
   const [drafts, setDrafts] = useState([]);
   const [sel, setSel] = useState(null);
