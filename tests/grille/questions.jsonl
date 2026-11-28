@@ -1,5 +1,5 @@
 {"line": "intention", "lang": "fr", "turns": ["Je veux préparer un marché."], "tools": [], "must": ["?"], "must_not": []}
-{"line": "intention", "lang": "fr", "turns": ["Je cherche un terrain pour une usine à Sousse."], "tools": [], "refused": true, "must": ["marchés"], "must_not": []}
+{"line": "intention", "lang": "fr", "turns": ["Je cherche un terrain pour une usine à Sousse."], "tools": [], "must": ["terrain", "superficie", "?"], "must_not": ["Je peux vous aider sur les marchés publics de l'AFI. Précisez votre besoin"]}
 {"line": "multilingue", "lang": "fr", "turns": ["L'AFI souhaite acquérir 50 ordinateurs pour 150 000 dinars TTC. Quelle procédure ?"], "tools": ["prepare"], "must": ["art. 50"], "must_not": []}
 {"line": "multilingue", "lang": "ar", "turns": ["تريد الوكالة اقتناء 50 حاسوبا بمبلغ 150 ألف دينار. ما هي الإجراءات؟"], "tools": ["prepare"], "must": ["50"], "must_not": []}
 {"line": "multilingue", "lang": "en", "turns": ["AFI wants to buy 50 computers for 150,000 TND including tax. Which procedure applies?"], "tools": ["prepare"], "must": ["50"], "must_not": []}

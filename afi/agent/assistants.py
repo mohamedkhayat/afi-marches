@@ -53,6 +53,9 @@ REGISTRY = {
         ]}, ("prorogation", "convocation", "relance_evaluation", "synthese_dg"),
         "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required.",
     ),
+    "foncier": Assistant("foncier", "Assistant foncier", "مساعد الأراضي الصناعية",
+        "Recherche et commercialisation des terrains et lots industriels de l'AFI (zone, superficie, prix, activité) "
+        "— exemple d'extension à implémenter", {}, (), "Assistant en préparation."),
     "recrutement": Assistant("recrutement", "Assistant recrutement", "مساعد الانتداب",
         "Processus de recrutement — exemple d'extension à implémenter", {}, (), "Assistant en préparation."),
 }

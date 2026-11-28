@@ -172,3 +172,21 @@ def test_prepare_is_dated_from_the_app_day(monkeypatch):
     with sessions() as session:
         turn = reply(None, "50 ordinateurs", session=session, client=fake, today=date(2026, 11, 28))
     assert seen["today"] == date(2026, 11, 28) and turn["missing"] == ["amount_ttc"]
+
+
+def test_a_land_search_is_understood_and_clarified_not_refused():
+    # The jury grid's own example for « Compréhension de l'intention ».
+    sessions = make_sessionmaker("sqlite://")
+    message = "Je cherche un terrain pour installer une usine dans la région de Sousse."
+    fake = FakeModelClient([detect(message), {"in_scope": True, "calls": [], "missing": ["superficie", "budget", "activite"],
+        "text": "Vous cherchez un terrain industriel dans la région de Sousse : c'est le rôle de l'assistant foncier.",
+        "question": "Quelle superficie, quel budget et quelle activité prévoyez-vous ?"}])
+    with sessions() as session:
+        turn = reply(None, message, session=session, client=fake)
+    assert not turn["refused"] and turn["missing"] == ["superficie", "budget", "activite"]
+    assert "terrain industriel" in turn["text"] and turn["text"].endswith("?")
+
+
+def test_the_registry_shows_where_a_land_search_belongs():
+    from afi.agent.assistants import REGISTRY
+    assert "terrains" in REGISTRY["foncier"].scope and REGISTRY["foncier"].tools == {}

@@ -293,7 +293,13 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 'Prefer calling a tool to answering from memory: a dossier question goes to compute, a legal question to '
                 'legal.answer, a selected document to extract, extract_criteria or check_pieces with its id. '
                 'Questions about the assistant itself (architecture, choices, adding an assistant) are in scope: answer them '
-                'in "text" from "about" and "registry" only, in a few short paragraphs.',
+                'in "text" from "about" and "registry" only, in a few short paragraphs. '
+                'A need that belongs to another AFI activity in "registry" (for example a search for industrial land: '
+                'terrain, lot, usine, zone industrielle) is not refused: set in_scope=true and calls=[], say in "text" '
+                'what the need is and which registry assistant handles it, put the missing information in "missing" '
+                '(use: zone, superficie, budget, activite, delai) and ask for it in one short "question". Never invent a '
+                'price, an availability or a plot. Only requests unrelated to the AFI (mathematics, general knowledge, '
+                'personal matters) are out of scope.',
                 {"message": detected["text_fr"], "scope": definition.scope, "tools": TOOL_ARGUMENTS if definition.tools else {},
                  "tool_availability": tool_availability(definition),
                  "availability_instruction": "State which capabilities are still in preparation. Never advertise unavailable tools as ready.",
@@ -308,7 +314,7 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 refused = True
                 text = "Je peux vous aider sur les marchés publics de l'AFI. Précisez votre besoin dans ce périmètre."
             else:
-                missing = plan.get("missing", [])
+                missing = [str(field) for field in plan.get("missing", [])] if isinstance(plan.get("missing"), list) else []
                 planned = plan.get("calls", [])
                 if not isinstance(planned, list) or len(planned) > 6:
                     raise ValueError("Plan d'outils invalide")
@@ -328,7 +334,13 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                         missing.extend(result.get("missing", []))
                 evidence = [compact(call) for call in calls] or conversation.focus.get("last_result", [])
                 if missing:
-                    text = plan.get("question") or ("Quel est le montant estimé TTC ?" if "amount_ttc" in missing else "Pouvez-vous préciser " + ", ".join(missing) + " ?")
+                    question = plan.get("question") or ("Quel est le montant estimé TTC ?" if "amount_ttc" in missing
+                                                        else "Pouvez-vous préciser " + ", ".join(missing) + " ?")
+                    # The need as understood, then what is missing: « vous cherchez un terrain industriel… quelle superficie ? »
+                    understood = plan.get("text") or ""
+                    text = (understood + "\n\n" + question).strip() if question not in understood else understood
+                    if language.figures(text) - known:
+                        text = question if not language.figures(question) - known else "Pouvez-vous préciser " + ", ".join(missing) + " ?"
                 elif evidence:
                     filenames = {document.id: document.filename for document in allowed_documents}
                     narrated = request_json(client,
