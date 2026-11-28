@@ -200,6 +200,7 @@ def flat(text):
     """Typography the model may not reproduce: apostrophes, guillemets, dashes, spaces (including no-break)."""
     text = unicodedata.normalize("NFKC", text or "").translate(QUOTE_MARKS)
     text = re.sub(r"\s+", " ", text)
+    text = re.sub(r"(?<=\d)[ .](?=\d{3}(?!\d))", "", text)  # 100.000, 100 000 and 100000 are one number
     return re.sub(r'\s*"\s*', '"', text).strip()
 
 
@@ -242,7 +243,9 @@ def verified(response, found):
         supported.add(article_id)
     if supported != set(citations):
         raise ValueError("Chaque article doit avoir une citation vérifiable")
-    evidence = " ".join(quote["quote"] for quote in quotes)
+    # Figures must come from the cited articles themselves (their full official text), never from elsewhere.
+    evidence = " ".join(articles()[article_id]["text_fr"] + " " + (articles()[article_id].get("text_ar") or "")
+                        for article_id in citations)
     evidence += " " + " ".join(str(articles()[article_id]["article"]) for article_id in citations)
     if not figures(response.get("text", "")) <= figures(evidence):
         raise ValueError("Réponse rejetée pour chiffre absent des citations")
@@ -256,7 +259,8 @@ def answer(question, *, at=None, client=None):
     response = request_json(client or default_client(),
         'Answer only from these articles. Return {"text":"", "citations":["exact article ids"],'
         '"quotes":[{"article":"id","quote":"verbatim supporting passage"}]}. Cite every legal claim. '
-        'Copy each quote character for character from the article text, without ellipsis inside a sentence. '
+        'Each quote is one sentence or one list item copied character for character from the article, numbers '
+        'written as in the article; use several quotes for several passages, never join or shorten them. '
         'If the passages do not answer the question, say so. Prefer regulatory sources to doctrine and internal practice.',
         {"question": question, "articles": found["articles"]})
     if response.get("status") == "unavailable":

@@ -39,8 +39,11 @@ def run_questions(path):
                 turn = response.json()
                 conversation_id = turn["conversation_id"]
                 turns.append(turn)
-            text = "\n".join(turn["text"] for turn in turns)
-            tools = {call["name"] for turn in turns for call in turn["tool_calls"]}
+            # What the user sees: the text and the blocks shown under it, not the raw tool results.
+            text = "\n".join(turn["text"] + "\n" + json.dumps(
+                [block for block in turn.get("blocks", []) if block.get("type") not in ("sources", "articles")],
+                ensure_ascii=False) for turn in turns)
+            tools ={call["name"] for turn in turns for call in turn["tool_calls"]}
             passed = (all(turn["status"] == "ok" for turn in turns)
                 and all(term in text for term in question.get("must", []))
                 and not any(term in text for term in question.get("must_not", []))

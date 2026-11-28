@@ -10,6 +10,8 @@ PROTECTED = re.compile(r"\b(?:AO|M|C)[-\s]*\d{1,3}/\d{4}\b|\d{4}-\d+/art\d+(?:@[
 
 def figures(text):
     prose = re.sub(r"(?m)^\s*\d+[.)]\s+", "", text)
+    # 150 000, 150.000 and 150000 are the same figure: thousands separators are typography, not a new value.
+    prose = re.sub(r"(?<=\d)[ .  ](?=\d{3}(?!\d))", "", prose)
     return set(FIGURE.findall(prose))
 
 

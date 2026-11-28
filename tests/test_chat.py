@@ -105,3 +105,13 @@ def test_model_down_shows_closest_articles_verbatim_and_nothing_for_out_of_scope
         maths = reply(None, "Peux-tu résoudre 2x + 5 = 15 ?", session=session,
                       client=FakeModelClient(), today=date(2026, 11, 28))
         assert maths["status"] == "unavailable" and maths["blocks"] == [] and maths["citations"] == []
+
+
+def test_recomputed_echeances_and_article_numbers_are_grounded_by_code():
+    from afi.agent import chat
+    calls = [{"name": "correct_date", "result": {"dossier": "AO EXEMPLE/2026",
+              "changed": [{"rule_id": "j120", "before": "2026-12-09", "after": "2026-12-11"}]}}]
+    text = chat.checked_facts(calls, {})
+    assert "J120" in text and "09/12/2026 → 11/12/2026" in text
+    grounded = chat.grounding('{"after": "2026-10-12", "article": "2014-1039/art29", "amount": 150000}')
+    assert {"12/10/2026", "29"} <= grounded and language.figures("150 000 DT") <= grounded
