@@ -1,22 +1,139 @@
 {
- "prorogation": {
-  "file": "prorogation.docx",
-  "rule": "j120_45",
-  "note": "Modèle provisoire rédigé le 27/11/2026, sans modèle AFI de référence : à remplacer par le courrier type de l'AFI dès qu'il est fourni.",
-  "slots": {
-   "date_lettre": {"source": "date du jour", "kind": "date"},
-   "numero_courrier": {"source": "saisie (bureau d'ordre)", "kind": "text"},
-   "soumissionnaire": {"source": "PV d'ouverture des plis (un courrier par soumissionnaire)", "kind": "text"},
-   "adresse_soumissionnaire": {"source": "offre du soumissionnaire", "kind": "text"},
-   "ref_ao": {"source": "dossier.ref", "kind": "text"},
-   "objet": {"source": "dossier.objet", "kind": "text"},
-   "date_limite": {"source": "règle : ouverture + 1 j", "kind": "date"},
-   "date_validite_actuelle": {"source": "échéance j120", "kind": "date"},
-   "duree_prorogation_jours": {"source": "saisie (proposition : 60)", "kind": "int"},
-   "date_validite_nouvelle": {"source": "date_validite_actuelle + duree_prorogation_jours", "kind": "date"},
-   "date_reponse": {"source": "saisie (proposition : date du jour + 10 j)", "kind": "date"},
-   "fonction_signataire": {"source": "saisie", "kind": "text"},
-   "signataire": {"source": "saisie", "kind": "text"}
+  "prorogation": {
+    "file": "prorogation.docx",
+    "rule": "j120_45",
+    "note": "Modèle provisoire rédigé le 27/11/2026, sans modèle AFI de référence : à remplacer par le courrier type de l'AFI dès qu'il est fourni.",
+    "slots": {
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "date"
+      },
+      "numero_courrier": {
+        "source": "saisie (bureau d'ordre)",
+        "kind": "text"
+      },
+      "soumissionnaire": {
+        "source": "PV d'ouverture des plis (un courrier par soumissionnaire)",
+        "kind": "text"
+      },
+      "adresse_soumissionnaire": {
+        "source": "offre du soumissionnaire",
+        "kind": "text"
+      },
+      "ref_ao": {
+        "source": "dossier.ref",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier.objet",
+        "kind": "text"
+      },
+      "date_limite": {
+        "source": "règle : ouverture + 1 j",
+        "kind": "date"
+      },
+      "date_validite_actuelle": {
+        "source": "échéance j120",
+        "kind": "date"
+      },
+      "duree_prorogation_jours": {
+        "source": "saisie (proposition : 60)",
+        "kind": "int"
+      },
+      "date_validite_nouvelle": {
+        "source": "date_validite_actuelle + duree_prorogation_jours",
+        "kind": "date"
+      },
+      "date_reponse": {
+        "source": "saisie (proposition : date du jour + 10 j)",
+        "kind": "date"
+      },
+      "fonction_signataire": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "convocation": {
+    "file": "convocation.docx",
+    "note": "Modèle provisoire à vérifier par l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "date_seance": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "lieu": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      }
+    }
+  },
+  "relance_evaluation": {
+    "file": "relance_evaluation.docx",
+    "note": "Modèle provisoire à vérifier par l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "date_echeance": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      }
+    }
+  },
+  "synthese_dg": {
+    "file": "synthese_dg.docx",
+    "note": "Modèle provisoire à vérifier par l'AFI.",
+    "slots": {
+      "date_lettre": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "kpis": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "classement": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      },
+      "recommandations": {
+        "source": "dossier ou saisie humaine",
+        "kind": "text"
+      }
+    }
   }
- }
 }

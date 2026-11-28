@@ -14,7 +14,7 @@ CHAT_LINES = {"intention", "multilingue", "semantique", "adaptation", "exploitat
 
 
 def test_every_grid_line_has_a_question():
-    rows = [json.loads(l) for l in QUESTIONS.read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for l in QUESTIONS.read_text(encoding="utf-8").splitlines() if l.strip()]
     assert all({"line", "lang", "turns", "tools", "must", "must_not"} <= r.keys() and r["turns"] for r in rows)
     assert CHAT_LINES <= {r["line"] for r in rows}
     assert {"fr", "ar", "en", "tn", "tn-arabizi"} <= {r["lang"] for r in rows if r["line"] == "multilingue"}

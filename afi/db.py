@@ -98,3 +98,6 @@ def make_sessionmaker(url: str) -> sessionmaker:
     engine = create_engine(url, **kw)
     Base.metadata.create_all(engine)
     return sessionmaker(engine, expire_on_commit=False)
+
+
+from .agent import models  # noqa: E402,F401 — register workstream B's tables

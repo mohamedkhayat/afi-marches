@@ -35,10 +35,13 @@ function NextStep({ d, onChange }) {
 }
 
 /** Documents and drafts: B's document module fills it; until then it says so. */
-function Documents({ id }) {
+function Documents({ dossierRef }) {
   const { t } = useApp();
   const [docs, setDocs] = useState(null);
-  useEffect(() => { api(`/api/dossiers/${id}/documents`).then(setDocs).catch(() => setDocs([])); }, [id]);
+  useEffect(() => {
+    api(`/api/dossiers/${dossierRef}/documents`).then(setDocs).catch(() => setDocs([]));
+    window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref: dossierRef } }));  // B's assistant drawer follows the open dossier
+  }, [dossierRef]);
   const drafts = (docs ?? []).filter(x => x.paragraphs);
   return (
     <div className="panel"><div className="panel-h"><h2>{t('docs_title')}</h2>{docs?.length > 0 && <span className="muted">{docs.length}</span>}</div>
@@ -136,7 +139,7 @@ export default function Dossier({ id }) {
                 </li>];
             })}</ul>
           </div>
-          <Documents id={d.id} />
+          <Documents dossierRef={d.ref} />
         </div>
         <div className="xcol">
           <NextStep d={d} onChange={changed} />

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistant marchés · AFI</title>
+<script>try{const s=localStorage.getItem('afi-theme');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same tokens as the app shell (DESIGN.md), so the panel looks identical here and in the dossier. */
+:root{
+  --paper:#F5F8FA; --surface:#FFFFFF; --sunk:#EFF3F6; --ink:#0F2A40; --ink-2:#435869; --ink-3:#586E7F;
+  --line:#D2DDE5; --hair:#E4EBF0; --bar:#0F2A40; --bar-ink:#FFFFFF; --bar-ink-2:#B8CBDA; --bar-hi:rgba(255,255,255,.12);
+  --navy:#17598B; --navy-2:#0F3F66; --blue:#0A6FA9; --primary:#17598B; --on-primary:#FFFFFF; --accent-bg:#E7F0F7;
+  --ok:#E2EFD9; --ok-line:#2F8A4F; --ok-t:#00702B; --soon:#FFF3AE; --soon-line:#C29E00; --soon-t:#715800;
+  --late:#FCE2D7; --late-line:#E94E1B; --late-t:#AE370E; --wait:#EAF0F4; --wait-line:#8A9FAF; --wait-t:#4A5F70;
+  --sel:rgba(10,111,169,.2); --draft-band:#FDF1EC; --draft-band-text:#9E3209;
+  --sh-2:0 1px 2px rgba(15,42,64,.05),0 10px 30px -8px rgba(15,42,64,.14);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#091723; --surface:#10283A; --sunk:#0B1D2B; --ink:#E3ECF2; --ink-2:#A8BBCA; --ink-3:#93A9BA;
+  --line:#26445D; --hair:#1B3448; --bar:#06121C; --bar-hi:rgba(255,255,255,.08);
+  --navy:#6AAEE3; --navy-2:#9CCBF0; --blue:#62B4EA; --primary:#2A73AD; --accent-bg:#153249;
+  --ok:#143826; --ok-line:#4DB37B; --ok-t:#8AD8A9; --soon:#373010; --soon-line:#E2C43A; --soon-t:#F0DA72;
+  --late:#42200F; --late-line:#F2733F; --late-t:#FFA17B; --wait:#16293A; --wait-line:#5F7B91; --wait-t:#A8BBCA;
+  --sel:rgba(98,180,234,.28); --draft-band:#42200F; --draft-band-text:#FFA17B;
+}}
+:root[data-theme="dark"]{
+  --paper:#091723; --surface:#10283A; --sunk:#0B1D2B; --ink:#E3ECF2; --ink-2:#A8BBCA; --ink-3:#93A9BA;
+  --line:#26445D; --hair:#1B3448; --bar:#06121C; --bar-hi:rgba(255,255,255,.08);
+  --navy:#6AAEE3; --navy-2:#9CCBF0; --blue:#62B4EA; --primary:#2A73AD; --accent-bg:#153249;
+  --ok:#143826; --ok-line:#4DB37B; --ok-t:#8AD8A9; --soon:#373010; --soon-line:#E2C43A; --soon-t:#F0DA72;
+  --late:#42200F; --late-line:#F2733F; --late-t:#FFA17B; --wait:#16293A; --wait-line:#5F7B91; --wait-t:#A8BBCA;
+  --sel:rgba(98,180,234,.28); --draft-band:#42200F; --draft-band-text:#FFA17B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 'IBM Plex Sans','IBM Plex Sans Arabic',Arial,sans-serif}
+header{height:56px;background:var(--bar);color:var(--bar-ink);padding:0 20px;display:flex;align-items:center;gap:14px}
+header a{color:var(--bar-ink);text-decoration:none;font-weight:600}
+header .crumb{color:var(--bar-ink-2);font-size:13px}
+header .sp{flex:1}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:7px;background:var(--bar-hi)}
+.seg button{height:28px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--bar-ink-2);font:inherit;font-size:12.5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:rgba(255,255,255,.18);color:var(--bar-ink);font-weight:600}
+main{max-width:1000px;margin:16px auto;padding:0 20px}
+afi-agent-panel{height:calc(100vh - 88px);min-height:520px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (max-width:640px){main{padding:0 12px;margin:12px auto}header{padding:0 12px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">AFI Marchés</a><span class="crumb" id="crumb">Assistant marchés</span><span class="sp"></span>
+  <div class="seg" role="group" aria-label="Langue">
+    <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+    <button type="button" data-lang="ar" aria-pressed="false">ع</button>
+  </div>
+  <div class="seg" role="group" aria-label="Thème">
+    <button type="button" id="theme" aria-pressed="false">◐</button>
+  </div>
+</header>
+<main><afi-agent-panel></afi-agent-panel></main>
+<script type="module" src="/js/chat.js"></script>
+<script>
+document.querySelectorAll('[data-lang]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var ar = button.dataset.lang === 'ar';
+    document.documentElement.lang = ar ? 'ar' : 'fr';
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    document.getElementById('crumb').textContent = ar ? 'مساعد الصفقات العمومية' : 'Assistant marchés';
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
+  });
+});
+document.getElementById('theme').addEventListener('click', function () {
+  var dark = !(document.documentElement.dataset.theme === 'dark' ||
+    (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches));
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  this.setAttribute('aria-pressed', String(dark));
+  try { localStorage.setItem('afi-theme', dark ? 'dark' : 'light'); } catch (e) {}
+});
+</script>
+</body>
+</html>
