@@ -4,6 +4,6 @@ import react from '@vitejs/plugin-react';
 // The build lands in afi/static so FastAPI serves the app with no extra server (SPEC: one Python service).
 export default defineConfig({
   plugins: [react()],
-  build: { outDir: '../afi/static', emptyOutDir: false  // B's agent-panel.js, chat.js and assistant.html also live in afi/static },
+  build: { outDir: '../afi/static', emptyOutDir: false },  // B's agent-panel.js, chat.js and assistant.html also live in afi/static
   server: { port: 5173, proxy: { '/api': 'http://localhost:8000' } },
 });
