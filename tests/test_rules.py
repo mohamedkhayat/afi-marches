@@ -90,3 +90,8 @@ def test_working_days_skip_weekend_and_holiday():
     # Mon 23/03/2026 − 1 j ouvrable: Sun, Sat and Fri 20/03 (Fête de l'Indépendance) are skipped
     assert rules.add_working_days(date(2026, 3, 23), -1) == date(2026, 3, 19)
     assert rules.add_working_days(date(2026, 3, 19), 1) == date(2026, 3, 23)
+
+
+def test_shared_data_files_are_well_formed():
+    from afi.check_data import check
+    assert check() == []

@@ -399,6 +399,14 @@
       <th data-i="th_reasons">Raisons</th><th data-i="th_action">Prochaine action</th><th class="num" data-i="th_score">Score</th>
     </tr></thead><tbody id="dg-body"></tbody></table></div>
     <p class="muted" style="font-size:12.5px;margin-top:10px" data-i="dg_note">Score et pondérations : paramètres internes AFI, jamais présentés comme réglementaires. Classement proposé ; la décision reste à la Direction Générale.</p>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-h"><h3 data-i="sim_title">Simuler une réunion</h3><span class="tag int" data-i="sim_tag">simulation, aucune donnée modifiée</span></div>
+      <form id="sim-form" class="pen" style="flex-direction:row;flex-wrap:wrap;align-items:flex-end">
+        <label style="display:flex;flex-direction:column;gap:4px"><span class="muted" data-i="sim_date">Date de la commission ou du CA</span><input id="sim-date" type="date" required style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)"></label>
+        <button class="btn primary" type="submit"><span data-i="sim_go">Simuler</span></button>
+      </form>
+      <div id="sim-out" aria-live="polite" style="padding:0 16px 14px"></div>
+    </div>
   </div>
 </section>
 </main>
@@ -409,7 +417,9 @@
 
 /* ---------------- i18n ---------------- */
 const I18N = {
-fr:{rail_refs:'Dates de référence',d_since:'depuis {n} j',d_lots:'{n} lot(s)',d_noamt:'non renseigné',d_ok:'confirmée',d_prov:'provisoire',d_by:'par {a}',
+fr:{sim_title:'Simuler une réunion',sim_tag:'simulation, aucune donnée modifiée',sim_date:'Date de la commission ou du CA',sim_go:'Simuler',
+sim_none:'Aucune offre n’expire avant cette réunion.',sim_n:'{n} dossier(s) dont les offres expirent avant la réunion',sim_by:'prorogation à demander au plus tard le {d}',sim_j120:'J120 le {d}',
+rail_refs:'Dates de référence',d_since:'depuis {n} j',d_lots:'{n} lot(s)',d_noamt:'non renseigné',d_ok:'confirmée',d_prov:'provisoire',d_by:'par {a}',
 d_confirm:'Confirmer',d_fix:'Corriger',d_save:'Enregistrer',d_reason:'Motif (facultatif)',d_corr:'corrigée',d_steps:'Calcul',
 dk_plan:'Date prévue au plan',dk_tunepsInsertion:'Insertion TUNEPS',dk_opening:'Ouverture des offres',dk_eval_sent:'Envoi en évaluation',dk_eval_received:'Rapport d’évaluation reçu',dk_dgAuth:'Autorisation DG',dk_cm_date:'Commission des marchés',dk_ca_date:'Conseil d’administration',dk_signature:'Signature du marché',
 cat_reglementaire:'réglementaire',cat_contractuel:'contractuel',cat_interne:'interne AFI',cat_indicatif:'indicatif',
@@ -473,7 +483,9 @@ f_ref:'Référence',f_obj:'Objet',f_amt:'Montant estimé (DT)',f_pub:'Publicatio
 im_ok:'dates nettes',im_dbt:'dates douteuses',im_hover:'Survolez une case orange pour voir la raison',im_more:'+ 17 autres lignes',im_btn_ok:'Confirmer les 61 dates nettes',im_btn_prov:'Importer les 9 douteuses comme provisoires',im_see:'Voir le plan',
 im_done1:'61 dates confirmées. Il reste 9 dates douteuses.',im_done2:'25 dossiers importés. Les 9 dates provisoires apparaissent en pointillé sur le plan et dans les dossiers.',im_conf:'confirmée',im_provd:'provisoire',
 w1:'« 08/09/25 » : 8 septembre ou 9 août ? Lu comme 08/09/2025.',w2:'« fin août » : lu comme 31/08/2026.',w3:'« 12/09 » sans année : lu comme 12/09/2025.',w4:'« sem. du 15 » : mois déduit de la ligne, lu comme 15/09/2025.',w5:'Cellule fusionnée sur deux lignes : date attribuée à C-05/2026.'},
-ar:{rail_refs:'التواريخ المرجعية',d_since:'منذ {n} يوما',d_lots:'{n} قسط',d_noamt:'غير مضمّن',d_ok:'مؤكّد',d_prov:'وقتي',d_by:'من قبل {a}',
+ar:{sim_title:'محاكاة اجتماع',sim_tag:'محاكاة، دون تغيير أي معطى',sim_date:'تاريخ اللجنة أو مجلس الإدارة',sim_go:'محاكاة',
+sim_none:'لا تنتهي صلوحية أي عرض قبل هذا الاجتماع.',sim_n:'{n} ملفات تنتهي صلوحية عروضها قبل الاجتماع',sim_by:'طلب التمديد في أجل أقصاه {d}',sim_j120:'أجل 120 يوما في {d}',
+rail_refs:'التواريخ المرجعية',d_since:'منذ {n} يوما',d_lots:'{n} قسط',d_noamt:'غير مضمّن',d_ok:'مؤكّد',d_prov:'وقتي',d_by:'من قبل {a}',
 d_confirm:'تأكيد',d_fix:'تصحيح',d_save:'حفظ',d_reason:'السبب (اختياري)',d_corr:'مصحّح',d_steps:'الحساب',
 dk_plan:'التاريخ المبرمج بالمخطط',dk_tunepsInsertion:'الإدراج على تونيبس',dk_opening:'فتح العروض',dk_eval_sent:'الإحالة على التقييم',dk_eval_received:'استلام تقرير التقييم',dk_dgAuth:'ترخيص المدير العام',dk_cm_date:'لجنة الصفقات',dk_ca_date:'مجلس الإدارة',dk_signature:'إمضاء الصفقة',
 cat_reglementaire:'ترتيبي',cat_contractuel:'تعاقدي',cat_interne:'داخلي',cat_indicatif:'تقديري',
@@ -1121,6 +1133,21 @@ function renderPA(){
     + (PA.modeles.length ? `<div class="muted">${t('pa_mod')} : ${PA.modeles.map(esc).join(', ')}</div>` : '');
 }
 
+/* ---------------- DG simulation ---------------- */
+let SIM = null;
+$('#sim-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await fetch('/api/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({meeting:$('#sim-date').value})});
+  SIM = r.ok ? await r.json() : null; renderSim();
+});
+function renderSim(){
+  const o = $('#sim-out'); if (!SIM){ o.innerHTML = ''; return; }
+  o.innerHTML = !SIM.expiring.length ? `<p class="muted">${t('sim_none')}</p>`
+    : `<p><b>${t('sim_n', {n:SIM.expiring.length})}</b></p><ul class="dls" style="padding:0">${SIM.expiring.map(x => `<li><span class="sw ${x.provisional ? 'prov' : 'late'}"></span>
+      <span><b>${esc(x.ref)}</b><small dir="auto">${esc(x.objet)}</small></span><span style="text-align:end"><span class="st late">${t('sim_by', {d:dmy(x.prorogation_by)})}</span><small class="muted" style="display:block">${t('sim_j120', {d:dmy(x.j120)})}</small></span></li>`).join('')}</ul>
+      <ul class="muted" style="font-size:12.5px;margin:8px 0 0;padding-inline-start:18px">${SIM.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
+}
+
 /* ---------------- direction générale ---------------- */
 let DG = [];  // filled by load() from /api/dg/critical
 function renderDG(){
@@ -1133,7 +1160,7 @@ function renderDG(){
     : `<tr class="empty"><td colspan="6">${t('dg_empty')}</td></tr>`;
 }
 function renderAll(){
-  syncTheme(); counts(); renderDG(); renderX(); renderPA(); renderDossier(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
+  syncTheme(); counts(); renderDG(); renderX(); renderPA(); renderDossier(); renderSim(); renderSide(); renderTable(); renderTracks(); fillActs(); refresh(); drawPlan();
   $$('.edit.done .s').forEach(s => s.textContent = t(s.closest('.edit').classList.contains('refused') ? 's_refused' : 's_applied'));
   if (impStage){ $('#okmsg-t').textContent = t(impStage === 2 ? 'im_done2' : 'im_done1'); $$('#itbl td.c-prov small').forEach(s => s.textContent = t('im_provd')); }
   if (!pop.hidden && popChip) openPop(popChip);

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from . import criteria, dg, execution, passation, procedure, store
+from . import criteria, dg, execution, passation, procedure, simulate, store
 from .db import Dossier
 
 
@@ -20,6 +20,10 @@ class Need(BaseModel):
     amount_ttc: float | None = Field(None, ge=0)
     lots: int | None = None
     urgent: bool = False
+
+
+class Simulation(BaseModel):
+    meeting: date
 
 
 class CriteriaCheck(BaseModel):
@@ -84,9 +88,16 @@ def router(db, now) -> APIRouter:
             raise HTTPException(503, "agent indisponible : extraction des offres non disponible")
         return criteria.score_offers(extract_criteria(body.cdc_id), extract_offers(body.offer_ids))
 
+    def views(s):
+        today = now()
+        return [store.dossier_view(d, today) for d in s.scalars(select(Dossier).order_by(Dossier.id))]
+
     @r.get("/dg/critical")
     def critical(s=Depends(db)):
-        today = now()
-        return dg.critical([store.dossier_view(d, today) for d in s.scalars(select(Dossier).order_by(Dossier.id))])
+        return dg.critical(views(s))
+
+    @r.post("/simulate")
+    def simulation(body: Simulation, s=Depends(db)):
+        return simulate.simulate(views(s), body.meeting, now())
 
     return r
