@@ -20,7 +20,7 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 
 ## State at handoff (28/11)
 
-- **App:** FastAPI + SQLAlchemy 2 (SQLite) + openpyxl, managed with uv (Python 3.13). Vanilla JS front end in `afi/static/index.html`, no build step.
+- **App:** FastAPI + SQLAlchemy 2 (SQLite) + openpyxl, managed with uv (Python 3.13). React front end (Vite) in `web/`, built into `afi/static/` and served by FastAPI. Rebuild after editing: `npm --prefix web install` once, then `npm --prefix web run build`; live dev: `npm --prefix web run dev` (port 5173, proxies `/api` to 8000).
   - `afi/importer.py`: tracker preview (orange flags, formula artifacts, recomputed `#NUM!`).
   - `afi/store.py`: commit, portfolio, dossier view, confirm and correct with an audit log.
   - `afi/rules.py`: the rules engine, pure functions; parameters come from `data/rules.json`.
@@ -44,7 +44,7 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 | Owner | Contract |
 |---|---|
 | A | `afi.procedure.check_procedure(category, amount_ttc) -> dict` with `eligible: bool` and `commission` (`"cas"` inside an art. 50 range). `category` is a `thresholds.json` id. |
-| A | `afi.criteria.compare_criteria(published, used) -> {added, changed, removed}`, pure. `afi.criteria.check_criteria` calls B's `extract_criteria` on both documents, then compares. A owns the route and `afi/static/js/criteria.js`. |
+| A | `afi.criteria.compare_criteria(published, used) -> {added, changed, removed}`, pure. `afi.criteria.check_criteria` calls B's `extract_criteria` on both documents, then compares. A owns the route and its view in `web/src/`. |
 | B | `afi.agent.extract.extract_criteria(document_id) -> list[Criterion]`, where `Criterion = {name, sub, weight, threshold, quote, page}`. A stub returning the fixture lists exists by H1. |
 | A | `rules.compute` handles facts `reception_definitive` (→ `rd_soumission`, +90 days) and `rd_pieces_completes` (→ `rd_examen`, +20 days), each independently (art. 104). |
 | B | `afi.agent.legal.answer(question) -> dict` with `citations` and `retrieved` (lists of article ids from `articles.jsonl`). Every citation must be in `retrieved`. |
@@ -137,7 +137,7 @@ Full rules are in SPEC.md, "GPU sharing with Project 1". In short:
 - **Write only the files your workstream owns** (listed in SPEC.md). The three shared files take one-line additions only:
   - `afi/api.py`: `app.include_router(...)`;
   - `afi/db.py`: import your model module;
-  - `afi/static/index.html`: a nav link.
+  - `web/src/App.jsx`: a route and a nav entry (B's pages and the chat panel go in `web/src/`, one component file each).
 - **Stubs by H1:** every function another workstream calls exists and returns canned data.
 - **Keep the suite green** on your branch before every checkpoint.
 - **Confidentiality:** no supplier name, amount or offer from AFI files goes into `data/`, tests, commits, prompts sent off-machine, or screenshots for the pitch. Tests use dates; the acceptance test scans `data/` for supplier names.
