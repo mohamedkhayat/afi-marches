@@ -8,11 +8,24 @@ FIGURE = re.compile(r"(?<!\w)\d+(?:[.,/\-]\d+)*(?:\s*[%‰])?(?!\w)")
 PROTECTED = re.compile(r"\b(?:AO|M|C)[-\s]*\d{1,3}/\d{4}\b|\d{4}-\d+/art\d+(?:@[\d-]+)?|(?<!\w)\d+(?:[.,/\-]\d+)*(?:\s*[%‰])?(?!\w)")
 
 
+DAY_FIRST = re.compile(r"(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})(?!\d)")
+
+
 def figures(text):
     prose = re.sub(r"(?m)^\s*\d+[.)]\s+", "", text)
+    # 12/01/2027, 12-01-2027, 12.01.2027 and 2027-01-12 are one date: compare them in ISO form.
+    prose = DAY_FIRST.sub(lambda m: f"{m[3]}-{int(m[2]):02d}-{int(m[1]):02d}", prose)
     # 150 000, 150.000 and 150000 are the same figure: thousands separators are typography, not a new value.
     prose = re.sub(r"(?<=\d)[ .  ](?=\d{3}(?!\d))", "", prose)
-    return set(FIGURE.findall(prose))
+    prose = re.sub(r"(?<=\d),(?=\d{3}(?![\d,]))", "", prose)
+    return {canonical(token) for token in FIGURE.findall(prose)}
+
+
+def canonical(token):
+    """« 60 % », « 60% » and « 60,0 % » are one value; so are 60.0 and 60, and 85,33 and 85.33."""
+    token = re.sub(r"\s+", "", token)
+    token = re.sub(r"^(\d+),(\d+)(?=[%\u2030]?$)", r"\1.\2", token)  # French decimal comma
+    return re.sub(r"^(\d+)[.,]0+(?=[%‰]?$)", r"\1", token)
 
 
 def mask(text):

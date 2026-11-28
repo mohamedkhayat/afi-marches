@@ -52,6 +52,7 @@ TOOLS = {name: deferred(module, function) for name, module, function in [
     ("extract_offers", "afi.agent.extract", "extract_offers"),
     ("toc", "afi.agent.legal", "toc"), ("open_articles", "afi.agent.legal", "open_articles"),
     ("correct_date", "afi.proposals", "correct_from_conversation"),
+    ("compare_offers", "afi.agent.checks", "compare_offers"), ("check_criteria", "afi.agent.checks", "check_criteria"),
 ]}
 LEGAL = ("legal.answer", "toc", "open_articles")
 RULE = "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required."
@@ -73,7 +74,8 @@ REGISTRY = {
         "Programmation ; définition du besoin ; estimation ; choix et sécurisation de la procédure et de la commission ; "
         "préparation et vérification des dossiers ; publicité ; réception et ouverture des offres ; évaluation et "
         "comparaison des offres ; avis et attribution ; approbation, signature et notification",
-        pick("prepare", "check_procedure", "check_pieces", "extract", "extract_criteria", "extract_offers", "score_offers",
+        pick("prepare", "check_procedure", "check_pieces", "compare_offers", "check_criteria", "extract", "extract_criteria",
+             "extract_offers", "score_offers",
              "compute", "correct_date", "draft", *LEGAL),
         ("convocation", "prorogation", "relance_evaluation"), RULE, parent="marches",
     ),

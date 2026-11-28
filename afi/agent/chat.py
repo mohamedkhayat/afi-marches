@@ -72,7 +72,11 @@ TOOL_ARGUMENTS = {
              "synthese_dg). Arguments: {modele}",
     "toc": "Browse the decree's table of contents. Arguments: {node_id}",
     "open_articles": "Open decree articles by id. Arguments: {ids}",
-    "score_offers": "Score offers on the published criteria, as a proposal. Arguments: {criteria, offers}",
+    "score_offers": "Score offers on criteria and offers you already have. Prefer compare_offers. Arguments: {criteria, offers}",
+    "compare_offers": "Compare and score selected offers on the criteria and weights published in a selected cahier des "
+                      "charges, as a proposal for the commission. Use for « compare les offres ». Arguments: {cdc_id, offer_ids}",
+    "check_criteria": "Check that a selected evaluation report uses only the criteria and weights published in a selected "
+                      "cahier des charges (criteria added, changed or removed). Arguments: {cdc_id, report_id}",
     "correct_date": "Record a date the user explicitly corrects; dependent échéances are recomputed. Arguments: "
                     "{kind: opening|eval_sent|eval_received, value: YYYY-MM-DD}",
 }
@@ -136,6 +140,7 @@ def compact(call):
 def grounding(evidence):
     """Figures the narrator may show: those in the results, article numbers of cited ids, ISO dates as dd/mm/yyyy."""
     found = language.figures(evidence) | set(re.findall(r"/art(\d+)", evidence))
+    found |= {figure + "%" for figure in found if re.fullmatch(r"\d+(?:[.,]\d+)?", figure)}  # a weight 60 is « 60 % »
     found |= {f"{day}/{month}/{year}" for year, month, day in re.findall(r"(\d{4})-(\d{2})-(\d{2})", evidence)}
     return found
 
@@ -152,6 +157,33 @@ def checked_facts(calls, filenames):
             for change in result["changed"]:
                 label = rules_engine.RULES.get(change["rule_id"], {}).get("fr", change["rule_id"])
                 lines.append(f"- {label} : {french_date(change['before'])} → {french_date(change['after'])}")
+        if call.get("name") == "check_criteria" and "added" in result:
+            for row in result["added"]:
+                lines.append(f"- Critère ajouté après publication : {row['name']}"
+                             + (f" ({row['weight']:g} %)" if row.get("weight") is not None else "") + " — absent du cahier des charges")
+            for row in result.get("changed", []):
+                before, after = row["published"], row["used"]
+                lines.append(f"- Pondération modifiée : {before['name']} {before.get('weight'):g} % → {after.get('weight'):g} %"
+                             if before.get("weight") is not None and after.get("weight") is not None
+                             else f"- Critère modifié : {before['name']} ({', '.join(row['fields'])})")
+            for row in result.get("removed", []):
+                lines.append(f"- Critère publié absent du rapport : {row['name']}")
+            if not (result["added"] or result.get("changed") or result.get("removed")):
+                lines.append("- Le rapport reprend exactement les critères et pondérations publiés.")
+        if call.get("name") == "compare_offers" and "table" in result:
+            for method in result.get("methods", []):
+                lines.append(f"- Note du {method['criterion'].lower()} selon le cahier des charges : « {method['method']} »")
+            if result.get("ranking"):
+                totals = {row["supplier_label"]: row["total"] for row in result["table"]}
+                lines.append("Classement proposé sur les critères publiés : "
+                             + " ; ".join(f"{rank}. {label} ({totals[label]:g}/100)" for rank, label in enumerate(result["ranking"], 1)))
+            for name in result.get("unscored", []):
+                lines.append(f"- {name} : aucune note ni méthode publiée, aucun classement proposé")
+            for row in result.get("arithmetic", []):
+                lines.append(f"- Erreur de calcul à vérifier : {row['supplier_label']} déclare {row['declared']:g}, calcul {row['calc']}")
+            for row in result.get("low_offers", []):
+                lines.append(f"- Offre potentiellement anormalement basse : {row['supplier_label']} — {row['note']}")
+            lines.append("Proposition : la commission évalue, décide et signe son PV.")
         if call.get("name") == "extract":
             for proposal in result.get("proposals", []):
                 source = proposal.get("source") or {}
@@ -196,8 +228,9 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
     dossier = documents.dossier_by_ref(session, focus["dossier"]) if focus.get("dossier") else None
     if name in {"compute", "draft", "correct_date"} and dossier is None:
         return {"missing": ["dossier"], "question": "Quel dossier souhaitez-vous consulter ?"}
-    if name in {"extract", "extract_criteria", "check_pieces", "extract_offers"}:
-        ids = arguments.get("document_ids", [arguments.get("document_id")])
+    if name in {"extract", "extract_criteria", "check_pieces", "extract_offers", "compare_offers", "check_criteria"}:
+        ids = [value for key in ("document_id", "cdc_id", "report_id") if (value := arguments.get(key)) is not None]
+        ids += [value for key in ("document_ids", "offer_ids") for value in arguments.get(key) or []]
         if not ids or not set(ids) <= set(selected):
             raise ValueError("Choisissez les documents que l'assistant peut lire")
         for document_id in ids:
@@ -298,7 +331,8 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 'Set "assistant" to the specialist in "specialists" whose scope fits the request; leave it empty otherwise. '
                 'A prepare tool with incomplete input can return missing fields. Never invent a financial amount or contract clause. '
                 'Prefer calling a tool to answering from memory: a dossier question goes to compute, a legal question to '
-                'legal.answer, a selected document to extract, extract_criteria or check_pieces with its id. '
+                'legal.answer, a selected document to extract, extract_criteria or check_pieces with its id; offers and a '
+                'cahier des charges to compare_offers; an evaluation report and a cahier des charges to check_criteria. '
                 'Questions about the assistant itself (architecture, choices, adding an assistant) are in scope: answer them '
                 'in "text" from "about" and "registry" only, in a few short paragraphs. '
                 'A need that belongs to another AFI activity in "registry" (for example a search for industrial land: '
