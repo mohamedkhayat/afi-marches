@@ -47,7 +47,7 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 ## Setup on a new machine
 
 ```bash
-git clone <repo> && cd <repo>
+git clone git@github.com:mohamedkhayat/afi-marches.git && cd afi-marches
 uv sync
 ```
 
