@@ -15,3 +15,4 @@ __pycache__/
 .impeccable/
 data/veille/snapshots/*.tmp
 tests/grille/last_run.json
+runs/

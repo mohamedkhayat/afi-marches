@@ -4,6 +4,11 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 
 **What wins points:** the jury grid (`Guide d'évaluation_AgenticHack.xlsx`, at the repo root, untracked). The jury types or speaks the grid's questions to the assistant live. SPEC.md, "Jury grid coverage", maps each grid line to its stories and owner, and `tests/grille/questions.jsonl` holds the questions. When a feature and a grid line compete for time, the grid line wins.
 
+**The spec is living: start now, expect changes.** Parts of SPEC.md will move during the hackathon, mostly the models, the GPU plan and the distillation step. Each change is logged at the top of SPEC.md under "Changes", newest first.
+- Pull `main` and read that log before each checkpoint and whenever your human says the spec moved.
+- If code, tests and spec disagree, ask your human; don't pick one yourself.
+- Contracts pinned by tests (table below) change only after a message to the whole team.
+
 **Your workstream:** ask your human whether you are A (rules, passation, execution, DG and integration) or B (the assistant, documents, legal library and data) before writing code.
 
 ## Read first, in this order
@@ -94,23 +99,33 @@ Not from Drive:
 ## Models (workstream B owns the client; everyone else uses the fake client)
 
 - **Endpoint:** llama-swap at `http://100.80.43.34:8080/v1` over Tailscale (host `mohamed-pc`). The API key is shared by hand and never committed.
-- **Proposed env names:** `AFI_LLM_BASE_URL`, `AFI_LLM_API_KEY`, `AFI_LLM_MAIN`, `AFI_LLM_JUDGE`, `AFI_LLM_OCR`, `AFI_DERJA_URL` (Project 1's derja service). Model names live in config, never in code.
+- **Proposed env names:** `AFI_LLM_BASE_URL`, `AFI_LLM_API_KEY`, `AFI_LLM_MAIN`, `AFI_LLM_JUDGE`, `AFI_LLM_OCR`, `AFI_TRACES`. Model names live in config, never in code.
 - **Candidate models:**
-  - main: `gemma4-31b` in llama-swap (`google/gemma-4-31B-it`), the same model Project 1 uses to build its derja dataset; `gemma-4-12B-it` if VRAM is short at serving time; fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
-  - derja and arabizi: Project 1's fine-tune of `gemma-4-12B-it`, served by Project 1 at `AFI_DERJA_URL`. Without it, the main model reads and writes derja itself (SPEC module 19);
+  - main: `gemma4-31b` in llama-swap (`google/gemma-4-31B-it`), shared with Project 1. `gemma4-31b-no-think` is there for faster extraction, and its vision input reads scanned pages. Fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
+  - derja and arabizi: the main model itself (SPEC module 19). There is no separate derja service and no `AFI_DERJA_URL`;
+  - later, maybe: a `gemma-4-12B-it` LoRA distilled from both projects' traces. It replaces the 31B at H18–H19 only if it passes the gate, by changing `AFI_LLM_MAIN`. Project 2 supplies traces (SPEC module 25) and does no training;
   - judge: `d1-3b` (not a chat model: `POST /v1/systemone` with `"model": "d1-3b"`);
   - OCR: `minicpm-v-4.7-1b`;
   - speech: faster-whisper `small` locally. No Whisper model is in llama-swap.
-- **The main model and d1-3b need a shared llama-swap group** with `swap: false`, otherwise every judge call unloads the main model. Only the GPU owner's human changes the llama-swap config, inside a Project 2 window.
-- **A never needs the GPU.** A develops against the fake client. B uses the fake client too, except inside a GPU window.
+- **The main model and d1-3b need a shared llama-swap group** with `swap: false`, otherwise every judge call unloads the main model. Only the GPU owner's human changes the llama-swap config.
+- **A never needs the GPU.** A develops against the fake client. B tests on the fake client and uses the real model whenever the GPU check passes.
 - **No model, no crash:** every call has a timeout and returns a typed "agent indisponible" result (story 100).
 
 ## GPU: shared, borrowed, never taken
 
-The RTX 5090 behind llama-swap also serves Project 1. Project 1 generates its derja dataset with `gemma-4-31B-it` (about H1–H3), then fine-tunes `gemma-4-12B-it` (about H3–H7). Assume the card is busy until H7. Planned Project 2 windows: H8–H10, H12–H14 and H18–H22, confirmed with Project 1 at H0. Full rules in SPEC.md, "GPU sharing with Project 1". In short:
+The RTX 5090 behind llama-swap serves one `gemma4-31b` to both projects. Project 1 also runs data generation on it from H1. Estimated plan (it will move; see SPEC.md "Changes"):
+- H1–H14: shared serving, so B may call the real model;
+- H14–H15: trace generation, busy;
+- H15–H18: training the shared 12B, busy;
+- H18–H19: the gate;
+- H19–H24: the chosen model is served.
+
+Full rules are in SPEC.md, "GPU sharing with Project 1". In short:
 
 - **Never take it.** Do not load, unload, swap or stop models, edit the llama-swap config, kill or pause host processes, or start training, bulk embedding or other long GPU jobs.
-- **Check first.** Before any real model call (tests never make one), `GET http://100.80.43.34:8080/running` with `Authorization: Bearer $AFI_LLM_API_KEY`. Anything loaded other than the Project 2 models you are about to call, a call that would load a model, or no answer: the GPU is busy.
+- **Check first.** Before any real model call (tests never make one), `GET http://100.80.43.34:8080/running` with `Authorization: Bearer $AFI_LLM_API_KEY`.
+  - Only `gemma4-31b` loaded (plus `d1-3b` once grouped): short calls are fine.
+  - Anything else loaded, nothing loaded (your call would load a model), or no answer: the GPU is busy.
 - **Busy: do something else** from your list on the fake client (tests, UI, data, docs). No polling, no retry loops.
 - **Need it: ask your human.** Say what for, which model, how long and roughly how much VRAM. Your human asks the Project 1 team and tells you when your window starts and ends. Use the real model only inside that window.
 - **Prefer the CPU:** decree embeddings with a small CPU model, cached in a gitignored file; faster-whisper on CPU.

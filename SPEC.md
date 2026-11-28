@@ -1,6 +1,21 @@
 # Spec: AFI Marchés, the procurement follow-up agent
 
-Status: ready-for-agent · 28/11/2026 · Hackathon AGENTIC (ESPRIT, 28–29/11/2026, 24 hours), Project 2 "Cycle de vie des marchés publics"
+Status: ready-for-agent, **living** · 28/11/2026 · Hackathon AGENTIC (ESPRIT, 28–29/11/2026, 24 hours), Project 2 "Cycle de vie des marchés publics"
+
+> **This spec will change during the hackathon.** Start work now on what is written. Parts are still moving, mainly the models, the GPU plan and the distillation step (see [Changes](#changes)), and new changes land on `main`. For coding agents:
+> - Pull `main` and re-read [Changes](#changes) before each checkpoint and whenever your human says the spec moved.
+> - If the code, the tests and this spec disagree, stop and ask your human. Don't pick one yourself.
+> - Contracts pinned by tests (HANDOFF.md, "Contracts the tests already pin") change only after a message to the whole team. Everything else can shift; keep model names, URLs and GPU timings in config, never in code.
+
+## Changes
+
+Newest first. Each entry says what moved and who it affects.
+
+- **28/11, models and GPU (affects B, and A's timeline).** Both projects now run on `gemma4-31b`. After both H14 merges, a single LoRA of `gemma-4-12B-it` is distilled from the 31B's traces on both projects and replaces the 31B at H18–H19 only if it passes a gate (Project 1's ADR 0002). Consequences:
+  - There is no separate derja service from Project 1 any more, and `AFI_DERJA_URL` is gone. The main model reads and writes derja and arabizi itself (module 19).
+  - The card is no longer busy H1–H7. From H1, B may call `gemma4-31b` whenever the GPU check passes. It is busy H14–H18 (trace generation, then training).
+  - B adds conversation traces and a headless runner (module 25), because Project 2's traces feed the shared fine-tune.
+  - Swapping in the 12B is a change to `AFI_LLM_MAIN` only.
 
 The work is split into two workstreams (see [Work split](#work-split-24-hours-two-people-with-coding-agents)), one person each, each driving a coding agent in parallel. The team has four people: two build Project 1 (Dalila, the headline project, in its own repo), two build this one, and the Project 1 lead also supervises Project 2. Both projects share the GPU (see [GPU sharing](#gpu-sharing-with-project-1)). Requirement references (BF01–BF18, §VI, §XIII, Annexe 1) point to the AFI brief « CC_AFI_assistant AI vérifiée ».
 
@@ -31,7 +46,7 @@ A local web application that follows each dossier from the annual plan to final 
   - asks for what is missing instead of guessing (« 50 ordinateurs : quel montant estimé ? »);
   - takes corrections into account and says which result changed;
   - answers in detail, then as a short synthesis or a table on request;
-  - understands French, Arabic, English, Tunisian derja and arabizi, typed or dictated, through Project 1's derja layer;
+  - understands French, Arabic, English, Tunisian derja and arabizi, typed or dictated, through the main model's language layer (module 19);
   - refuses politely what is outside public procurement and restates what it can do.
 
   It answers by calling the app's own functions (rules engine, procedure check, execution analysis, DG ranking, legal library, documents), so every figure comes from code or from a quoted document, never from the model's memory.
@@ -55,7 +70,7 @@ A local web application that follows each dossier from the annual plan to final 
   - garanties and réceptions;
   - pénalités indicatives computed from the marché's own CCAP clause.
 - **Everything runs on AFI-controlled hardware.** Confidential offers never leave the building. For the demo, models run on a home RTX 5090 reached over Tailscale.
-- **FR/AR interface on every page,** with full RTL. The agent understands written and dictated Tunisian derja and arabizi (Project 1's fine-tuned derja layer, falling back to the main model).
+- **FR/AR interface on every page,** with full RTL. The agent understands written and dictated Tunisian derja and arabizi through the main model (`gemma4-31b`, or the distilled 12B if it passes the gate).
 - **The agent works before anyone asks (morning sweep).** Every morning it runs the rules on the whole portfolio and drafts the next document for each alert. Staff open « 3 brouillons prêts », see every step the agent took, and approve each draft with one click.
 - **It protects the process.** It checks that the evaluation report uses only the criteria and weights published in the cahier des charges (BF09), checks dossier pieces against art. 29/30 (BF06), checks the procédure simplifiée thresholds of art. 50 (BF04) and names the competent commission (BF05).
 - **The DG can simulate.** "If the commission meets on date X, which offers expire first?" The rules engine answers, and the simulation is saved as a document (« simulations documentées »).
@@ -69,7 +84,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
 | Grid line | What the jury does | Our answer | Stories | Owner |
 |---|---|---|---|---|
 | Intention | vague request (« un terrain pour usine à Sousse », « préparer un marché ») | clarifying questions listing what is missing; nothing invented | 135, 136 | B |
-| Multilingue | the same question in FR, AR, EN, derja, arabizi | language and script detected, answer in the user's language; derja through Project 1's layer | 137 | B |
+| Multilingue | the same question in FR, AR, EN, derja, arabizi | language and script detected, answer in the user's language and script, through the main model | 137 | B |
 | Compréhension sémantique | « Et concernant ce même marché, quelles sont les prochaines étapes ? » | conversation memory: the dossier in focus, the last results | 138 | B |
 | Adaptation | detailed answer, then « Résume-moi les étapes sous forme de tableau » | the same content re-rendered as a synthesis or a table | 139 | B |
 | Reconnaissance vocale | dictates procurement terms (prorogation, cautionnement, PV d'ouverture) | faster-whisper with a domain vocabulary prompt; transcript shown and editable | 58, 140 | B |
@@ -316,19 +331,19 @@ The grid has no weights, so every line counts. Each line is tested by a question
 - **Front end:** a port of the approved prototype into plain HTML, CSS and JS modules (no build step, no framework). The prototype is already the design and already vanilla JS, so the port replaces its inline data with API calls. React was considered and dropped: it would mean a rewrite in 24 hours for no visible gain.
 - **Models:** all local, served by llama-swap on the 5090 over Tailscale, behind one OpenAI-compatible model client with the base URL in config.
   - a main instruction model for the conversation, tool calls, extraction, drafting, edit proposals and legal answers;
-  - Project 1's derja layer for derja and arabizi (see below);
+  - the same main model for derja and arabizi (module 19);
   - d1-3B as the fact-check judge;
   - a Whisper-family model for derja speech-to-text;
   - an OCR step that handles Arabic.
 
   Checked on 27/11: llama-swap answers at `http://100.80.43.34:8080/v1` (Tailscale name `mohamed-pc`). It needs an API key, which is shared by hand and never committed. Candidates:
-  - main: `google/gemma-4-31B-it` (Apache-2.0, QAT Q4_0 GGUF, about 18 GB of weights), chosen for its multilingual strength. Project 1 uses the same model to generate and clean its derja dataset, so when both projects are loaded the card holds one main model, not two. Already in llama-swap as `gemma4-31b` (checked 28/11). Fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
-  - derja layer: Project 1's QLoRA fine-tune of `google/gemma-4-12B-it`, served by Project 1 over HTTP (`AFI_DERJA_URL`). Project 2 calls it to read derja and arabizi into French and to write answers back in the user's script. When it is absent or busy, the main model does both, and the fallback is recorded in the conversation trace;
+  - main: `google/gemma-4-31B-it` (Apache-2.0, QAT Q4_0 GGUF, about 18 GB of weights), chosen for its multilingual strength. In llama-swap as `gemma4-31b`, with `gemma4-31b-no-think` for faster extraction (checked 28/11; its vision input works on scanned pages). Project 1 serves the same model, so the card holds one main model for both projects, not two. Fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
+  - candidate replacement: one LoRA of `google/gemma-4-12B-it` distilled from the 31B's traces on both projects (Project 1's ADR 0002). It replaces the 31B at H18–H19 only if it scores at least about 90 % of the 31B on this project's grid questions and Project 1's derja test set, with 100 % of figures preserved. Otherwise the demo stays on the 31B. For this app the swap is a change to `AFI_LLM_MAIN` only;
   - judge: `d1-3b` (about 4 GB; not a chat model, `POST /v1/systemone`);
   - OCR: `minicpm-v-4.7-1b`;
   - speech: faster-whisper `small` is cached locally, but no Whisper model is in llama-swap.
 
-  The main model and d1-3b are not in a shared llama-swap group yet, so every judge call would unload the main model. A shared group (`swap: false`) is set up by the GPU owner's human when Project 2 has its GPU window, never by an agent and never while Project 1 is using the card (see [GPU sharing](#gpu-sharing-with-project-1)).
+  The main model and d1-3b are not in a shared llama-swap group yet, so every judge call would unload the main model. A shared group (`swap: false`) is set up by the GPU owner's human, never by an agent (see [GPU sharing](#gpu-sharing-with-project-1)).
 
   Exact model names live in config, not code.
 - **Graceful degradation:** each model call has a timeout. On failure, the API returns a typed "agent indisponible" result, never an exception page. Nothing outside the agent depends on a model.
@@ -468,7 +483,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
     - **Clarification:** a tool that lacks an argument returns `missing: [...]`; the agent turns it into one short question.
     - **Scope guard:** the assistant's `scope` is checked before any tool call. Out-of-scope requests get a polite refusal in the user's language that restates the scope. Text from uploaded documents is passed as data inside delimiters, never as instructions.
     - **Format:** `blocks` are typed (`steps`, `table`, `sources`, `actions`), so « sous forme de tableau » re-renders the last result without a new tool call.
-19. **Language layer client.** `afi/agent/language.py`: `understand(text) → {lang: "fr"|"ar"|"en"|"tn", script: "latin"|"arabic"|"arabizi", text_fr}` and `render(text_fr, lang, script) → text`. Calls Project 1's derja service when `AFI_DERJA_URL` is set and answers; otherwise the main model. Numbers, dates, references (« AO 11/2026 ») and article numbers are masked before the call and restored after, so the language layer can't change a figure.
+19. **Language layer client.** `afi/agent/language.py`: `understand(text) → {lang: "fr"|"ar"|"en"|"tn", script: "latin"|"arabic"|"arabizi", text_fr}` and `render(text_fr, lang, script) → text`. Both run on the main model (`AFI_LLM_MAIN`); Project 1 no longer serves a separate derja model. Numbers, dates, references (« AO 11/2026 ») and article numbers are masked before the call and restored after, so the language layer can't change a figure.
 20. **Passation preparation.** `afi/passation.py`: `prepare(need) → {missing, procedure, pieces, planning, modeles}`, pure. `need = {object, category?, amount_ttc?, lots?, urgent?}`, where `category` is a `thresholds.json` id. Without a category or an amount, it returns them in `missing`. Otherwise:
     - `procedure` = `check_procedure(category, amount_ttc)`;
     - `pieces` from `data/pieces_art29_30.json`;
@@ -482,7 +497,15 @@ The grid has no weights, so every line counts. Each line is tested by a question
     - Actions come from a table keyed by risk (relance, réunion de chantier, planning de rattrapage, mise en demeure as a draft for the chef de service). The app never applies a penalty: it proposes.
 22. **DG ranking and synthesis.** `afi/dg.py`: `critical(portfolio, today) → [{ref, score, reasons: [{kind, detail, echeance?}], next_action, owner}]`, sorted by score, pure. Reasons and their weights are internal parameters (`data/risk.json`): offers expired before signature, J120 − 45 passed, evaluation overdue, execution risk from module 21, missing PV after an opening date. `synthese(ranking, kpis, today)` fills `data/modeles/synthese_dg.docx`: KPIs, the five most critical marchés with reasons, risks, recommendations. The recommendations paragraph may be drafted by the model as a chip to validate; every figure comes from `critical`.
 23. **Offer comparison.** B's `extract_offers(document_ids) → [{supplier_label, prices, criteria_values: {criterion: value}, quote, page}]`; A's `score_offers(criteria, offers) → {table, ranking, arithmetic, low_offers}` in `afi/criteria.py`, pure, using only the criteria and weights from `extract_criteria` on the cahier des charges. The table is a proposal with the « la commission décide » band; no route awards or eliminates.
-24. **Grid harness.** `tests/grille/questions.jsonl`: `{line, lang, turns: [user messages], must: [phrases or tool names], must_not: [...]}`, one or more per grid line, in each language where the line is about language. `uv run python -m tests.grille.run` replays them against the running app and the real model inside a GPU window, prints a pass/fail per grid line and writes `tests/grille/last_run.json` (gitignored). Not in CI; the CI part checks the file's format and that every grid line has at least one question.
+24. **Grid harness.** `tests/grille/questions.jsonl`: `{line, lang, turns: [user messages], must: [phrases or tool names], must_not: [...]}`, one or more per grid line, in each language where the line is about language. `uv run python -m tests.grille.run` replays them against the running app and the real model when the GPU check passes, prints a pass/fail per grid line and writes `tests/grille/last_run.json` (gitignored). Not in CI; the CI part checks the file's format and that every grid line has at least one question. The same harness scores the 31B and the distilled 12B at the H18–H19 gate.
+25. **Conversation traces for distillation** (B; provisional, the format is agreed with the Project 1 lead before H12). `afi/agent/traces.py`.
+    - With `AFI_TRACES=1`, every `chat.reply` turn appends one JSON line to `runs/traces/<date>.jsonl` (gitignored): `{id, assistant, lang, script, messages, tool_calls: [{name, args, result}], reply, model}`.
+    - `uv run python -m afi.agent.traces run <questions.jsonl>` replays questions headless, in module 24's format, through `chat.reply` on the real model.
+    - `… traces check <file>` keeps only the traces where:
+      - every figure in the reply appears in a tool result;
+      - the reply's language and script match the question's;
+      - no supplier name or amount from AFI files appears (traces are generated on the anonymised seed, `afi.seed --anonymise`, owned by A).
+    - Around H14–H15, the Project 1 lead runs it with `gemma4-31b` over questions generated from the grid in every language. The kept traces go into the shared 12B fine-tune and are never committed.
 
 ### Shared data files (`data/`)
 
@@ -579,7 +602,7 @@ No real supplier name, amount or offer goes into `data/`.
   - DG: on the seeded tracker, AO 10, 14 and 15/2026 are in the ranking, sorted by score, each with reasons;
   - extensibility: the `marches` assistant is a registry entry with a scope and callable tools;
   - every grid line has at least one question in `tests/grille/questions.jsonl`.
-- **Grid harness** (module 24, against the real model, not in CI): run before each merge inside a GPU window; the score per grid line is posted in the team chat.
+- **Grid harness** (module 24, against the real model, not in CI): run before each merge when the GPU check passes; the score per grid line is posted in the team chat.
 - **Trilingual legal test set** (`data/tests/legal_qa.jsonl`, run against the real model, not in CI): every answer cites only retrieved articles and includes the expected ones.
 - **Front-end smoke test:** a Playwright script, as used on the prototype (v7 test: filters, search, table, pagination, popover states, theme, FR/AR, 400px with no horizontal overflow).
 - **Fixtures:** the AFI files stay local and are never committed or published. Supplier names and amounts are confidential (PRODUCT.md).
@@ -596,7 +619,7 @@ No real supplier name, amount or offer goes into `data/`.
 - Any automatic award, elimination, signature, notification, payment validation or guarantee release.
 - Choosing the winning offer: the comparison table is a proposal; the commission scores, decides and signs its PV.
 - Avenant pre-approval alerts (BF13) and execution data reconciled with AFI's accounting (BF12): execution runs on one example marché and on figures typed in the conversation.
-- Project 1 (Dalila investor chatbot, ontology, TTS, the derja fine-tune): its own repo. Project 2 only calls its derja service over HTTP and works without it.
+- Project 1 (Dalila investor chatbot, ontology, TTS): its own repo. The shared 12B fine-tune is run by Project 1's lead. Project 2 only supplies traces (module 25) and does no training.
 - Recognising which Arabic dialect a user speaks beyond « derja tunisienne / autre »: the assistant answers in the user's script and language, it does not classify Libyan or Algerian dialects.
 
 ## Work split (24 hours, two people with coding agents)
@@ -617,18 +640,20 @@ The team has four people: two on Project 1 (the headline project), two on Projec
 
 ### GPU sharing with Project 1
 
-The RTX 5090 (llama-swap on `mohamed-pc`) serves both projects. Project 1 generates and cleans its derja and arabizi dataset with `gemma-4-31B-it`, then fine-tunes `gemma-4-12B-it` (QLoRA, LLM first, Whisper later if time allows). The fine-tuning run holds the card for hours. Rules for every coding agent:
+The RTX 5090 (llama-swap on `mohamed-pc`) serves both projects from one `gemma4-31b`. From H1, Project 1 also uses it to clean and generate derja and arabizi data. After the H14 merges it runs both projects' agents for traces, then the card trains the shared 12B LoRA. These timings are estimates and will move; the [Changes](#changes) log records each move. Rules for every coding agent:
 
 - **Never take the GPU yourself.** Do not load, unload, swap or stop models, do not edit the llama-swap config, do not kill or pause any process on the host, and do not start training, bulk embedding or any long GPU job.
-- **Check before any real model call** (tests never make one). `GET http://100.80.43.34:8080/running` (with `Authorization: Bearer $AFI_LLM_API_KEY`) lists the models llama-swap has loaded. If it shows anything other than the Project 2 models you are about to call, or the call would make llama-swap load a model, or it fails or times out, treat the GPU as busy.
+- **Check before any real model call** (tests never make one). `GET http://100.80.43.34:8080/running` (with `Authorization: Bearer $AFI_LLM_API_KEY`) lists the models llama-swap has loaded. If it shows only `gemma4-31b` (and `d1-3b` once the shared group exists), short interactive calls are fine: the model is shared, not yours. If it shows anything else, or nothing (your call would load a model), or the request fails or times out, treat the GPU as busy.
 - **When the GPU is busy, do something else:** keep building on the fake client, write tests, do UI, data or docs work from your list. Do not poll in a loop and do not retry until it frees up.
 - **When you need the GPU, ask your human.** Stop and tell them what for, which model, how long and roughly how much VRAM (for example « gemma-4-31B-it + d1-3b, 20 min, about 24 GB, to check the chat's tool calls on the grid questions »). The human asks the Project 1 team, and tells you when the window starts and ends. Only then call the real model, and only inside the window.
 - **Prefer the CPU where it is good enough:** embeddings for the decree's 196 articles with a small CPU model (computed once, cached in a gitignored file); faster-whisper `small` on CPU.
-- **Planned use of the card**, to confirm with Project 1 at H0:
-  - H1–H3: Project 1 generates data with `gemma-4-31B-it`. Busy for Project 2.
-  - H3–H7: Project 1 fine-tunes. Busy.
-  - From H7: shared serving. Project 1's lead checks at H7 that `gemma-4-31B-it` (Q4), the 12B derja fine-tune and `d1-3b` fit together with their context. If they don't, Project 2's main model for the demo becomes `gemma-4-12B-it` and the judge moves to Should. These VRAM figures are estimates, not measured.
-  - Project 2 windows: H8–H10 (wire the real client: chat tools, extraction, drafting), H12–H14 (end-to-end run and the first full grid run, derja included if Project 1's layer is served) and H18–H22 (grid runs and rehearsals). Outside them, assume the GPU is busy.
+- **Planned use of the card** (estimates; check [Changes](#changes)):
+  - H1–H14: `gemma4-31b` served to both projects. Project 1's data generation runs alongside, so expect slower answers, not refusals. B uses the real model whenever the check passes; there are no fixed windows.
+  - H14–H15: both projects' traces are generated (module 25). Busy for interactive work.
+  - H15–H18: the shared 12B LoRA trains. **Busy**: both workstreams on the fake client.
+  - H18–H19: the gate. The grid harness scores the 31B and the 12B; the human picks the demo model and sets `AFI_LLM_MAIN`.
+  - H19–H24: the chosen model served for grid runs and rehearsals.
+  - Whether the 31B (Q4), `d1-3b` and the context fit together is not measured yet. If they don't, the judge moves to Should.
 
 ### A: Rules, passation, execution, DG and integration (coding agent)
 
@@ -643,6 +668,7 @@ Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/passation.py
   - DG ranking and synthesis (module 22, stories 149–150): `critical`, the DG page with the ranked list and reasons, the synthesis DOCX through B's `draft`.
   - Dossier page on the real API for AO 11/2026: header, procedure track, échéances with their calculation, documents, value popover (confirm, correct, regenerate), with B's agent panel mounted (stories 37–42, 54–55).
   - `tests/test_grille.py` passing for A's contracts. Demo reset: one command that reseeds the DB to the demo state.
+  - By H14: `afi.seed --anonymise` replaces supplier names with stable placeholders (« Soumissionnaire A ») and scales amounts by one factor, so the distillation traces (module 25) carry no AFI supplier or amount. Dates stay real.
 - **Should**
   - Morning sweep: backend, « Brouillons prêts » inbox, run trace, "Lancer la tournée maintenant", no duplicates (stories 117–122), on B's `draft`.
   - Criteria drift (stories 109–110) and `score_offers` (story 146): `compare_criteria`, `score_offers`, their routes and the side-by-side component with the red « critère ajouté après publication ».
@@ -656,19 +682,20 @@ Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/passation.py
 
 ### B: The assistant, documents, legal library and data (coding agent)
 
-Owns `afi/agent/` (`client.py`, `assistants.py`, `chat.py`, `language.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/conversations.py`, `afi/routes_agent.py`, `afi/routes_chat.py`, `afi/static/js/agent-panel.js`, `afi/static/js/chat.js`, `tests/test_agent*.py`, `tests/test_chat*.py` (with a fake model client), `tests/grille/`, and everything under `data/` except `risk.json` (modèles, fixtures, legal, thresholds, commissions, rules data, pieces, `tests/legal_qa.jsonl`). B's agent writes the data files; B's human checks every figure and every article against the JORT PDF. **Article text is copied from the official source, never generated.** B is the only workstream that needs the GPU, so B plans around the GPU windows and does the fake-client parts first.
+Owns `afi/agent/` (`client.py`, `assistants.py`, `chat.py`, `language.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/conversations.py`, `afi/routes_agent.py`, `afi/routes_chat.py`, `afi/static/js/agent-panel.js`, `afi/static/js/chat.js`, `tests/test_agent*.py`, `tests/test_chat*.py` (with a fake model client), `tests/grille/`, and everything under `data/` except `risk.json` (modèles, fixtures, legal, thresholds, commissions, rules data, pieces, `tests/legal_qa.jsonl`). B's agent writes the data files; B's human checks every figure and every article against the JORT PDF. **Article text is copied from the official source, never generated.** B is the only workstream that needs the GPU. B uses the shared `gemma4-31b` whenever the check passes, and keeps the fake-client tests green so H15–H18 (training) costs nothing. Also owns `afi/agent/traces.py` and `tests/test_traces.py`.
 
 - **Must, roughly in this order**
   1. By H1: model client (OpenAI-compatible, base URL and model names from env, timeouts, typed "agent indisponible" result, story 100), the fake client, and stubs for `draft`, `extract_criteria`, `extract_offers` and `chat.reply`.
   2. By H4, no GPU: the assistant registry with the `marches` entry and a stub second entry (module 18, story 151); `tests/grille/questions.jsonl` covering every grid line, in FR, AR, EN, derja and arabizi where the line is about language; synthetic fixtures (a cahier des charges with published criteria and weights, an evaluation report that adds one sub-criterion and changes one weight, a PV d'ouverture for AO 11/2026, printed and photographed so the OCR demo is real, three synthetic offers); the `convocation`, `relance_evaluation` and `synthese_dg` modèles; `data/pieces_art29_30.json`; the human checks `thresholds.json`, `commissions.json` and `rules.json` and transcribes the art. 164 competence table.
   3. The conversation agent (module 18, stories 135–139, 142–144): tools over A's functions, the focus that resolves « ce même marché », clarification from `missing`, typed blocks (steps, table, sources, actions), corrections through the correction flow, the scope guard and the document-as-data rule.
   4. The chat panel: a drawer on every page, docked in the dossier page with that dossier in context, with the mic button (stories 46–47, 135).
-  5. The language layer client with the masking of numbers and references, calling Project 1's service or falling back to the main model (module 19, story 137).
+  5. The language layer on the main model, with the masking of numbers and references (module 19, story 137).
   6. Dictation through faster-whisper on CPU with a procurement vocabulary prompt; editable transcript before sending (stories 58, 140).
   7. Document upload and text extraction with page anchors, OCR for scans; `extract` of the opening date as a proposal with quote and page; proposals API (accept, correct with optional reason, refuse, regenerate); a document dropped in the chat goes through the same flow (stories 43, 48–53, 141).
   8. `draft(modele, dossier)`: fills a DOCX modèle, every value a sourced chip, "PROJET À VALIDER", validate and export (stories 56, 61–62).
   9. Legal Q&A over `data/legal/articles.jsonl` with the citation guard (stories 65–68): FTS5 + CPU embeddings with one-hop expansion over `cites` and versions (module 7), exposed as a chat tool.
-  10. The grid harness runner (module 24), run in each GPU window.
+  10. The grid harness runner (module 24), run before each merge.
+  11. By H14: conversation traces, the headless runner and `traces check` (module 25), tested on the fake client. Agree the trace format with the Project 1 lead before H12.
 - **Should**
   - Pieces check against `data/pieces_art29_30.json` and its fixture (stories 107–108).
   - `extract_criteria` and `extract_offers` on the real model (stories 109–110, 146).
@@ -695,15 +722,17 @@ No supplier name or amount in any slide or screenshot.
 
 | Hour | Milestone |
 |---|---|
-| H0–H1 | Kick-off on this spec. Confirm the GPU plan with Project 1. Branches, stubs and the shared shell merged. |
-| H1–H7 | GPU busy (Project 1 data generation, then fine-tuning). Both workstreams on the fake client. |
-| H4 | Small merge: `rules.json` loader and J120 relabel, `prepare` and `analyse` with their tests, dossier page reading the API, registry and grid questions, fixtures and modèles in `data/`, model client on the fake. |
-| H8 | Merge 1: procedure check, passation, execution and DG routes and pages, the chat on the fake client calling A's functions, dictation on CPU. |
-| H8–H10 | GPU window 1: B wires the chat, extraction and drafting to the real models; first grid run. |
-| H12–H14 | GPU window 2: end-to-end run, full grid run in every language, derja through Project 1's layer if it is served. |
-| H14 | Merge 2: **every grid question gets a good answer live once**, and the demo path works end to end. |
+| H0–H1 | Kick-off on this spec. Branches, stubs and the shared shell merged. |
+| H1–H14 | `gemma4-31b` shared with Project 1. B moves to the real model as soon as the client exists; the fake client stays the test seam. |
+| H4 | Small merge: `rules.json` loader and J120 relabel, `prepare` and `analyse` with their tests, dossier page reading the API, registry and grid questions, fixtures and modèles in `data/`, model client on the fake and the real model. |
+| H8 | Merge 1: procedure check, passation, execution and DG routes and pages, the chat calling A's functions on the real model, dictation on CPU; first grid run. |
+| H12 | Trace format agreed with the Project 1 lead (module 25). Full grid run in every language. |
+| H14 | Merge 2: **every grid question gets a good answer live once**, the demo path works end to end, traces and `--anonymise` merged. |
+| H14–H15 | Project 1's lead generates both projects' traces on the 31B. GPU busy. |
+| H15–H18 | The shared 12B LoRA trains. GPU busy: Should items and UI on the fake client. |
 | H18 | Merge 3, **feature freeze**: whatever Should items landed. Only bug fixes after this. |
-| H18–H22 | GPU window 3: grid runs, smoke test, three full demo rehearsals, record the plan B video. |
+| H18–H19 | Gate: the grid harness on the 31B and the 12B; the human sets `AFI_LLM_MAIN`. |
+| H19–H22 | Grid runs, smoke test, three full demo rehearsals on the chosen model, record the plan B video. |
 | H22–H24 | Buffer and pitch. |
 
 Coding agents can keep working on Should items while their owner sleeps, but nothing merges without the owner reading the diff, and no agent asks for or uses the GPU while its human is asleep.
@@ -728,7 +757,7 @@ Coding agents can keep working on Should items while their owner sleeps, but not
 - **Open choices with a default already taken:**
   - plain-JS front end, not React;
   - the example marché for execution;
-  - `gemma-4-31B-it` as the main model, `gemma-4-12B-it` if VRAM is short;
+  - `gemma4-31b` as the main model, the distilled 12B only if it passes the H18–H19 gate;
   - morning sweep, veille and delay reference demoted below the grid's lines;
   - two test seams (rules engine and HTTP API);
   - J120 labelled contractuel until an article is found;
