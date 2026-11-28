@@ -1,4 +1,9 @@
-"""Business assistants register existing tools over the shared model client."""
+"""Business assistants register existing tools over the shared model client.
+
+The AFI brief (§1.1) names three assistants: passation, suivi de l'exécution and Direction Générale. They are
+registry entries with their own scope, tools and modèles, children of « marches »: one conversation routes each
+question to the right one and says which answered, so nobody has to pick. A new business process is a new entry.
+"""
 from dataclasses import dataclass
 from importlib import import_module
 from importlib.util import find_spec
@@ -34,24 +39,55 @@ class Assistant:
     tools: dict
     modeles: tuple
     prompt: str
+    parent: str | None = None  # a specialist answers inside its parent's conversation
+
+
+TOOLS = {name: deferred(module, function) for name, module, function in [
+    ("compute", "afi.rules", "compute"), ("check_procedure", "afi.procedure", "check_procedure"),
+    ("prepare", "afi.passation", "prepare"), ("analyse", "afi.execution", "analyse"),
+    ("critical", "afi.dg", "critical"), ("score_offers", "afi.criteria", "score_offers"),
+    ("legal.answer", "afi.agent.legal", "answer"), ("extract", "afi.agent.extract", "extract"),
+    ("draft", "afi.agent.draft", "draft"), ("check_pieces", "afi.agent.checks", "check_pieces"),
+    ("extract_criteria", "afi.agent.extract", "extract_criteria"),
+    ("extract_offers", "afi.agent.extract", "extract_offers"),
+    ("toc", "afi.agent.legal", "toc"), ("open_articles", "afi.agent.legal", "open_articles"),
+    ("correct_date", "afi.proposals", "correct_from_conversation"),
+]}
+LEGAL = ("legal.answer", "toc", "open_articles")
+RULE = "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required."
+
+
+def pick(*names):
+    return {name: TOOLS[name] for name in names}
 
 
 REGISTRY = {
     "marches": Assistant(
         "marches", "Assistant marchés", "مساعد الصفقات العمومية",
         "Préparation, passation, exécution et contrôle des marchés publics de l'AFI",
-        {name: deferred(module, function) for name, module, function in [
-            ("compute", "afi.rules", "compute"), ("check_procedure", "afi.procedure", "check_procedure"),
-            ("prepare", "afi.passation", "prepare"), ("analyse", "afi.execution", "analyse"),
-            ("critical", "afi.dg", "critical"), ("score_offers", "afi.criteria", "score_offers"),
-            ("legal.answer", "afi.agent.legal", "answer"), ("extract", "afi.agent.extract", "extract"),
-            ("draft", "afi.agent.draft", "draft"), ("check_pieces", "afi.agent.checks", "check_pieces"),
-            ("extract_criteria", "afi.agent.extract", "extract_criteria"),
-            ("extract_offers", "afi.agent.extract", "extract_offers"),
-            ("toc", "afi.agent.legal", "toc"), ("open_articles", "afi.agent.legal", "open_articles"),
-            ("correct_date", "afi.proposals", "correct_from_conversation"),
-        ]}, ("prorogation", "convocation", "relance_evaluation", "synthese_dg"),
-        "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required.",
+        dict(TOOLS), ("prorogation", "convocation", "relance_evaluation", "synthese_dg"),
+        RULE + " Route each question to the specialist whose scope fits it.",
+    ),
+    "passation": Assistant(
+        "passation", "Assistant passation des marchés", "مساعد إبرام الصفقات",
+        "Programmation ; définition du besoin ; estimation ; choix et sécurisation de la procédure et de la commission ; "
+        "préparation et vérification des dossiers ; publicité ; réception et ouverture des offres ; évaluation et "
+        "comparaison des offres ; avis et attribution ; approbation, signature et notification",
+        pick("prepare", "check_procedure", "check_pieces", "extract", "extract_criteria", "extract_offers", "score_offers",
+             "compute", "correct_date", "draft", *LEGAL),
+        ("convocation", "prorogation", "relance_evaluation"), RULE, parent="marches",
+    ),
+    "execution": Assistant(
+        "execution", "Assistant suivi de l'exécution", "مساعد متابعة التنفيذ",
+        "Ordres de service ; délais contractuels ; avancement physique et financier ; décomptes ; pénalités ; garanties ; "
+        "avenants ; réceptions ; règlement définitif",
+        pick("analyse", "compute", "correct_date", "extract", "draft", *LEGAL), (), RULE, parent="marches",
+    ),
+    "direction_generale": Assistant(
+        "direction_generale", "Assistant Direction Générale", "مساعد الإدارة العامة",
+        "Vue consolidée du portefeuille ; indicateurs ; retards ; risques ; engagements et paiements ; décisions "
+        "attendues ; simulations documentées",
+        pick("critical", "compute", "draft", *LEGAL), ("synthese_dg",), RULE, parent="marches",
     ),
     "foncier": Assistant("foncier", "Assistant foncier", "مساعد الأراضي الصناعية",
         "Recherche et commercialisation des terrains et lots industriels de l'AFI (zone, superficie, prix, activité) "
@@ -59,3 +95,7 @@ REGISTRY = {
     "recrutement": Assistant("recrutement", "Assistant recrutement", "مساعد الانتداب",
         "Processus de recrutement — exemple d'extension à implémenter", {}, (), "Assistant en préparation."),
 }
+
+
+def specialists(assistant_id):
+    return {key: entry for key, entry in REGISTRY.items() if entry.parent == assistant_id}

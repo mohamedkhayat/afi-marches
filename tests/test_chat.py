@@ -190,3 +190,30 @@ def test_a_land_search_is_understood_and_clarified_not_refused():
 def test_the_registry_shows_where_a_land_search_belongs():
     from afi.agent.assistants import REGISTRY
     assert "terrains" in REGISTRY["foncier"].scope and REGISTRY["foncier"].tools == {}
+
+
+def test_the_three_assistants_of_the_brief_are_registry_entries_under_marches():
+    from afi.agent.assistants import REGISTRY, specialists
+    children = specialists("marches")
+    assert set(children) == {"passation", "execution", "direction_generale"}
+    for entry in children.values():
+        assert entry.scope and entry.tools and set(entry.tools) <= set(REGISTRY["marches"].tools)
+    assert "prepare" in children["passation"].tools and "analyse" in children["execution"].tools
+    assert "critical" in children["direction_generale"].tools and "synthese_dg" in children["direction_generale"].modeles
+
+
+def test_each_answer_says_which_assistant_handled_it():
+    sessions = make_sessionmaker("sqlite://")
+    with sessions() as session:
+        named = reply(None, "Préparer un marché", session=session, client=FakeModelClient([detect("Préparer un marché"),
+            {"in_scope": True, "calls": [], "assistant": "passation", "text": "Quel est l'objet du marché ?"}]))
+        assert named["handled_by"] == "passation"
+        by_tool = reply(None, "Marchés critiques", session=session, client=FakeModelClient([detect("Marchés critiques"),
+            {"in_scope": True, "calls": [{"name": "critical", "arguments": {}}]}, {"text": "Classement.", "blocks": []}]))
+        assert by_tool["handled_by"] == "direction_generale"
+        again = reply(by_tool["conversation_id"], "En tableau", session=session, client=FakeModelClient([detect("En tableau"),
+            {"in_scope": True, "calls": [], "format": "table"}, {"text": "Tableau.", "blocks": []}]))
+        assert again["handled_by"] == "direction_generale"
+        refused = reply(None, "2x + 5 = 15", session=session, client=FakeModelClient([detect("2x + 5 = 15"),
+            {"in_scope": False, "calls": [], "assistant": "passation"}]))
+        assert refused["refused"] and refused["handled_by"] is None
