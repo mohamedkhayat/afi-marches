@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from . import dg, execution, passation, procedure, store
+from . import criteria, dg, execution, passation, procedure, store
 from .db import Dossier
 
 
@@ -20,6 +20,16 @@ class Need(BaseModel):
     amount_ttc: float | None = Field(None, ge=0)
     lots: int | None = None
     urgent: bool = False
+
+
+class CriteriaCheck(BaseModel):
+    cdc_id: int
+    report_id: int
+
+
+class OffersCheck(BaseModel):
+    cdc_id: int
+    offer_ids: list[int]
 
 
 class Suspension(BaseModel):
@@ -58,6 +68,21 @@ def router(db, now) -> APIRouter:
     @r.post("/execution/analyse")
     def analyse(body: Marche):
         return execution.analyse(body.model_dump(by_alias=True), now())
+
+    @r.post("/dossiers/{id_}/checks/criteria")
+    def check_criteria(id_: int, body: CriteriaCheck):
+        try:
+            return criteria.check_criteria(body.cdc_id, body.report_id)
+        except ImportError:  # B's extraction not merged yet
+            raise HTTPException(503, "agent indisponible : extraction des critères non disponible")
+
+    @r.post("/dossiers/{id_}/checks/offers")
+    def check_offers(id_: int, body: OffersCheck):
+        try:
+            from .agent.extract import extract_criteria, extract_offers  # workstream B
+        except ImportError:
+            raise HTTPException(503, "agent indisponible : extraction des offres non disponible")
+        return criteria.score_offers(extract_criteria(body.cdc_id), extract_offers(body.offer_ids))
 
     @r.get("/dg/critical")
     def critical(s=Depends(db)):

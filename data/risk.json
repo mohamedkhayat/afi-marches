@@ -8,5 +8,6 @@
   "moyen": ["Relance écrite du titulaire"],
   "faible": ["Suivi normal"]
  },
+ "offres": {"low_price_ratio": 0.8, "note": "Seuil interne de vigilance : l'art. 65 ne fixe aucun ratio."},
  "dg_weights": {"j120_expiree": 50, "j120_45": 30, "evaluation_retard": 20, "pv_attendu": 15}
 }
