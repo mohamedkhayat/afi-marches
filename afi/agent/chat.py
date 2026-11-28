@@ -130,9 +130,9 @@ def compact(call):
 
 
 def grounding(evidence):
-    """Figures the narrator may show: those in the results, article numbers of cited ids, ISO dates as dd/mm/yyyy."""
+    """Figures the narrator may show: those in the results, article numbers of cited ids, ISO dates as dd/mm/yyyy, dd-mm-yyyy or dd.mm.yyyy."""
     found = language.figures(evidence) | set(re.findall(r"/art(\d+)", evidence))
-    found |= {f"{day}/{month}/{year}" for year, month, day in re.findall(r"(\d{4})-(\d{2})-(\d{2})", evidence)}
+    found |= {f"{day}{sep}{month}{sep}{year}" for year, month, day in re.findall(r"(\d{4})-(\d{2})-(\d{2})", evidence) for sep in "/-."}
     return found
 
 
