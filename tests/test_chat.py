@@ -115,3 +115,60 @@ def test_recomputed_echeances_and_article_numbers_are_grounded_by_code():
     assert "J120" in text and "09/12/2026 → 11/12/2026" in text
     grounded = chat.grounding('{"after": "2026-10-12", "article": "2014-1039/art29", "amount": 150000}')
     assert {"12/10/2026", "29"} <= grounded and language.figures("150 000 DT") <= grounded
+
+
+def stand_in(monkeypatch, name, **functions):
+    """A module of workstream A, replaced for this test (ws-b does not have it)."""
+    import importlib.machinery
+    import sys
+    import types
+    module = types.ModuleType(name)
+    module.__spec__ = importlib.machinery.ModuleSpec(name, None)
+    for key, function in functions.items():
+        setattr(module, key, function)
+    monkeypatch.setitem(sys.modules, name, module)
+
+
+def ranking_turn(seen):
+    sessions = make_sessionmaker("sqlite://")
+    fake = FakeModelClient([detect("Marchés critiques ?"), {"in_scope": True, "calls": [{"name": "critical", "arguments": {}}]},
+                            {"text": "Classement des marchés critiques.", "blocks": []}])
+    with sessions() as session:
+        session.add(Dossier(ref="AO EXEMPLE/2026", objet="Exemple", dates=[DateRef(kind="opening", value=date(2026, 8, 10), confirmed=True)]))
+        session.commit()
+        turn = reply(None, "Marchés critiques ?", session=session, client=fake, today=date(2026, 11, 28))
+    assert turn["status"] == "ok" and turn["tool_calls"][0]["result"] == [{"ref": "AO EXEMPLE/2026"}]
+    assert seen["views"][0]["ref"] == "AO EXEMPLE/2026" and "echeances" in seen["views"][0]
+
+
+def test_critical_receives_dossier_views_as_workstream_a_wrote_it(monkeypatch):
+    seen = {}
+    def critical(views):
+        seen["views"] = views
+        return [{"ref": view["ref"]} for view in views]
+    stand_in(monkeypatch, "afi.dg", critical=critical)
+    ranking_turn(seen)
+
+
+def test_critical_also_accepts_the_spec_signature(monkeypatch):
+    seen = {}
+    def critical(portfolio, today):
+        seen["views"], seen["today"] = portfolio, today
+        return [{"ref": view["ref"]} for view in portfolio]
+    stand_in(monkeypatch, "afi.dg", critical=critical)
+    ranking_turn(seen)
+    assert seen["today"] == date(2026, 11, 28)
+
+
+def test_prepare_is_dated_from_the_app_day(monkeypatch):
+    seen = {}
+    def prepare(need, today=None):
+        seen["today"] = today
+        return {"missing": ["amount_ttc"], "procedure": None, "pieces": [], "planning": [], "modeles": []}
+    stand_in(monkeypatch, "afi.passation", prepare=prepare)
+    sessions = make_sessionmaker("sqlite://")
+    fake = FakeModelClient([detect("50 ordinateurs"),
+                            {"in_scope": True, "calls": [{"name": "prepare", "arguments": {"need": {"object": "50 ordinateurs"}}}]}])
+    with sessions() as session:
+        turn = reply(None, "50 ordinateurs", session=session, client=fake, today=date(2026, 11, 28))
+    assert seen["today"] == date(2026, 11, 28) and turn["missing"] == ["amount_ttc"]
