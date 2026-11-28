@@ -11,6 +11,8 @@ Status: ready-for-agent, **living** · 28/11/2026 · Hackathon AGENTIC (ESPRIT, 
 
 Newest first. Each entry says what moved and who it affects.
 
+- **28/11, front end now React (affects B and A).** On the team's request the plain-JS front end is replaced by React + Vite in `web/` (the decision in « Open choices » below is reversed). The build lands in `afi/static/`, so FastAPI still serves everything and the demo needs no Node at run time. Pages: portfolio, dossier, execution, passation, DG with simulation, import, référentiel. B writes the chat panel and document views as React components in `web/src/` (not `agent-panel.js` / `chat.js`); the CSS classes of the prototype (`app.css`) stay the design.
+
 - **28/11, models and GPU (affects B, and A's timeline).** Both projects now run on `gemma4-31b`. After both H14 merges, a single LoRA of `gemma-4-12B-it` is distilled from the 31B's traces on both projects and replaces the 31B at H18–H19 only if it passes a gate (Project 1's ADR 0002). Consequences:
   - There is no separate derja service from Project 1 any more, and `AFI_DERJA_URL` is gone. The main model reads and writes derja and arabizi itself (module 19).
   - The card is no longer busy H1–H7. From H1, B may call `gemma4-31b` whenever the GPU check passes. It is busy H14–H18 (trace generation, then training).
@@ -629,7 +631,7 @@ The team has four people: two on Project 1 (the headline project), two on Projec
 ### Ground rules
 
 - **One repo, two branches** (`ws-a`, `ws-b`), merged into `main` at each checkpoint by A. The `.gitignore` excludes `afi.db`, `Cycle de vie des marchés publics/`, `Chatbot Dalila/`, `Hackathon Agentic/`, `*.ods`, `*.xlsx` and every AFI file. The repo stays private (GitHub, collaborators only); the tracker never goes in it. Each person downloads the AFI folders from the organisers' Drive folder « Agentic hackathon » (see HANDOFF.md).
-- **File ownership prevents conflicts.** Each workstream writes only its own files (listed below). The three shared files take one-line additions only: `afi/api.py` gets `app.include_router(...)`, `afi/db.py` gets an import of the owner's model module, `afi/static/index.html` gets a nav link.
+- **File ownership prevents conflicts.** Each workstream writes only its own files (listed below). The three shared files take one-line additions only: `afi/api.py` gets `app.include_router(...)`, `afi/db.py` gets an import of the owner's model module, `web/src/App.jsx` gets a route and a nav entry.
 - **Stubs first.** By H1, every cross-workstream function exists and returns canned data, so neither side waits:
   - B: `draft`, `extract_criteria`, `extract_offers`, `chat.reply` (a canned `Turn`) and the chat panel;
   - A: `prepare`, `analyse`, `critical` (canned results with the final shapes), and the shell (`app.css`, `common.js`) merged so B builds the panel in the same design.

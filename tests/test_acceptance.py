@@ -133,7 +133,8 @@ def test_no_supplier_name_in_shared_data(tracker_bytes):
 
 def test_front_end_calls_no_external_service():
     # shortcut: Google Fonts is the only outside host (no market data sent); self-host the fonts for an on-prem install
-    allowed = {"fonts.googleapis.com", "fonts.gstatic.com", "www.w3.org"}
+    # reactjs.org: the error-decoder link inside React's production bundle, shown in a message, never fetched
+    allowed = {"fonts.googleapis.com", "fonts.gstatic.com", "www.w3.org", "reactjs.org"}
     hosts = {h for p in (ROOT / "afi" / "static").rglob("*") if p.suffix in (".html", ".js", ".css")
              for h in re.findall(r"https?://([a-zA-Z0-9.-]+)", p.read_text())}
     assert hosts <= allowed
