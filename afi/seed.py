@@ -35,8 +35,12 @@ def _label(i: int) -> str:  # A…Z, then AA, AB…
 def main(argv: list[str]) -> None:
     path = Path(next(a for a in argv if not a.startswith("--")))
     url = os.environ.get("AFI_DB", "sqlite:///afi.db")
-    if "--reset" in argv and url.startswith("sqlite:///"):
-        Path(url.removeprefix("sqlite:///")).unlink(missing_ok=True)
+    if "--reset" in argv:  # drop the tables rather than delete the file: Windows locks afi.db while a server has it open
+        from sqlalchemy import create_engine
+        from .db import Base
+        engine = create_engine(url)
+        Base.metadata.drop_all(engine)
+        engine.dispose()
     from fastapi.testclient import TestClient
     from .api import create_app
     c = TestClient(create_app(url))
