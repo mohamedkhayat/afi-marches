@@ -70,3 +70,10 @@ def test_recording_each_event_moves_the_dossier_through_the_phases():
     assert ev("cm_date", "2026-11-28", decision="approuvé").json()["phase"] == 4
     assert ev("signature", "2026-11-28").json()["phase"] == 5
     assert [h["action"] for h in c.get(f"/api/dossiers/{d['id']}/history").json()].count("record") == 7
+
+
+def test_publication_may_come_before_the_planned_date():
+    c = TestClient(create_app("sqlite://", today=date(2026, 11, 28)))
+    d = c.post("/api/passation/dossiers", json={"object": "x", "category": "travaux", "amount_ttc": 300_000}).json()
+    r = c.post(f"/api/dossiers/{d['id']}/events", json={"kind": "tunepsInsertion", "value": "2026-11-27"})
+    assert r.status_code == 200 and r.json()["phase"] == 1

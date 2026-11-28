@@ -183,7 +183,8 @@ def record_event(s: Session, dos: Dossier, kind: str, value: date, decision: str
         raise ValueError("date déjà saisie : utilisez « Corriger »")
     if value > today and kind != "opening":  # only the opening can be scheduled ahead (it is the date limite)
         raise ValueError("date dans le futur")
-    earlier = [d.value for d in dos.dates if d.value and d.kind in EVENT_ORDER[:EVENT_ORDER.index(kind)]]
+    # the plan date is a target, not an event: the real publication may come before or after it
+    earlier = [d.value for d in dos.dates if d.value and d.kind in EVENT_ORDER[1:EVENT_ORDER.index(kind)]]
     if earlier and value < max(earlier):
         raise ValueError(f"date antérieure à l'étape précédente ({max(earlier).strftime('%d/%m/%Y')})")
     if kind == "cm_date":

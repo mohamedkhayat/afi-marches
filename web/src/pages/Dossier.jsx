@@ -144,8 +144,10 @@ export default function Dossier({ id }) {
           <div className="panel"><div className="panel-h"><h3>{t('rail_refs')}</h3></div>
             <ul className="dls" style={{ paddingTop: 12 }}>{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>
           </div>
-          {!!d.flags.length && <div className="panel"><div className="panel-h"><h3>{t('fl_title')}</h3></div>
-            <ul className="dls" style={{ paddingTop: 12 }}>{d.flags.map((f, i) => <li key={i}><span className="sw late" /><span><b>{f.text}</b><small>{f.source}</small></span><span /></li>)}</ul>
+          {d.flags.filter(f => f.level === 'info').map((f, i) => (
+            <div key={`i${i}`} className="disc"><Icon name="info" /><span>{f.text}<small className="muted" style={{ display: 'block' }}>{f.source}</small></span></div>))}
+          {d.flags.some(f => f.level !== 'info') && <div className="panel"><div className="panel-h"><h3>{t('fl_title')}</h3></div>
+            <ul className="dls" style={{ paddingTop: 12 }}>{d.flags.filter(f => f.level !== 'info').map((f, i) => <li key={i}><span className="sw late" /><span><b>{f.text}</b><small>{f.source}</small></span><span /></li>)}</ul>
           </div>}
         </div>
       </div>
