@@ -8,6 +8,8 @@ from sqlalchemy import select
 from . import criteria, dg, execution, passation, procedure, rules, simulate, store
 from .db import Dossier
 
+ACTOR = "S. Ben Ali"  # shortcut: mocked user, as afi.api.ACTOR (spec: no real auth for the demo)
+
 
 class ProcedureCheck(BaseModel):
     category: str
@@ -68,6 +70,15 @@ def router(db, now) -> APIRouter:
         if body.category and body.category not in procedure.THRESHOLDS:
             raise HTTPException(422, f"catégorie inconnue : {body.category}")
         return passation.prepare(body.model_dump(), now())
+
+    @r.post("/passation/dossiers")
+    def create_dossier(body: Need, s=Depends(db)):
+        """The chargé keeps the prepared need: a programmé dossier with its plan date (provisional) and estimate."""
+        need = body.model_dump()
+        if need["category"] not in procedure.THRESHOLDS or need["amount_ttc"] is None:
+            raise HTTPException(422, "nature et montant estimé requis")
+        dos = store.create_from_need(s, need, passation.prepare(need, now()), ACTOR, now())
+        return {"id": dos.id, "ref": dos.ref}
 
     @r.post("/execution/analyse")
     def analyse(body: Marche):

@@ -147,3 +147,23 @@ def history(s: Session, dossier_id: int) -> list[dict]:
     rows = s.scalars(select(Audit).where(Audit.dossier_id == dossier_id).order_by(Audit.id))
     return [dict(at=a.at.isoformat(timespec="seconds"), actor=a.actor, action=a.action, target=a.target,
                  before=a.before, after=a.after, reason=a.reason) for a in rows]
+
+
+def create_from_need(s: Session, need: dict, prepared: dict, actor: str, today: date) -> Dossier:
+    """Save a prepared need as a programmé dossier: the person decided, the plan dates stay provisional."""
+    year = today.year
+    n = 1 + sum(1 for d in s.scalars(select(Dossier.ref)) if d.startswith("Projet ") and d.endswith(f"/{year}"))
+    proc = prepared["procedure"]
+    dos = Dossier(ref=f"Projet {n:02d}/{year}", objet=need["object"], nature=proc["procedure"], received=True)
+    # shortcut: the estimate rides on lot 1 (the model has no estimate column yet); the flag says it is an estimate
+    dos.lots = [Lot(num=1, amount=need["amount_ttc"])]
+    pub = next(st for st in prepared["planning"] if st["rule_id"] is None)
+    dos.dates = [DateRef(kind="plan", value=date.fromisoformat(pub["date"]), confirmed=False,
+                         doubt="date proposée par « Préparer un marché », à confirmer", source=f"Préparer un marché · {pub['source']}")]
+    dos.flags = [Flag(kind="estimation", level="info", source="Préparer un marché",
+                      text=f"Montant estimé {need['amount_ttc']:,.0f} DT TTC · {proc['procedure']} · {proc['commission_fr'] or 'commission à déterminer'}".replace(",", " "))]
+    s.add(dos)
+    s.flush()
+    s.add(Audit(actor=actor, action="create", dossier_id=dos.id, target=dos.ref, after=need["object"]))
+    s.commit()
+    return dos

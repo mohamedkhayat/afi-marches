@@ -35,3 +35,17 @@ def test_date_limite_never_on_a_weekend_and_no_plan_below_the_floor():
     p = passation.prepare({"object": "x", "category": "travaux", "amount_ttc": 600_000}, date(2026, 11, 27))
     assert p["planning"][2]["date"] == "2026-12-28"  # 27/12 is a Sunday: moved to Monday
     assert passation.prepare({"object": "x", "category": "travaux", "amount_ttc": 1}, date(2026, 11, 27))["planning"] == []
+
+
+def test_a_prepared_need_is_saved_as_a_programme_dossier():
+    c = TestClient(create_app("sqlite://", today=date(2026, 11, 28)))
+    need = {"object": "Acquisition de 50 ordinateurs", "category": "etudes_tic", "amount_ttc": 150_000}
+    assert c.post("/api/passation/dossiers", json={**need, "amount_ttc": None}).status_code == 422
+    r = c.post("/api/passation/dossiers", json=need).json()
+    assert r["ref"] == "Projet 01/2026"
+    assert c.post("/api/passation/dossiers", json=need).json()["ref"] == "Projet 02/2026"
+    d = c.get(f"/api/dossiers/{r['id']}").json()
+    assert d["phase"] == 0 and d["amount"] == 150_000
+    plan = d["dates"][0]
+    assert plan["kind"] == "plan" and plan["value"] == "2026-11-28" and not plan["confirmed"]
+    assert c.get(f"/api/dossiers/{r['id']}/history").json()[0]["action"] == "create"
