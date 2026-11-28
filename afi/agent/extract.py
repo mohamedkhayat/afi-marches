@@ -38,6 +38,10 @@ def numeric_values(value):
 
 def _read(document_id, session, client, instruction, context_document_ids=None):
     document = documents.get_document(session, document_id)
+    if any(page.get("status") != "ok" for page in document.pages):
+        document.pages = documents.read_pages(document.filename, document.content, client, force_ocr=True)
+        if any(page.get("status") != "ok" for page in document.pages):
+            raise RuntimeError("ocr_unavailable")
     context = [documents.get_document(session, other_id, document.dossier_id)
                for other_id in (context_document_ids or []) if other_id != document_id]
     result = request_json(client or default_client(), instruction,

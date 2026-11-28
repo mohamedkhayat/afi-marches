@@ -152,6 +152,22 @@ def test_scanned_pdf_uses_vision_with_page_anchor(app_client):
     assert response.json()["pages"][0] == {"page": 1, "anchor": "page", "text": "Texte transcrit", "status": "ok"}
 
 
+def test_extraction_retries_ocr_after_temporary_model_outage(app_client):
+    from pypdf import PdfWriter
+    client, fake, _ = app_client
+    writer, output = PdfWriter(), BytesIO()
+    writer.add_blank_page(width=300, height=400)
+    writer.write(output)
+    uploaded = client.post("/api/dossiers/1/documents", files={"file": ("scan.pdf", output.getvalue())}).json()
+    assert uploaded["pages"][0]["status"] == "ocr_unavailable"
+    text = "Ouverture le 10/08/2026."
+    fake.responses.extend([text, {"dates": [{"kind": "opening", "value": "2026-08-10", "page": 1,
+        "quote": text, "confidence_reason": "ocr"}]}])
+    response = client.post(f"/api/documents/{uploaded['id']}/extract")
+    assert response.status_code == 200, response.text
+    assert response.json()["proposals"][0]["proposed"]["value"] == "2026-08-10"
+
+
 def test_malformed_word_file_is_rejected(app_client):
     client, _, _ = app_client
     response = client.post("/api/dossiers/1/documents", files={"file": ("broken.docx", b"broken")})
