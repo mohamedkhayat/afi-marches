@@ -9,12 +9,20 @@ PROTECTED = re.compile(r"\b(?:AO|M|C)[-\s]*\d{1,3}/\d{4}\b|\d{4}-\d+/art\d+(?:@[
 
 
 DAY_FIRST = re.compile(r"(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})(?!\d)")
+MONTHS = {name: number for number, names in enumerate([
+    ("janvier", "january", "jan"), ("février", "fevrier", "february", "feb"), ("mars", "march", "mar"),
+    ("avril", "april", "apr"), ("mai", "may"), ("juin", "june", "jun"), ("juillet", "july", "jul"),
+    ("août", "aout", "august", "aug"), ("septembre", "september", "sep", "sept"), ("octobre", "october", "oct"),
+    ("novembre", "november", "nov"), ("décembre", "decembre", "december", "dec")], 1) for name in names}
+WORDED = re.compile(r"(?<!\d)(\d{1,2})(?:er)?\s+(" + "|".join(sorted(MONTHS, key=len, reverse=True)) + r")\.?\s+(\d{4})(?!\d)",
+                    re.IGNORECASE)
 
 
 def figures(text):
     prose = re.sub(r"(?m)^\s*\d+[.)]\s+", "", text)
     # 12/01/2027, 12-01-2027, 12.01.2027 and 2027-01-12 are one date: compare them in ISO form.
     prose = DAY_FIRST.sub(lambda m: f"{m[3]}-{int(m[2]):02d}-{int(m[1]):02d}", prose)
+    prose = WORDED.sub(lambda m: f"{m[3]}-{MONTHS[m[2].lower()]:02d}-{int(m[1]):02d}", prose)  # « 11 juin 2027 »
     # 150 000, 150.000 and 150000 are the same figure: thousands separators are typography, not a new value.
     prose = re.sub(r"(?<=\d)[ .  ](?=\d{3}(?!\d))", "", prose)
     prose = re.sub(r"(?<=\d),(?=\d{3}(?![\d,]))", "", prose)

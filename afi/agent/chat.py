@@ -57,8 +57,16 @@ TOOL_ARGUMENTS = {
                        f"category is one of: {CATEGORIES}",
     "prepare": "Prepare a passation from a need: procedure, commission, pieces, dated plan, modèles; returns missing "
                "fields. Arguments: {need: {object, category?, amount_ttc?, urgent?}}; category is one of: " + CATEGORIES,
-    "analyse": "Execution analysis of a marché (progress gap, projected end, penalties with cap, risk, actions). "
-               "Arguments: {marche: {start, duration_days, physical_pct, amount_ttc, penalty_per_day, penalty_cap}}",
+    "analyse": "Execution analysis of a marché: progress gap, pace, risk and actions; with the full marché also the "
+               "projected end and the indicative penalties with their cap. Call it as soon as the user gives the physical "
+               "progress and the elapsed share of the contractual delay, even without the other fields. Arguments: "
+               "{marche: {physical_pct, time_pct?, start?, duration_days?, amount_ttc?, penalty_per_day?, penalty_cap?, "
+               "paid_ttc?, suspensions?: [{from, to}], difficulties?: [str]}}. Percentages in percent (40 % → 40); "
+               "penalty_per_day and penalty_cap as fractions of the amount (1/1000 per day → 0.001, 5 % → 0.05); dates YYYY-MM-DD.",
+    "execution_deadlines": "Payment and closing deadlines (art. 72, 101 to 104) from dated events, computed by the rules "
+                           "engine with their article. Arguments: {events: {event: YYYY-MM-DD}} with event among "
+                           "dossier_complet, decompte_recu, livraison, constatation, ordre_paiement, reception_definitive, "
+                           "rd_pieces_completes",
     "critical": "Rank the most critical marchés of the portfolio with their reasons. Arguments: {}",
     "legal.answer": "Answer a question on decree 2014-1039 with quoted articles. Use for every legal question "
                     "(délais, seuils, commissions, publication, paiement). Arguments: {question}",
@@ -106,6 +114,9 @@ ABOUT = {
 }
 
 
+TO_COMPLETE = {"start": "la date de démarrage (ordre de service)", "duration_days": "le délai contractuel en jours",
+               "amount_ttc": "le montant TTC du marché", "penalty_per_day": "le taux de pénalité journalier du CCAP",
+               "penalty_cap": "le plafond des pénalités"}
 FIELDS_FR = {"opening": "Ouverture des offres", "eval_sent": "Envoi pour évaluation",
              "eval_received": "Réception du rapport d'évaluation"}
 
@@ -157,6 +168,22 @@ def checked_facts(calls, filenames):
             for change in result["changed"]:
                 label = rules_engine.RULES.get(change["rule_id"], {}).get("fr", change["rule_id"])
                 lines.append(f"- {label} : {french_date(change['before'])} → {french_date(change['after'])}")
+        if call.get("name") == "analyse" and result.get("steps"):
+            lines.append("Analyse indicative calculée par l'application :")
+            lines += [f"- {step}" for step in result["steps"]]
+            if result.get("projected_end"):
+                lines.append(f"- Fin projetée au rythme actuel : {french_date(str(result['projected_end']))}")
+            lines.append(f"- Niveau de risque : {result['risk']}")
+            if result.get("warning"):
+                lines.append(f"- À vérifier : {result['warning']}")
+            if result.get("actions"):
+                lines.append("- Actions proposées, à valider : " + " ; ".join(result["actions"]))
+            if result.get("to_complete"):
+                lines.append("Pour la date de fin projetée et les pénalités indicatives, précisez "
+                             + ", ".join(TO_COMPLETE.get(key, key) for key in result["to_complete"]) + ".")
+        if call.get("name") == "execution_deadlines" and result.get("echeances"):
+            for row in result["echeances"]:
+                lines.append(f"- {row['label_fr']} : {french_date(row['due'])} ({row['category']}) — {row['source']}")
         if call.get("name") == "check_criteria" and "added" in result:
             for row in result["added"]:
                 lines.append(f"- Critère ajouté après publication : {row['name']}"
@@ -265,9 +292,9 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
     if name == "prepare" and "today" in (accepted(assistant.tools[name]) or set()):
         return assistant.tools[name](**arguments, today=today)  # the plan is dated from the app's day (AFI_TODAY)
     if name == "analyse":
-        marche = dict(arguments["marche"])
-        marche["start"] = date.fromisoformat(marche["start"])
-        return assistant.tools[name](marche=marche, today=today)
+        return assistant.tools[name](marche=dict(arguments.get("marche") or {}), today=today)
+    if name == "execution_deadlines":
+        return assistant.tools[name](events=dict(arguments.get("events") or {}), today=today)
     if name == "legal.answer":
         return assistant.tools[name](**arguments, client=client, at=today)
     if name == "draft":

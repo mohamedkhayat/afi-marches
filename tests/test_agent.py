@@ -389,3 +389,8 @@ def test_a_percentage_is_the_same_figure_however_it_is_spaced():
 def test_decimal_comma_and_english_thousands_are_typography():
     assert language.figures("85,33") == language.figures("85.33") == {"85.33"}
     assert language.figures("150,000 TND") == language.figures("150 000 DT") == {"150000"}
+
+
+def test_a_date_written_with_its_month_is_the_same_figure():
+    assert language.figures("le 11 juin 2027") == language.figures("11/06/2027") == {"2027-06-11"}
+    assert language.figures("le 1er décembre 2026") == {"2026-12-01"}

@@ -44,7 +44,7 @@ class Assistant:
 
 TOOLS = {name: deferred(module, function) for name, module, function in [
     ("compute", "afi.rules", "compute"), ("check_procedure", "afi.procedure", "check_procedure"),
-    ("prepare", "afi.passation", "prepare"), ("analyse", "afi.execution", "analyse"),
+    ("prepare", "afi.passation", "prepare"), ("analyse", "afi.agent.suivi", "situation"),
     ("critical", "afi.dg", "critical"), ("score_offers", "afi.criteria", "score_offers"),
     ("legal.answer", "afi.agent.legal", "answer"), ("extract", "afi.agent.extract", "extract"),
     ("draft", "afi.agent.draft", "draft"), ("check_pieces", "afi.agent.checks", "check_pieces"),
@@ -53,6 +53,7 @@ TOOLS = {name: deferred(module, function) for name, module, function in [
     ("toc", "afi.agent.legal", "toc"), ("open_articles", "afi.agent.legal", "open_articles"),
     ("correct_date", "afi.proposals", "correct_from_conversation"),
     ("compare_offers", "afi.agent.checks", "compare_offers"), ("check_criteria", "afi.agent.checks", "check_criteria"),
+    ("execution_deadlines", "afi.agent.suivi", "execution_deadlines"),
 ]}
 LEGAL = ("legal.answer", "toc", "open_articles")
 RULE = "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required."
@@ -83,7 +84,7 @@ REGISTRY = {
         "execution", "Assistant suivi de l'exécution", "مساعد متابعة التنفيذ",
         "Ordres de service ; délais contractuels ; avancement physique et financier ; décomptes ; pénalités ; garanties ; "
         "avenants ; réceptions ; règlement définitif",
-        pick("analyse", "compute", "correct_date", "extract", "draft", *LEGAL), (), RULE, parent="marches",
+        pick("analyse", "execution_deadlines", "compute", "correct_date", "extract", "draft", *LEGAL), (), RULE, parent="marches",
     ),
     "direction_generale": Assistant(
         "direction_generale", "Assistant Direction Générale", "مساعد الإدارة العامة",

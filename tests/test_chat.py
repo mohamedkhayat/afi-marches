@@ -217,3 +217,39 @@ def test_each_answer_says_which_assistant_handled_it():
         refused = reply(None, "2x + 5 = 15", session=session, client=FakeModelClient([detect("2x + 5 = 15"),
             {"in_scope": False, "calls": [], "assistant": "passation"}]))
         assert refused["refused"] and refused["handled_by"] is None
+
+
+def test_execution_situation_from_the_two_percentages_of_the_jury(monkeypatch, tmp_path):
+    # The grid's question gives only « réalisé à 40 % » and « 65 % du délai écoulé »: gap, pace and risk already follow.
+    from afi.agent import suivi
+    import json as _json
+    (tmp_path / "risk.json").write_text(_json.dumps({"execution": {"moyen_gap_pts": 5, "eleve_gap_pts": 15}, "actions": {
+        "élevé": ["Réunion de chantier"], "moyen": ["Relance"], "faible": ["Suivi normal"], "critique": ["Mise en demeure"]}}),
+        encoding="utf-8")
+    monkeypatch.setattr(suivi, "DATA", tmp_path)
+    result = suivi.situation({"physical_pct": 40, "time_pct": 65}, date(2026, 11, 28))
+    assert result["gap_pts"] == 25 and result["projected_total_pct"] == 162.5 and result["risk"] == "élevé"
+    assert result["actions"] == ["Réunion de chantier"] and "duration_days" in result["to_complete"]
+    from afi.agent.chat import checked_facts
+    lines = checked_facts([{"name": "analyse", "result": result}], {})
+    assert "25 points" in lines and "délai contractuel en jours" in lines
+
+
+def test_execution_deadlines_refuse_an_unknown_event():
+    from afi.agent import suivi
+    with pytest.raises(ValueError, match="reception_definitive"):
+        suivi.execution_deadlines({"fin_du_monde": "2026-11-28"}, date(2026, 11, 28))
+
+
+def test_dates_that_contradict_the_announced_share_are_flagged(monkeypatch):
+    import importlib.machinery
+    import sys
+    import types
+    from afi.agent import suivi
+    module = types.ModuleType("afi.execution"); module.__spec__ = importlib.machinery.ModuleSpec("afi.execution", None)
+    module.analyse = lambda marche, today: {"time_pct": round((today - marche["start"]).days / marche["duration_days"] * 100, 1),
+                                            "steps": [], "risk": "critique"}
+    monkeypatch.setitem(sys.modules, "afi.execution", module)
+    full = {"physical_pct": 40, "start": "2026-04-15", "duration_days": 200, "amount_ttc": 1, "penalty_per_day": 0.001, "penalty_cap": 0.05}
+    assert "113.5 %" in suivi.situation({**full, "time_pct": 65}, date(2026, 11, 28))["warning"]
+    assert "warning" not in suivi.situation({**full, "start": "2026-07-21", "time_pct": 65}, date(2026, 11, 28))
