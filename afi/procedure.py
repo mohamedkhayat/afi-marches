@@ -12,13 +12,15 @@ def check_procedure(category: str, amount_ttc: float) -> dict:
     t = THRESHOLDS[category]
     eligible = t["floor_ttc"] <= amount_ttc <= t["ceiling_ttc"]
     if eligible:
-        procedure, commission = "Procédure simplifiée", "cas"
+        position, procedure, procedure_ar, commission = "in", "Procédure simplifiée", "الإجراء المبسّط", "cas"
     elif amount_ttc > t["ceiling_ttc"]:
-        procedure, commission = "Appel d'offres", "co"  # then the commission d'évaluation (ce)
+        position, procedure, procedure_ar, commission = "above", "Appel d'offres", "طلب العروض", "co"  # then the commission d'évaluation (ce)
     else:
-        procedure, commission = "Sous le seuil de la procédure simplifiée (art. 50) : à déterminer par l'acheteur", None
+        position, procedure, commission = "below", "Sous le seuil de la procédure simplifiée (art. 50) : à déterminer par l'acheteur", None
+        procedure_ar = "دون عتبة الإجراء المبسّط (الفصل 50): يحدّده المشتري العمومي"
     c = COMMISSIONS.get(commission)
-    return dict(eligible=eligible, category=category, label_fr=t["label_fr"], amount_ttc=amount_ttc,
-                floor_ttc=t["floor_ttc"], ceiling_ttc=t["ceiling_ttc"], procedure=procedure,
-                commission=commission, commission_fr=c and c["name_fr"], commission_article=c and c["article"],
+    return dict(eligible=eligible, position=position, category=category, label_fr=t["label_fr"], label_ar=t["label_ar"],
+                amount_ttc=amount_ttc, floor_ttc=t["floor_ttc"], ceiling_ttc=t["ceiling_ttc"], procedure=procedure,
+                procedure_ar=procedure_ar, commission=commission, commission_fr=c and c["name_fr"],
+                commission_ar=c and c["name_ar"], commission_article=c and c["article"],
                 article=t["article"], quote=t["quote"], status="proposition, décision de l'acheteur public")

@@ -369,7 +369,7 @@ table.dgt tbody tr{cursor:default}table.dgt td{vertical-align:top}
 .xgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;margin-top:16px;align-items:start}
 .xcol{display:flex;flex-direction:column;gap:16px;min-width:0}
 .panel-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--hair)}
-.panel-h h3{font-size:15px;font-weight:600}
+.panel-h h2,.panel-h h3{font-size:15px;font-weight:600}
 .panel-h .muted{margin-inline-start:auto}
 .panel table.data th{background:var(--surface)}
 tr.due td{background:color-mix(in srgb,var(--soon) 55%,transparent)}
@@ -451,3 +451,52 @@ td, .obj, #tip p, .todo p { unicode-bidi: plaintext; }
 .pager .btn { min-width:34px; justify-content:center; }
 .pager .nx { transform:scaleX(-1); }
 :root[dir="rtl"] .pager .nx { transform:none; }
+
+/* ---- React pages: passation, DG, référentiel (critique 28/11) ---- */
+.clause.law{border:1px solid var(--line);background:var(--sunk)}
+.clause.law .src a{color:var(--navy);text-underline-offset:3px}
+.pagehead{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin:2px 0 14px}
+.pagehead h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.pagehead p{margin:0;font-size:13px;color:var(--ink-3)}
+.cart .k{all:unset;display:block;cursor:pointer;border-radius:4px}
+.cart .k:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.cart>div.on{background:var(--sunk)}
+.cart .v{display:block;font-size:15px;font-weight:600;margin-top:4px;color:var(--ink)}
+.cart .v em{display:block;font-style:normal;font-size:12.5px;font-weight:400;color:var(--ink-3);margin-top:2px}
+.cart .v.late{color:var(--late-t)}.cart .v.ok{color:var(--ok-t)}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start;margin-top:14px}
+.stackcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.grp-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--hair)}
+.grp-h h2{font-size:15px;font-weight:600}
+.grp-h .ct{margin-inline-start:auto;font-size:12.5px;color:var(--ink-3)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-bottom:1px solid var(--hair)}
+.rows li:last-child{border-bottom:0}
+.rows a{display:grid;grid-template-columns:auto 7.5em minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:10px 16px;color:inherit;text-decoration:none}
+.rows a:hover{background:var(--sunk)}
+.rows a:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.rows .sw{margin-top:4px}
+.rows .ref{font-weight:600;white-space:nowrap}
+.rows .obj{font-size:13px;color:var(--ink-2);min-width:0}
+.rows .act{grid-column:3/-1;font-size:12.5px;color:var(--ink-3)}
+.rows .d{text-align:end;white-space:nowrap;font-size:12.5px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>span{font-size:12px;font-weight:500;color:var(--ink-3);letter-spacing:.03em;text-transform:uppercase}
+:root[dir="rtl"] .field>span{letter-spacing:0}
+.input{font:inherit;font-size:14px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);max-width:100%;box-sizing:border-box}
+.input:focus-visible{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.input.num{font-variant-numeric:tabular-nums;text-align:end}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;min-height:34px}
+.check input{width:16px;height:16px;accent-color:var(--navy)}
+@media (max-width:1080px){.twocol{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .rows a{grid-template-columns:auto minmax(0,1fr) auto}
+  .rows .obj{grid-column:2/-1}.rows .act{grid-column:2/-1}
+  table.stack thead{display:none}
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%;box-sizing:border-box}
+  table.stack tr{padding:10px 16px;border-bottom:1px solid var(--hair)}
+  table.stack td{border:0;padding:3px 0}
+  table.stack td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em}
+}
+.rows .obj,.dls small[dir],td[dir="auto"],.obj[dir="auto"]{text-align:left}
+:root[dir="rtl"] .rows .obj,:root[dir="rtl"] .dls small[dir],:root[dir="rtl"] td[dir="auto"],:root[dir="rtl"] .obj[dir="auto"]{text-align:right}

@@ -1,57 +1,71 @@
 import { useEffect, useState } from 'react';
-import { Crumb, Icon, api, ddmm, dmy, inputStyle, useApp } from '../lib.jsx';
+import { Crumb, Icon, api, ddmm, dmy, useApp } from '../lib.jsx';
 
 const KINDS = ['j120_expiree', 'j120_45', 'evaluation_retard', 'pv_attendu'];
 
 function Simulation() {
-  const { t } = useApp();
+  const { t, today } = useApp();
   const [sim, setSim] = useState(null);
   const [error, setError] = useState(null);
+  const iso = today.toISOString().slice(0, 10);
   const submit = e => { e.preventDefault(); setError(null); api('/api/simulate', { meeting: new FormData(e.target).get('meeting') }).then(setSim).catch(x => setError(x.message)); };
+  const by = d => (d <= iso ? t('dg_today') : t('dg_by', { d: dmy(d) }));
   return (
-    <div className="panel" style={{ marginTop: 14 }}>
-      <div className="panel-h"><h3>{t('sim_title')}</h3><span className="tag int">{t('sim_tag')}</span></div>
+    <div className="panel">
+      <div className="panel-h"><h2>{t('sim_title')}</h2></div>
       <form className="pen" onSubmit={submit} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="muted">{t('sim_date')}</span><input name="meeting" type="date" required style={inputStyle} /></label>
-        <button className="btn primary" type="submit"><span>{t('sim_go')}</span></button>
+        <label className="field" style={{ flex: 1 }}><span>{t('sim_date')}</span><input className="input" name="meeting" type="date" min={iso} required /></label>
+        <button className="btn primary" type="submit">{t('sim_go')}</button>
       </form>
-      <div aria-live="polite" style={{ padding: '0 16px 14px' }}>
-        {error && <div className="disc"><Icon name="info" /><span>{error}</span></div>}
-        {sim && (!sim.expiring.length ? <p className="muted">{t('sim_none')}</p> : <>
-          <p><b>{t('sim_n', { n: sim.expiring.length })}</b></p>
-          <ul className="dls" style={{ padding: 0 }}>{sim.expiring.map(x => (
-            <li key={x.ref}><span className={`sw ${x.provisional ? 'prov' : 'late'}`} />
-              <span><b>{x.ref}</b><small dir="auto">{x.objet}</small></span>
-              <span style={{ textAlign: 'end' }}><span className="st late">{t('sim_by', { d: dmy(x.prorogation_by) })}</span><small className="muted" style={{ display: 'block' }}>{t('sim_j120', { d: dmy(x.j120) })}</small></span></li>))}</ul>
-          <ul className="muted" style={{ fontSize: 12.5, margin: '8px 0 0', paddingInlineStart: 18 }}>{sim.assumptions.map(a => <li key={a}>{a}</li>)}</ul>
+      <div aria-live="polite">
+        {error && <div className="pen"><div className="disc"><Icon name="info" /><span>{error}</span></div></div>}
+        {sim && (!sim.expiring.length ? <p className="muted" style={{ padding: '0 16px 14px', margin: 0 }}>{t('sim_none')}</p> : <>
+          <p style={{ padding: '0 16px', margin: '0 0 6px' }}><b>{t('sim_n', { n: sim.expiring.length })}</b></p>
+          <ul className="dls" style={{ paddingTop: 4 }}>{sim.expiring.map(x => (
+            <li key={x.ref}><span className={`sw ${x.provisional ? 'prov' : 'soon'}`} />
+              <span><b>{x.ref}</b><small>{t('sim_j120', { d: dmy(x.j120) })}</small></span>
+              <span className="st soon" style={{ whiteSpace: 'nowrap' }}>{by(x.prorogation_by)}</span></li>))}</ul>
+          <p className="muted" style={{ fontSize: 12.5, padding: '0 16px 14px', margin: 0 }}>{sim.assumptions.join(' · ')}</p>
         </>)}
+        <p className="muted" style={{ fontSize: 12, padding: '0 16px 14px', margin: 0 }}>{t('sim_tag')}</p>
       </div>
     </div>);
 }
 
 export default function Dg() {
-  const { t, relD, today, go } = useApp();
+  const { t, relD, today } = useApp();
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
+  const [only, setOnly] = useState(null);
   useEffect(() => { api('/api/dg/critical').then(setRows).catch(e => setError(e.message)); }, []);
-  const n = k => (rows ?? []).filter(x => x.reasons.some(r => r.kind === k)).length;
+  const groups = KINDS.map(k => ({ k, items: (rows ?? []).flatMap(x => x.reasons.filter(r => r.kind === k).map(r => ({ ...x, r }))) }));
   return (
     <div className="dz">
       <Crumb><span>{t('nav_dg')}</span></Crumb>
       <div className="cart">
-        <div><h1>{t('dg_title')}</h1><div className="sub">{rows && t('dg_sub', { n: rows.length, d: today.toLocaleDateString('fr-FR') })}</div></div>
-        {KINDS.map((k, i) => <div key={k}><small>{t(`dg_k${i + 1}`)}</small><span className={`n ${i === 3 ? 'soon' : 'late'}`}>{rows ? n(k) : '–'}</span></div>)}
+        <div><h1>{t('dg_title')}</h1><div className="sub">{rows ? t('dg_sub2', { n: rows.length, d: today.toLocaleDateString('fr-FR') }) : t('loading')}</div></div>
+        {groups.map(({ k, items }, i) => (
+          <div key={k} className={only === k ? 'on' : ''}>
+            <button type="button" className="k" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)}>
+              <small>{t(`dg_k${i + 1}`)}</small><span className="n late">{rows ? items.length : '…'}</span></button></div>))}
       </div>
       {error && <div className="disc" style={{ marginTop: 14 }}><Icon name="info" /><span>{error}</span></div>}
-      <div className="tscroll" style={{ marginTop: 14 }}><table className="data dgt">
-        <thead><tr><th className="num">{t('th_rank')}</th><th>{t('th_ref')}</th><th>{t('th_obj')}</th><th>{t('th_reasons')}</th><th>{t('th_action')}</th><th className="num">{t('th_score')}</th></tr></thead>
-        <tbody>{rows && (!rows.length ? <tr className="empty"><td colSpan="6">{t('dg_empty')}</td></tr> : rows.map((x, i) => (
-          <tr key={x.ref} style={{ cursor: 'pointer' }} onClick={() => go(`dossier/${x.id}`)}>
-            <td className="num">{i + 1}</td><td style={{ whiteSpace: 'nowrap' }}><b>{x.ref}</b></td><td dir="auto">{x.objet}</td>
-            <td>{x.reasons.map(r => <div key={r.kind}><span className="st late">{t(`r_${r.kind}`)}</span> <span className="muted">{ddmm(r.echeance)} · {relD(r.days)}</span></div>)}</td>
-            <td>{t(`a_${x.reasons[0].kind}`)}</td><td className="num"><b>{x.score}</b></td></tr>)))}</tbody>
-      </table></div>
-      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>{t('dg_note')}</p>
-      <Simulation />
+      <div className="twocol">
+        <div className="stackcol">
+          {only && <button type="button" className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setOnly(null)}><Icon name="x" />{t('dg_all')}</button>}
+          {rows && groups.filter(g => !only || g.k === only).map(({ k, items }) => (
+            <section key={k} className="panel" aria-labelledby={`g-${k}`}>
+              <div className="grp-h"><span className="sw late" /><h2 id={`g-${k}`}>{t(`r_${k}`)}</h2><span className="ct">{items.length}</span></div>
+              {!items.length ? <p className="muted" style={{ padding: '12px 16px', margin: 0 }}>{t('dg_none_k')}</p> : (
+                <ul className="rows">{items.map(x => (
+                  <li key={x.ref}><a href={`#dossier/${x.id}`}>
+                    <span className="sw late" /><span className="ref">{x.ref}</span><span className="obj" dir="auto">{x.objet}</span>
+                    <span className="d"><span className="st late">{relD(x.r.days)}</span><small className="muted" style={{ display: 'block' }}>{ddmm(x.r.echeance)}</small></span>
+                    <span className="act">{t(`a_${k}`)} · {t(`own_${x.r.owner}`)}</span></a></li>))}</ul>)}
+            </section>))}
+          <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>{t('dg_note')}</p>
+        </div>
+        <Simulation />
+      </div>
     </div>);
 }

@@ -12,8 +12,10 @@ STUB_PIECES = [{"piece": p, "article": "Décret 2014-1039, art. 29"} for p in (
     "Cahier des clauses administratives particulières", "Cahier des clauses techniques particulières")]
 
 
-def _step(label: str, d: date, source: str, rule_id: str | None = None) -> dict:
-    return dict(label=label, date=d.isoformat(), source=source, rule_id=rule_id)
+def _step(label: str, d: date, source: str, rule_id: str | None = None, label_ar: str | None = None, category: str | None = None) -> dict:
+    r = RULES.get(rule_id, {})
+    return dict(label=label, label_ar=label_ar or r.get("ar", label), date=d.isoformat(), source=source, rule_id=rule_id,
+                category=category or r.get("category", "reglementaire"))
 
 
 def prepare(need: dict, today: date | None = None) -> dict:
@@ -36,11 +38,14 @@ def prepare(need: dict, today: date | None = None) -> dict:
     # the opening is held on the date limite (art. 58): never a weekend or a holiday
     limite = add_working_days(today + timedelta(days=(15 if urgent else 30) - 1), 1)
     planning = [
-        _step("Publication de l'avis (TUNEPS, presse, site HAICOP)", today, pub_source),
+        _step("Publication de l'avis (TUNEPS, presse, site HAICOP)", today, pub_source,
+              label_ar="نشر الإعلان (تونيبس، الصحافة، موقع الهيئة)", category="interne" if conv == "conv_cas" else "reglementaire"),
         _step(RULES[conv]["fr"], add_working_days(limite, RULES[conv]["days"]), RULES[conv]["source"], conv),
-        _step("Date limite de réception et ouverture des offres", limite, "Décret 2014-1039, art. 58 (ouverture le jour de la date limite)"),
+        _step("Date limite de réception et ouverture des offres", limite, "Décret 2014-1039, art. 58 (ouverture le jour de la date limite)",
+              label_ar="آخر أجل لقبول العروض وفتحها"),
         _step("Rapport d'évaluation (hypothèse : envoi le jour de l'ouverture)",
-              limite + timedelta(days=RULES["eval_report"]["days"]), RULES["eval_report"]["source"], "eval_report"),
+              limite + timedelta(days=RULES["eval_report"]["days"]), RULES["eval_report"]["source"], "eval_report",
+              label_ar="تقرير التقييم (بافتراض الإحالة يوم الفتح)"),
         _step(RULES["j120_45"]["fr"], limite + timedelta(days=RULES["j120_45"]["days"]), RULES["j120_45"]["source"], "j120_45"),
         _step(RULES["j120"]["fr"], limite + timedelta(days=RULES["j120"]["days"]), RULES["j120"]["source"], "j120"),
     ]

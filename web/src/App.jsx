@@ -45,14 +45,15 @@ export default function App() {
 
   const demoId = pf?.items.find(i => i.ref === DEMO_REF)?.id;
   const [view, arg] = hash.split('/');
-  const nav = [['plan', 'plan', t('nav_plan')], [`dossier/${view === 'dossier' ? arg : demoId}`, 'file', view === 'dossier' ? (pf?.items.find(i => String(i.id) === arg)?.ref ?? DEMO_REF) : DEMO_REF],
-    ['m04', 'scale', 'M-04/2025'], ['import', 'sheet', t('nav_import')], ['passation', 'edit', t('nav_pass')],
-    ['referentiel', 'scale', t('nav_ref')], ['dg', 'shield', t('nav_dg')]];
+  // the AO 11 / M-04 shortcuts were prototype demo tabs: dossiers open from the plan and the DG page
+  const nav = [['plan', 'plan', t('nav_plan')], ['passation', 'edit', t('nav_pass')], ['execution', 'scale', t('nav_exec')],
+    ['dg', 'shield', t('nav_dg')], ['import', 'sheet', t('nav_import')], ['referentiel', 'file', t('nav_delais')]];
+  const here = view === 'm04' ? 'execution' : view === 'ao11' ? 'dossier' : view;
 
   let page;
   if (view === 'dossier' && arg && arg !== 'undefined') page = <Dossier key={arg} id={+arg} />;
   else if (view === 'dossier' || view === 'ao11') page = demoId ? <Dossier key={demoId} id={demoId} /> : null;
-  else page = { m04: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel /> }[view] ?? <Portfolio />;
+  else page = { m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel /> }[view] ?? <Portfolio />;
 
   return (
     <Ctx.Provider value={ctx}>
@@ -63,7 +64,7 @@ export default function App() {
         </a>
         <nav aria-label="Principal">
           {nav.map(([h, icon, label]) => (
-            <a key={h} href={`#${h}`} aria-current={h.split('/')[0] === (view === 'ao11' ? 'dossier' : view) ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>))}
+            <a key={h} href={`#${h}`} aria-current={h === here ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>))}
         </nav>
         <div className="r">
           <div className="seg" role="group" aria-label="Vue">
