@@ -2,6 +2,7 @@
 from datetime import date
 from functools import lru_cache
 import hashlib
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,40 @@ from .client import default_client, request_json
 from .language import figures
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "legal"
+
+# Question words carry no legal meaning; keeping them lets BM25 rank articles on "comment", "ما" or "قداش".
+STOPWORDS = frozenset("""
+le la les un une des du de au aux et ou en dans par pour sur avec sans ce cet cette ces qui que quoi quel quelle quels
+quelles comment quand combien est sont etre fait faire il elle ils elles on se sa son ses leur leurs doit doivent peut
+peuvent pas plus
+ما ماذا هي هو من في على عن الى إلى التي الذي كيف متى هل لا او أو مع اللي شنوما شنو قداش كيفاش وقتاش أشكون اشكون علاش باش
+""".split())
+ARABIC_PROCLITIC = re.compile(r"^(?:وال|بال|كال|فال|لل|ال)(?=..)")
+ARABIC_FOLD = str.maketrans("أإآىة", "ااايه")
+
+
+def normalise(word):
+    """Fold a token the same way in the corpus and in the question: Arabic article and hamza, French plural."""
+    word = word.lower()
+    if re.search(r"[؀-ۿ]", word):
+        word = re.sub(r"[ً-ْـ]", "", word).translate(ARABIC_FOLD)
+        return ARABIC_PROCLITIC.sub("", word)
+    return word[:-1] if len(word) > 3 and word[-1] in "sx" else word
+
+
+def terms(text, *, query=False):
+    words = re.findall(r"[^\W_]+", text, flags=re.UNICODE)
+    if query:
+        words = [word for word in words if len(word) > 2 and word.lower() not in STOPWORDS]
+    return [normalise(word) for word in words]
+
+
+@lru_cache(maxsize=1)
+def lexical_corpus():
+    """Article text and its place in the decree (titre › chapitre › section), both normalised."""
+    return {row["id"]: (" ".join(terms(row["text_fr"] + "\n" + (row.get("text_ar") or ""))),
+                        " ".join(terms(" ".join(row.get("path_fr", []) + row.get("path_ar", [])))))
+            for row in articles().values()}
 
 
 @lru_cache(maxsize=1)
@@ -79,38 +114,43 @@ def remote_ranking(question, active, model_path, limit):
 def search(question, at=None, limit=5):
     at = at or date.today()
     active = effective_rows(at)
-    tokens = re.findall(r"[^\W_]+", question, flags=re.UNICODE)[:40]
-    query = " OR ".join(f'"{word}"' for word in tokens if len(word) > 2)
+    tokens = list(dict.fromkeys(word for word in terms(question, query=True) if len(word) > 1))[:40]
+    query = " OR ".join(f'"{word}"' for word in tokens)
     if not query:
         return {"articles": [], "retrieved": [], "path": [], "embedding_status": "not_used"}
+    corpus = lexical_corpus()
     with sqlite3.connect(":memory:") as connection:
-        connection.execute("CREATE VIRTUAL TABLE corpus USING fts5(id UNINDEXED, text, tokenize='unicode61 remove_diacritics 2')")
-        connection.executemany("INSERT INTO corpus VALUES (?, ?)",
-            [(row["id"], row["text_fr"] + "\n" + (row.get("text_ar") or "")) for row in active.values()])
+        connection.execute("CREATE VIRTUAL TABLE corpus USING fts5(id UNINDEXED, text, heading, "
+                           "tokenize='unicode61 remove_diacritics 2')")
+        connection.executemany("INSERT INTO corpus VALUES (?, ?, ?)",
+            [(row["id"], *corpus[row["id"]]) for row in active.values()])
+        # The heading counts half as much as the article's own words: it is shared by the whole section.
         lexical = [row[0] for row in connection.execute(
-            "SELECT id FROM corpus WHERE corpus MATCH ? ORDER BY bm25(corpus) LIMIT ?", (query, limit * 3))]
-    rankings = [lexical]
+            "SELECT id FROM corpus WHERE corpus MATCH ? ORDER BY bm25(corpus, 0, 1.0, 0.5) LIMIT ?", (query, limit * 3))]
+    dense = []
     embedding_status = "unconfigured"
     model_path = os.getenv("AFI_EMBEDDING_MODEL")
     if model_path:
         try:
             if os.getenv("AFI_REMOTE_SSH"):
-                rankings.append(remote_ranking(question, active, model_path, limit))
+                dense = remote_ranking(question, active, model_path, limit)
             else:
                 model, indexed, vectors = embedding_index(model_path)
                 vector = model.encode([question], normalize_embeddings=True)[0]
                 scores = vectors @ vector
                 allowed = {row["id"] for row in active.values()}
-                rankings.append([indexed[int(i)]["id"] for i in scores.argsort()[::-1]
-                                 if indexed[int(i)]["id"] in allowed][:limit * 3])
+                dense = [indexed[int(i)]["id"] for i in scores.argsort()[::-1]
+                         if indexed[int(i)]["id"] in allowed][:limit * 3]
             embedding_status = "ok"
         except (ImportError, OSError, ValueError):
             embedding_status = "unavailable"
-    scores = {}
-    for ranking in rankings:
-        for rank, article_id in enumerate(ranking, 1):
-            scores[article_id] = scores.get(article_id, 0) + 1 / (60 + rank)
-    seeds = sorted(scores, key=scores.get, reverse=True)[:limit]
+    # Alternate the two routes, embeddings first, instead of fusing scores: a reciprocal-rank fusion let articles
+    # found mid-list by both routes push out the one the embeddings ranked first (art. 54 for « validité des offres »).
+    seeds = []
+    for article_id in (a for pair in zip_longest(dense, lexical) for a in pair if a):
+        if article_id not in seeds:
+            seeds.append(article_id)
+    seeds = seeds[:limit]
     retrieved, path = list(seeds), []
     for article_id in seeds:
         row = articles()[article_id]

@@ -225,6 +225,36 @@ def test_ask_route_refuses_unretrieved_citation_without_server_error(app_client)
     assert "citation" in response.json()["detail"]
 
 
+def test_lexical_fallback_finds_most_expected_articles(monkeypatch):
+    # Without the embedding model, the FTS route alone must still put the expected article in the first five
+    # for most of data/tests/legal_qa.jsonl (FR, AR and derja). 22/30 when written; 16/30 before normalisation.
+    monkeypatch.delenv("AFI_EMBEDDING_MODEL", raising=False)
+    path = legal.DATA.parent / "tests" / "legal_qa.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    found = 0
+    for row in rows:
+        seeds = [step["to"] for step in legal.search(row["question"], at=date(2026, 11, 28))["path"] if step["from"] == "search"]
+        found += bool(set(row["expected_articles"]) & set(seeds))
+    assert found >= 22, f"{found}/{len(rows)}"
+
+
+def test_embedding_first_hit_always_reaches_the_seeds(monkeypatch):
+    # The lexical route misses art. 54 for this wording; the embeddings rank it first and it must survive the merge.
+    monkeypatch.setenv("AFI_EMBEDDING_MODEL", "model")
+    monkeypatch.setenv("AFI_REMOTE_SSH", "user@host")
+    monkeypatch.setattr(legal, "remote_ranking", lambda *args: ["2014-1039/art54", "2014-1039/art62"])
+    result = legal.search("Quel est le délai de validité des offres ?", at=date(2026, 11, 28))
+    seeds = [step["to"] for step in result["path"] if step["from"] == "search"]
+    assert result["embedding_status"] == "ok" and seeds[0] == "2014-1039/art54" and len(seeds) == 5
+
+
+def test_arabic_article_and_french_plural_are_folded():
+    assert legal.normalise("العروض") == legal.normalise("عروض")
+    assert legal.normalise("للصفقة") == legal.normalise("الصفقة") == legal.normalise("صفقه")
+    assert legal.normalise("offres") == legal.normalise("offre")
+    assert "comment" not in legal.terms("Comment est fixée la durée ?", query=True)
+
+
 def test_legal_versions_and_offline_excerpts():
     old = legal.open_articles(["2014-1039/art53"], at=date(2014, 4, 1))
     latest = legal.open_articles(["2014-1039/art53"], at=date(2026, 11, 28))
