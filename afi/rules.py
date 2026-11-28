@@ -12,7 +12,22 @@ from pathlib import Path
 SOON_DAYS = 14
 
 # Parameters live in data/rules.json (story 71); the delay reference is rendered from the same file.
-RULES = {r["id"]: r for r in json.loads((Path(__file__).parent.parent / "data" / "rules.json").read_text())}
+DATA = Path(__file__).parent.parent / "data"
+RULES = {r["id"]: r for r in json.loads((DATA / "rules.json").read_text(encoding="utf-8"))}
+_CAL = json.loads((DATA / "holidays.json").read_text(encoding="utf-8"))
+WEEKEND, HOLIDAYS = set(_CAL["weekend"]), {date.fromisoformat(h["date"]) for h in _CAL["holidays"]}
+# Rules fired by one fact of the same name as their base, each on its own (art. 72, 101–104).
+SIMPLE = [r["id"] for r in RULES.values() if r["base"] not in ("date_limite", "opening", "eval_sent")]
+
+
+def add_working_days(d: date, n: int) -> date:
+    """d moved by n jours ouvrables (weekend and Tunisian holidays skipped); n may be negative."""
+    step = 1 if n >= 0 else -1
+    while n:
+        d += timedelta(days=step)
+        if d.weekday() not in WEEKEND and d not in HOLIDAYS:
+            n -= step
+    return d
 
 
 @dataclass(frozen=True)
@@ -89,6 +104,13 @@ def compute(facts: dict[str, Fact], today: date, signed: bool = False, closed: b
     elif opening and opening.value < today and not (signed or closed):
         out.append(_ech("pv_attendu", opening.value, ["opening"],
                         [{"text": "Ouverture des offres", "date": _fmt(opening.value)}], facts, today, done=False))
+
+    for rid in SIMPLE:
+        r, f = RULES[rid], facts.get(RULES[rid]["base"])
+        if f:  # shortcut: no "done" fact for these yet; add one per rule when execution facts are stored
+            due = f.value + timedelta(days=r["days"])
+            steps = [{"text": r["trigger"], "date": _fmt(f.value)}, {"text": f"+ {r['days']} j", "date": _fmt(due)}]
+            out.append(_ech(rid, due, [r["base"]], steps, facts, today, done=False))
     return out
 
 

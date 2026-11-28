@@ -1,0 +1,12 @@
+{
+ "category": "interne",
+ "note": "Paramètres internes AFI (SPEC modules 21 et 22) : jamais présentés comme réglementaires.",
+ "execution": {"moyen_gap_pts": 5, "eleve_gap_pts": 15},
+ "actions": {
+  "critique": ["Projet de mise en demeure à soumettre au chef de service", "Planning de rattrapage à exiger du titulaire", "Ordre de service à préparer si une suspension est justifiée"],
+  "élevé": ["Réunion de chantier", "Planning de rattrapage à exiger du titulaire"],
+  "moyen": ["Relance écrite du titulaire"],
+  "faible": ["Suivi normal"]
+ },
+ "dg_weights": {"j120_expiree": 50, "j120_45": 30, "evaluation_retard": 20, "pv_attendu": 15}
+}

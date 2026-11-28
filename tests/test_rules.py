@@ -84,3 +84,9 @@ def test_dossier_state_ignores_milestones():
 def test_prorogation_alert_handed_to_j120_once_validity_passed():
     e = ech({"opening": Fact(date(2026, 5, 19))})
     assert e["j120_45"].state == "done" and e["j120"].state == "late"
+
+
+def test_working_days_skip_weekend_and_holiday():
+    # Mon 23/03/2026 − 1 j ouvrable: Sun, Sat and Fri 20/03 (Fête de l'Indépendance) are skipped
+    assert rules.add_working_days(date(2026, 3, 23), -1) == date(2026, 3, 19)
+    assert rules.add_working_days(date(2026, 3, 19), 1) == date(2026, 3, 23)

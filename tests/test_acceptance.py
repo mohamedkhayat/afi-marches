@@ -108,7 +108,6 @@ def test_computed_echeances_show_their_steps():
 
 
 # 5. Article 104: the 90-day and the 20-day delays, each with its own trigger.
-@pytest.mark.xfail(strict=True, reason="art. 104 not wired into rules.compute yet (workstream A)")
 def test_art104_each_delay_fires_on_its_own_trigger():
     t, rd, pieces = date(2026, 11, 27), date(2026, 3, 2), date(2026, 6, 1)
     by = lambda facts: {e.rule_id: e.due for e in rules.compute(facts, today=t)}
