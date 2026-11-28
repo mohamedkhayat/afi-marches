@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from . import importer, store
 from .db import DateRef, Dossier, ImportBatch, make_sessionmaker
+from .routes_chat import build_router
 
 ACTOR = "S. Ben Ali"  # shortcut: mocked user (spec: no real auth for the demo)
 
@@ -83,6 +84,7 @@ def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
         except ValueError as e:
             raise HTTPException(409, str(e))
 
+    app.include_router(build_router(Session, now))
     static = Path(__file__).parent / "static"
     app.mount("/", StaticFiles(directory=static, html=True), name="static")
     return app

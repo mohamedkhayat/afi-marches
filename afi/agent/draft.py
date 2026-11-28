@@ -1,0 +1,113 @@
+"""Fill approved slot names and retain a source for every draft value."""
+from datetime import date
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+from docx import Document
+
+from .models import Draft
+from ..db import Audit
+
+MODELES = Path(__file__).resolve().parents[2] / "data" / "modeles"
+
+
+def draft(modele, dossier, *, today=None, values=None):
+    definitions = json.loads((MODELES / "slots.json").read_text(encoding="utf-8"))
+    if modele not in definitions:
+        raise ValueError("Modèle inconnu")
+    definition = definitions[modele]
+    today = today or date.today()
+    slots = {name: {"value": None, "source": spec["source"], "confirmed": False}
+             for name, spec in definition["slots"].items()}
+    known = {"ref_ao": dossier.get("ref"), "objet": dossier.get("objet"), "date_lettre": today.isoformat()}
+    for name, value in known.items():
+        if name in slots and value is not None:
+            slots[name] = {"value": str(value), "source": "dossier" if name != "date_lettre" else "date du jour", "confirmed": True}
+    for echeance in dossier.get("echeances", []):
+        if echeance["rule_id"] == "j120" and "date_validite_actuelle" in slots:
+            slots["date_validite_actuelle"] = {"value": str(echeance["due"]), "source": {"rule_id": "j120", "steps": echeance["steps"]},
+                                              "confirmed": not echeance["provisional"]}
+        if echeance["rule_id"] == "eval_report" and "date_echeance" in slots:
+            slots["date_echeance"] = {"value": str(echeance["due"]),
+                                      "source": {"rule_id": "eval_report", "steps": echeance["steps"]},
+                                      "confirmed": not echeance["provisional"]}
+    for name, value in (values or {}).items():
+        if name not in slots:
+            raise ValueError(f"Champ inconnu {name}")
+        slots[name] = {"value": str(value), "source": "saisie humaine", "confirmed": True}
+    return {"modele": modele, "slots": slots, "status": "pending_review", "label": "PROJET À VALIDER"}
+
+
+def save(session, dossier_id, prepared, actor):
+    row = Draft(dossier_id=dossier_id, modele=prepared["modele"], slots=prepared["slots"])
+    session.add(row)
+    session.flush()
+    session.add(Audit(actor=actor, dossier_id=dossier_id, action="draft", target=f"draft:{row.id}", after=row.modele))
+    return row
+
+
+def view(row):
+    return {"id": row.id, "dossier_id": row.dossier_id, "modele": row.modele, "slots": row.slots,
+            "status": row.status, "label": "VALIDÉ" if row.status == "validated" else "PROJET À VALIDER"}
+
+
+def update_slots(session, row, values, actor):
+    revised = dict(row.slots)
+    for key, value in values.items():
+        if key not in revised or not isinstance(value, str) or not value.strip():
+            raise ValueError("Valeur de champ invalide")
+        revised[key] = {"value": value, "source": "correction humaine", "confirmed": True}
+    row.slots, row.status = revised, "pending_review"
+    session.add(Audit(actor=actor, action="edit", dossier_id=row.dossier_id, target=f"draft:{row.id}", after=json.dumps(values, ensure_ascii=False)))
+
+
+def validate(session, row, actor):
+    if any(not value.get("confirmed") or value.get("value") is None for value in row.slots.values()):
+        raise ValueError("Complétez et confirmez tous les champs avant validation")
+    if row.status != "validated":
+        row.status, row.actor = "validated", actor
+        session.add(Audit(actor=actor, dossier_id=row.dossier_id, action="validate", target=f"draft:{row.id}", after="validated"))
+
+
+def export(row, format="docx"):
+    definitions = json.loads((MODELES / "slots.json").read_text(encoding="utf-8"))
+    document = Document(MODELES / definitions[row.modele]["file"])
+    if row.status == "validated":
+        for paragraph in document.paragraphs:
+            if paragraph.text.strip() == "PROJET À VALIDER":
+                paragraph.text = "Document validé"
+    pattern = re.compile(r"\{\{(\w+)\}\}")
+    paragraphs = list(document.paragraphs)
+    paragraphs.extend(cell.paragraphs[0] for table in document.tables for table_row in table.rows for cell in table_row.cells if cell.paragraphs)
+    for paragraph in paragraphs:
+        if "{{" in paragraph.text:
+            paragraph.text = pattern.sub(lambda match: str(row.slots.get(match[1], {}).get("value") or f"[À compléter {match[1]}]"), paragraph.text)
+    buffer = BytesIO()
+    document.save(buffer)
+    if format == "docx":
+        return buffer.getvalue()
+    if format != "pdf":
+        raise ValueError("Format inconnu")
+    converter = shutil.which("soffice") or shutil.which("libreoffice")
+    if not converter and os.name != "nt":
+        raise RuntimeError("La conversion PDF nécessite LibreOffice sur le serveur")
+    with tempfile.TemporaryDirectory() as directory:
+        source = Path(directory) / "document.docx"
+        source.write_bytes(buffer.getvalue())
+        if converter:
+            command = [converter, "-env:UserInstallation=" + (Path(directory) / "profile").as_uri(),
+                       "--headless", "--convert-to", "pdf", "--outdir", directory, str(source)]
+        else:
+            command = ["powershell.exe", "-NoProfile", "-File", str(Path(__file__).with_name("word_pdf.ps1")),
+                       "-Source", str(source), "-Output", str(source.with_suffix(".pdf"))]
+        try:
+            subprocess.run(command, check=True, timeout=40, capture_output=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            raise RuntimeError("Conversion PDF indisponible") from error
+        return source.with_suffix(".pdf").read_bytes()

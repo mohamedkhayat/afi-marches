@@ -1,0 +1,157 @@
+"""Document, proposal and draft routes sharing the app's session factory."""
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from . import documents, proposals, store
+from .agent import draft, edit, extract, legal, stt
+from .agent.models import Document, Draft, Proposal
+
+
+class Decision(BaseModel):
+    value: str | None = None
+    reason: str | None = None
+    document_ids: list[int] = Field(default_factory=list)
+
+
+class DraftRequest(BaseModel):
+    modele: str
+    values: dict[str, str] = Field(default_factory=dict)
+
+
+class SlotsRequest(BaseModel):
+    values: dict[str, str]
+
+
+class EditRequest(BaseModel):
+    slot: str
+    instruction: str = Field(min_length=1, max_length=5000)
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=10000)
+
+
+def build_router(db, now, model):
+    router = APIRouter()
+    actor = "S. Ben Ali"
+
+    def get(session, cls, id):
+        row = session.get(cls, id)
+        if row is None:
+            raise HTTPException(404, "Introuvable")
+        return row
+
+    @router.get("/api/dossiers/{ref:path}/documents")
+    def document_list(ref: str, session=Depends(db)):
+        dossier = documents.dossier_by_ref(session, ref)
+        return [documents.view(row) for row in session.scalars(select(Document).where(Document.dossier_id == dossier.id))]
+
+    @router.post("/api/dossiers/{ref:path}/documents")
+    async def upload(ref: str, file: UploadFile, session=Depends(db), client=Depends(model)):
+        dossier = documents.dossier_by_ref(session, ref)
+        content = await file.read(documents.MAX_BYTES + 1)
+        row = documents.upload(session, dossier, file.filename or "document", content, actor, client)
+        return documents.view(row)
+
+    @router.post("/api/documents/{id}/extract")
+    def extraction(id: int, session=Depends(db), client=Depends(model)):
+        get(session, Document, id)
+        result = extract.extract(id, session=session, client=client)
+        session.flush()
+        session.expire_all()
+        return result
+
+    @router.get("/api/dossiers/{ref:path}/proposals")
+    def proposal_list(ref: str, session=Depends(db)):
+        dossier = documents.dossier_by_ref(session, ref)
+        return [proposals.view(row) for row in session.scalars(select(Proposal).where(Proposal.dossier_id == dossier.id))]
+
+    def decision_route(action):
+        def decision(id: int, body: Decision = Decision(), session=Depends(db), client=Depends(model)):
+            proposal = get(session, Proposal, id)
+            if action == "regenerate":
+                if proposal.status != "pending":
+                    raise HTTPException(409, "Cette proposition a déjà été traitée")
+                if proposal.kind == "edit":
+                    row = get(session, Draft, proposal.source["draft_id"])
+                    replacement = edit.propose_edit(session, row, proposal.source["slot"], proposal.source["instruction"], client=client)
+                    proposals.decide(session, proposal, action, actor, reason=body.reason)
+                    return {"proposal": proposals.view(proposal), "replacement": proposals.view(replacement)}
+                if proposal.confidence_reason == "ocr":
+                    document = documents.get_document(session, proposal.document_id)
+                    document.pages = documents.read_pages(document.filename, document.content, client, force_ocr=True)
+                # Supersede only if a replacement extraction succeeds.
+                proposals.decide(session, proposal, action, actor, reason=body.reason)
+                result = extract.extract(proposal.document_id, session=session, client=client, context_document_ids=body.document_ids)
+                return {"proposal": proposals.view(proposal), "replacement": result}
+            proposals.decide(session, proposal, action, actor, body.value, body.reason)
+            session.flush()
+            session.expire_all()
+            dossier = documents.dossier_by_ref(session, proposal.dossier_id)
+            return {"proposal": proposals.view(proposal), "dossier": store.dossier_view(dossier, now())}
+        return decision
+
+    for action in ("accept", "correct", "refuse", "regenerate"):
+        router.add_api_route("/api/proposals/{id}/" + action, decision_route(action), methods=["POST"])
+
+    @router.post("/api/dossiers/{ref:path}/drafts")
+    def create_draft(ref: str, body: DraftRequest, session=Depends(db)):
+        dossier = documents.dossier_by_ref(session, ref)
+        prepared = draft.draft(body.modele, store.dossier_view(dossier, now()), today=now(), values=body.values)
+        return draft.view(draft.save(session, dossier.id, prepared, actor))
+
+    @router.get("/api/dossiers/{ref:path}/drafts")
+    def draft_list(ref: str, session=Depends(db)):
+        dossier = documents.dossier_by_ref(session, ref)
+        return [draft.view(row) for row in session.scalars(select(Draft).where(Draft.dossier_id == dossier.id))]
+
+    @router.post("/api/drafts/{id}/edit")
+    def edit_draft(id: int, body: SlotsRequest, session=Depends(db)):
+        row = get(session, Draft, id)
+        draft.update_slots(session, row, body.values, actor)
+        return draft.view(row)
+
+    @router.post("/api/drafts/{id}/propose-edit")
+    def propose_edit(id: int, body: EditRequest, session=Depends(db), client=Depends(model)):
+        return proposals.view(edit.propose_edit(session, get(session, Draft, id), body.slot, body.instruction, client=client))
+
+    @router.post("/api/drafts/{id}/validate")
+    def validate_draft(id: int, session=Depends(db)):
+        row = get(session, Draft, id)
+        draft.validate(session, row, actor)
+        return draft.view(row)
+
+    @router.get("/api/drafts/{id}/export")
+    def export_draft(id: int, format: str = "docx", session=Depends(db)):
+        row = get(session, Draft, id)
+        content = draft.export(row, format)
+        mime = "application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        return Response(content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="projet-{id}.{format}"'})
+
+    @router.get("/api/legal/search")
+    def legal_search(q: str, session=Depends(db)):
+        return legal.search(q, at=now())
+
+    @router.get("/api/legal/articles/{article_id:path}")
+    def legal_article(article_id: str):
+        if article_id not in legal.articles():
+            raise HTTPException(404, "Article introuvable")
+        return legal.articles()[article_id]
+
+    @router.get("/api/legal/toc")
+    def toc(node: str = "toc"):
+        return legal.toc(node)
+
+    @router.post("/api/agent/ask")
+    def ask(body: Question, client=Depends(model)):
+        return legal.answer(body.question, at=now(), client=client)
+
+    @router.post("/api/agent/transcribe")
+    async def transcribe(file: UploadFile):
+        return stt.transcribe(await file.read(10 * 1024 * 1024 + 1), Path(file.filename or "audio.webm").suffix)
+
+    return router

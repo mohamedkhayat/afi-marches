@@ -1,0 +1,9 @@
+{
+  "base_url": "http://100.80.43.34:8080/v1",
+  "main_model": "gemma4-31b",
+  "judge_model": "d1-3b",
+  "ocr_model": "minicpm-v-4.7-1b",
+  "timeout_seconds": 30,
+  "check_timeout_seconds": 5,
+  "max_tokens": 2048
+}

@@ -1,0 +1,63 @@
+from datetime import date
+
+import pytest
+from sqlalchemy import select
+
+from afi.agent.chat import reply
+from afi.agent.client import FakeModelClient
+from afi.db import Audit, DateRef, Dossier, make_sessionmaker
+from afi.agent import language
+
+
+def detect(text):
+    masked, _ = language.mask(text)
+    return {"lang": "fr", "script": "latin", "text_fr": masked}
+
+
+def test_followup_remembers_dossier_and_format_reuses_results():
+    sessions = make_sessionmaker("sqlite://")
+    first = "Montrez les échéances"
+    second = "Présentez-les en tableau"
+    fake = FakeModelClient([
+        detect(first), {"in_scope": True, "calls": [{"name": "compute", "arguments": {}}]},
+        {"text": "Consultez les échéances dans les sources.", "blocks": []},
+        detect(second), {"in_scope": True, "calls": [], "format": "table"},
+        {"text": "| Échéance | État |\n| --- | --- |\n| Voir les sources | À vérifier |", "blocks": []},
+    ])
+    with sessions() as session:
+        session.add(Dossier(ref="EXEMPLE", objet="Exemple"))
+        session.commit()
+        a = reply(None, first, "EXEMPLE", session=session, client=fake, today=date(2026, 11, 28))
+        session.commit()
+        b = reply(a["conversation_id"], second, session=session, client=fake, today=date(2026, 11, 28))
+        assert b["tool_calls"] == [] and "|" in b["text"]
+        assert a["conversation_id"] == b["conversation_id"]
+
+
+def test_explicit_correction_recomputes_and_records_audit_in_same_transaction():
+    sessions = make_sessionmaker("sqlite://")
+    message = "Non, l'ouverture était le 12/08/2026."
+    fake = FakeModelClient([
+        detect(message), {"in_scope": True, "calls": [{"name": "correct_date", "arguments": {
+            "kind": "opening", "value": "2026-08-12"}}]},
+        {"text": "La date est corrigée. Consultez les échéances déplacées dans les sources.", "blocks": []},
+    ])
+    with sessions() as session:
+        dossier = Dossier(ref="EXEMPLE", objet="Exemple")
+        dossier.dates = [DateRef(kind="opening", value=date(2026, 8, 10), confirmed=True)]
+        session.add(dossier)
+        session.commit()
+        turn = reply(None, message, "EXEMPLE", session=session, client=fake, today=date(2026, 11, 28))
+        assert turn["tool_calls"][0]["result"]["changed"]
+        assert session.scalar(select(DateRef)).value == date(2026, 8, 12)
+        assert session.scalar(select(Audit).where(Audit.action == "correct"))
+        session.rollback()
+        assert session.scalar(select(DateRef)).value == date(2026, 8, 10)
+
+
+def test_model_cannot_add_figures_to_a_narrative():
+    sessions = make_sessionmaker("sqlite://")
+    fake = FakeModelClient([detect("Bonjour"), {"in_scope": True, "calls": [], "text": "Montant 999 TND"}])
+    with sessions() as session:
+        with pytest.raises(ValueError, match="outil sourcé"):
+            reply(None, "Bonjour", session=session, client=fake)

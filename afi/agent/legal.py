@@ -1,0 +1,184 @@
+"""Version-aware legal search, copied excerpts and a retrieved-citation guard."""
+from datetime import date
+from functools import lru_cache
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+
+from .client import default_client, request_json
+from .language import figures
+
+DATA = Path(__file__).resolve().parents[2] / "data" / "legal"
+
+
+@lru_cache(maxsize=1)
+def articles():
+    return {row["id"]: row for row in (json.loads(line) for line in
+            (DATA / "articles.jsonl").read_text(encoding="utf-8").splitlines() if line.strip())}
+
+
+def effective_rows(at):
+    selected = {}
+    for row in articles().values():
+        if row["date_effet"] > at.isoformat():
+            continue
+        key = row["id"].split("@")[0]
+        if key not in selected or row["date_effet"] > selected[key]["date_effet"]:
+            selected[key] = row
+    return selected
+
+
+@lru_cache(maxsize=1)
+def embedding_index(model_path):
+    """The operator supplies a locally installed CPU model. Never download one."""
+    from sentence_transformers import SentenceTransformer
+    model = SentenceTransformer(model_path, device="cpu", local_files_only=True)
+    rows = list(articles().values())
+    vectors = model.encode([row["text_fr"] + "\n" + (row.get("text_ar") or "") for row in rows],
+                           normalize_embeddings=True)
+    return model, rows, vectors
+
+
+@lru_cache(maxsize=1)
+def remote_embedding_index(host, model_path):
+    from .remote import cpu_request
+    rows = list(articles().values())
+    identity = json.dumps({"host": host, "model": model_path, "rows": rows}, ensure_ascii=False, sort_keys=True)
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    cache = DATA.parents[1] / "runs" / "legal_embeddings" / f"{digest}.json"
+    if cache.is_file():
+        return rows, json.loads(cache.read_text(encoding="utf-8"))
+    result = cpu_request({"task": "embed", "model_path": model_path,
+                          "texts": [row["text_fr"] + "\n" + (row.get("text_ar") or "") for row in rows]})
+    if result.get("status") != "ok":
+        raise OSError("Remote embeddings unavailable")
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    from uuid import uuid4
+    temporary = cache.with_suffix(f".{uuid4().hex}.tmp")
+    temporary.write_text(json.dumps(result["vectors"]), encoding="utf-8")
+    temporary.replace(cache)
+    return rows, result["vectors"]
+
+
+def remote_ranking(question, active, model_path, limit):
+    from .remote import cpu_request
+    rows, vectors = remote_embedding_index(os.environ["AFI_REMOTE_SSH"], model_path)
+    result = cpu_request({"task": "embed", "model_path": model_path, "texts": [question]})
+    if result.get("status") != "ok":
+        raise OSError("Remote embeddings unavailable")
+    vector = result["vectors"][0]
+    allowed = {row["id"] for row in active.values()}
+    scores = [(sum(a * b for a, b in zip(vector, indexed)), row["id"])
+              for row, indexed in zip(rows, vectors) if row["id"] in allowed]
+    return [article_id for _, article_id in sorted(scores, reverse=True)[:limit * 3]]
+
+
+def search(question, at=None, limit=5):
+    at = at or date.today()
+    active = effective_rows(at)
+    tokens = re.findall(r"[^\W_]+", question, flags=re.UNICODE)[:40]
+    query = " OR ".join(f'"{word}"' for word in tokens if len(word) > 2)
+    if not query:
+        return {"articles": [], "retrieved": [], "path": [], "embedding_status": "not_used"}
+    with sqlite3.connect(":memory:") as connection:
+        connection.execute("CREATE VIRTUAL TABLE corpus USING fts5(id UNINDEXED, text, tokenize='unicode61 remove_diacritics 2')")
+        connection.executemany("INSERT INTO corpus VALUES (?, ?)",
+            [(row["id"], row["text_fr"] + "\n" + (row.get("text_ar") or "")) for row in active.values()])
+        lexical = [row[0] for row in connection.execute(
+            "SELECT id FROM corpus WHERE corpus MATCH ? ORDER BY bm25(corpus) LIMIT ?", (query, limit * 3))]
+    rankings = [lexical]
+    embedding_status = "unconfigured"
+    model_path = os.getenv("AFI_EMBEDDING_MODEL")
+    if model_path:
+        try:
+            if os.getenv("AFI_REMOTE_SSH"):
+                rankings.append(remote_ranking(question, active, model_path, limit))
+            else:
+                model, indexed, vectors = embedding_index(model_path)
+                vector = model.encode([question], normalize_embeddings=True)[0]
+                scores = vectors @ vector
+                allowed = {row["id"] for row in active.values()}
+                rankings.append([indexed[int(i)]["id"] for i in scores.argsort()[::-1]
+                                 if indexed[int(i)]["id"] in allowed][:limit * 3])
+            embedding_status = "ok"
+        except (ImportError, OSError, ValueError):
+            embedding_status = "unavailable"
+    scores = {}
+    for ranking in rankings:
+        for rank, article_id in enumerate(ranking, 1):
+            scores[article_id] = scores.get(article_id, 0) + 1 / (60 + rank)
+    seeds = sorted(scores, key=scores.get, reverse=True)[:limit]
+    retrieved, path = list(seeds), []
+    for article_id in seeds:
+        row = articles()[article_id]
+        path.append({"from": "search", "to": article_id, "reason": "version applicable"})
+        for citation in row.get("cites", []):
+            neighbour = active.get(citation.split("@")[0])
+            if neighbour and neighbour["id"] not in retrieved:
+                retrieved.append(neighbour["id"])
+                path.append({"from": article_id, "to": neighbour["id"], "reason": "article cité"})
+    return {"articles": [articles()[key] for key in retrieved], "retrieved": retrieved,
+            "path": path, "embedding_status": embedding_status}
+
+
+def toc(node_id="toc"):
+    root = json.loads((DATA / "toc.json").read_text(encoding="utf-8"))
+    def find(node):
+        if node.get("id") == node_id:
+            return node
+        for child in node.get("children", []):
+            found = find(child)
+            if found:
+                return found
+        return None
+    node = find(root)
+    if node is None:
+        raise LookupError("Rubrique introuvable")
+    return node
+
+
+def open_articles(ids, at=None):
+    active = effective_rows(at or date.today())
+    rows = []
+    for article_id in ids:
+        row = active.get(article_id.split("@")[0])
+        if row is None:
+            raise LookupError("Article introuvable à cette date")
+        rows.append(row)
+    return {"articles": rows, "retrieved": [row["id"] for row in rows]}
+
+
+def answer(question, *, at=None, client=None):
+    found = search(question, at)
+    if not found["retrieved"]:
+        return {**found, "citations": [], "text": "Aucun article retrouvé. Précisez votre question.", "status": "no_source"}
+    response = request_json(client or default_client(),
+        'Answer only from these articles. Return {"text":"", "citations":["exact article ids"],'
+        '"quotes":[{"article":"id","quote":"verbatim supporting passage"}]}. Cite every legal claim. '
+        'If the passages do not answer the question, say so. Prefer regulatory sources to doctrine and internal practice.',
+        {"question": question, "articles": found["articles"]})
+    if response.get("status") == "unavailable":
+        rows = found["articles"][:2]
+        return {**found, "status": "excerpts", "citations": [row["id"] for row in rows],
+                "text": "\n\n".join(row["id"] + "\n" + row["text_fr"] for row in rows)}
+    citations = response.get("citations", [])
+    if not isinstance(citations, list) or not citations or not set(citations) <= set(found["retrieved"]):
+        raise ValueError("Réponse rejetée pour citation non retrouvée")
+    quotes = response.get("quotes", [])
+    supported = set()
+    for quote in quotes:
+        article_id = quote.get("article")
+        row = articles().get(article_id, {})
+        if article_id not in citations or not quote.get("quote") or quote["quote"] not in (row.get("text_fr", "") + (row.get("text_ar") or "")):
+            raise ValueError("Réponse rejetée pour citation non vérifiable")
+        supported.add(article_id)
+    if supported != set(citations):
+        raise ValueError("Chaque article doit avoir une citation vérifiable")
+    evidence = " ".join(quote["quote"] for quote in quotes)
+    evidence += " " + " ".join(str(articles()[article_id]["article"]) for article_id in citations)
+    if not figures(response.get("text", "")) <= figures(evidence):
+        raise ValueError("Réponse rejetée pour chiffre absent des citations")
+    return {**found, **response, "status": "projet_a_valider"}

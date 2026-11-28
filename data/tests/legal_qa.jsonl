@@ -1,0 +1,30 @@
+{"lang":"fr","question":"Quels seuils encadrent la procédure simplifiée ?","expected_articles":["2014-1039/art50"]}
+{"lang":"fr","question":"Quel organe intervient dans la procédure simplifiée ?","expected_articles":["2014-1039/art51"]}
+{"lang":"fr","question":"Quelles règles encadrent la publication de l'appel d'offres ?","expected_articles":["2014-1039/art53@2018-416"]}
+{"lang":"fr","question":"Comment est fixée la durée de validité des offres ?","expected_articles":["2014-1039/art54"]}
+{"lang":"fr","question":"Comment convoquer la commission d'ouverture ?","expected_articles":["2014-1039/art58"]}
+{"lang":"fr","question":"Quand la commission de contrôle examine-t-elle le dossier complet ?","expected_articles":["2014-1039/art72"]}
+{"lang":"fr","question":"Quelles constatations précèdent le règlement des prestations ?","expected_articles":["2014-1039/art101"]}
+{"lang":"fr","question":"Comment informer le titulaire des motifs empêchant le paiement ?","expected_articles":["2014-1039/art102"]}
+{"lang":"fr","question":"Quels délais encadrent le mandatement et le paiement ?","expected_articles":["2014-1039/art103"]}
+{"lang":"fr","question":"Quels événements déclenchent les délais du règlement définitif ?","expected_articles":["2014-1039/art104"]}
+{"lang":"ar","question":"ما هي حدود مبالغ الإجراءات المبسطة؟","expected_articles":["2014-1039/art50"]}
+{"lang":"ar","question":"ما هي اللجنة المتدخلة في الإجراءات المبسطة؟","expected_articles":["2014-1039/art51"]}
+{"lang":"ar","question":"ما هي قواعد نشر طلب العروض؟","expected_articles":["2014-1039/art53@2018-416"]}
+{"lang":"ar","question":"كيف تحدد مدة صلوحية العروض؟","expected_articles":["2014-1039/art54"]}
+{"lang":"ar","question":"كيف تتم دعوة لجنة فتح العروض؟","expected_articles":["2014-1039/art58"]}
+{"lang":"ar","question":"متى تنظر لجنة المراقبة في الملف الكامل؟","expected_articles":["2014-1039/art72"]}
+{"lang":"ar","question":"ما هي المعاينات اللازمة قبل خلاص الخدمات؟","expected_articles":["2014-1039/art101"]}
+{"lang":"ar","question":"كيف يقع إعلام صاحب الصفقة بأسباب تعذر الخلاص؟","expected_articles":["2014-1039/art102"]}
+{"lang":"ar","question":"ما هي آجال الإذن بالدفع والخلاص؟","expected_articles":["2014-1039/art103"]}
+{"lang":"ar","question":"ما هي الأحداث التي تنطلق منها آجال الختم النهائي؟","expected_articles":["2014-1039/art104"]}
+{"lang":"derja","question":"شنوما حدود المبالغ في الإجراءات المبسطة؟","expected_articles":["2014-1039/art50"],"human_review_required":true}
+{"lang":"derja","question":"أشكون اللجنة اللي تتدخل في الإجراءات المبسطة؟","expected_articles":["2014-1039/art51"],"human_review_required":true}
+{"lang":"derja","question":"كيفاش ننشرو طلب العروض؟","expected_articles":["2014-1039/art53@2018-416"],"human_review_required":true}
+{"lang":"derja","question":"قداش تبقى العروض صالحة؟","expected_articles":["2014-1039/art54"],"human_review_required":true}
+{"lang":"derja","question":"كيفاش ندعيو لجنة فتح العروض؟","expected_articles":["2014-1039/art58"],"human_review_required":true}
+{"lang":"derja","question":"وقتاش تشوف لجنة المراقبة الملف الكامل؟","expected_articles":["2014-1039/art72"],"human_review_required":true}
+{"lang":"derja","question":"شنوما المعاينات اللي تسبق الخلاص؟","expected_articles":["2014-1039/art101"],"human_review_required":true}
+{"lang":"derja","question":"كيفاش نعلمو صاحب الصفقة علاش الخلاص متعطل؟","expected_articles":["2014-1039/art102"],"human_review_required":true}
+{"lang":"derja","question":"قداش آجال الإذن بالدفع والخلاص؟","expected_articles":["2014-1039/art103"],"human_review_required":true}
+{"lang":"derja","question":"من وقتاش نحسبو آجال الختم النهائي؟","expected_articles":["2014-1039/art104"],"human_review_required":true}

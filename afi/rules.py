@@ -12,7 +12,7 @@ from pathlib import Path
 SOON_DAYS = 14
 
 # Parameters live in data/rules.json (story 71); the delay reference is rendered from the same file.
-RULES = {r["id"]: r for r in json.loads((Path(__file__).parent.parent / "data" / "rules.json").read_text())}
+RULES = {r["id"]: r for r in json.loads((Path(__file__).parent.parent / "data" / "rules.json").read_text(encoding="utf-8"))}
 
 
 @dataclass(frozen=True)
