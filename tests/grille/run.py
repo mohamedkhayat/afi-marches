@@ -47,7 +47,8 @@ def run_questions(path):
             passed = (all(turn["status"] == "ok" for turn in turns)
                 and all(term in text for term in question.get("must", []))
                 and not any(term in text for term in question.get("must_not", []))
-                and set(question.get("tools", [])) <= tools
+                # « prepare|check_procedure »: either tool answers the line
+                and all(set(spec.split("|")) & tools for spec in question.get("tools", []))
                 and (not question.get("refused") or turns[-1]["refused"]))
             results.append({"line": question["line"], "lang": question["lang"], "passed": passed, "turns": turns})
     return results

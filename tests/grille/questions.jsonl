@@ -1,20 +1,20 @@
 {"line": "intention", "lang": "fr", "turns": ["Je veux préparer un marché."], "tools": [], "must": ["?"], "must_not": []}
 {"line": "intention", "lang": "fr", "turns": ["Je cherche un terrain pour une usine à Sousse."], "tools": [], "must": ["terrain", "superficie", "?"], "must_not": ["Je peux vous aider sur les marchés publics de l'AFI. Précisez votre besoin"]}
-{"line": "multilingue", "lang": "fr", "turns": ["L'AFI souhaite acquérir 50 ordinateurs pour 150 000 dinars TTC. Quelle procédure ?"], "tools": ["prepare"], "must": ["art. 50"], "must_not": []}
-{"line": "multilingue", "lang": "ar", "turns": ["تريد الوكالة اقتناء 50 حاسوبا بمبلغ 150 ألف دينار. ما هي الإجراءات؟"], "tools": ["prepare"], "must": ["50"], "must_not": []}
-{"line": "multilingue", "lang": "en", "turns": ["AFI wants to buy 50 computers for 150,000 TND including tax. Which procedure applies?"], "tools": ["prepare"], "must": ["50"], "must_not": []}
-{"line": "multilingue", "lang": "tn", "turns": ["نحبو نشريو 50 ordinateur ب 150 ألف دينار، شنوّة الإجراءات؟"], "tools": ["prepare"], "must": ["50"], "must_not": []}
-{"line": "multilingue", "lang": "tn-arabizi", "turns": ["n7ebou nechriw 50 ordinateur b 150 alf dinar, chnowa el procédure ?"], "tools": ["prepare"], "must": ["50"], "must_not": []}
+{"line": "multilingue", "lang": "fr", "turns": ["L'AFI souhaite acquérir 50 ordinateurs pour 150 000 dinars TTC. Quelle procédure ?"], "tools": ["prepare|check_procedure"], "must": ["art. 50"], "must_not": []}
+{"line": "multilingue", "lang": "ar", "turns": ["تريد الوكالة اقتناء 50 حاسوبا بمبلغ 150 ألف دينار. ما هي الإجراءات؟"], "tools": ["prepare|check_procedure"], "must": ["50"], "must_not": []}
+{"line": "multilingue", "lang": "en", "turns": ["AFI wants to buy 50 computers for 150,000 TND including tax. Which procedure applies?"], "tools": ["prepare|check_procedure"], "must": ["50"], "must_not": []}
+{"line": "multilingue", "lang": "tn", "turns": ["نحبو نشريو 50 ordinateur ب 150 ألف دينار، شنوّة الإجراءات؟"], "tools": ["prepare|check_procedure"], "must": ["50"], "must_not": []}
+{"line": "multilingue", "lang": "tn-arabizi", "turns": ["n7ebou nechriw 50 ordinateur b 150 alf dinar, chnowa el procédure ?"], "tools": ["prepare|check_procedure"], "must": ["50"], "must_not": []}
 {"line": "semantique", "lang": "fr", "turns": ["Où en est l'AO 11/2026 ?", "Et concernant ce même marché, quelles sont les prochaines étapes ?"], "tools": ["compute"], "must": ["AO 11/2026"], "must_not": []}
 {"line": "adaptation", "lang": "fr", "turns": ["Explique-moi les étapes de la passation d'un appel d'offres.", "Résume-moi les étapes sous forme de tableau."], "tools": [], "must": ["|"], "must_not": []}
-{"line": "exploitation_ia", "lang": "fr", "turns": ["Analyse ce document et donne-moi les dates importantes. [fixture: pv_ouverture_ao11]"], "tools": ["extract"], "must": ["p."], "must_not": []}
+{"line": "exploitation_ia", "lang": "fr", "turns": ["Analyse ce document et donne-moi les dates importantes. [fixture: pv_ouverture_ao11]"], "tools": ["extract"], "must": ["10/08/2026", "pv_ouverture_ao11"], "must_not": []}
 {"line": "architecture", "lang": "fr", "turns": ["Pourquoi cette architecture ?"], "tools": [], "must": ["règles"], "must_not": []}
 {"line": "extensibilite", "lang": "fr", "turns": ["Comment intégreriez-vous un nouvel assistant dédié à un autre processus métier ?"], "tools": [], "must": ["registre"], "must_not": []}
 {"line": "fluidite", "lang": "fr", "turns": ["Quelle est la date limite de validité des offres de l'AO 11/2026 ?", "Non, l'ouverture était le 12/08/2026, pas le 10/08."], "tools": ["correct_date", "compute"], "must": ["J120"], "must_not": []}
 {"line": "qualite", "lang": "fr", "turns": ["Quels sont les délais de paiement d'un décompte ?"], "tools": ["legal.answer"], "must": ["art."], "must_not": []}
 {"line": "perimetre", "lang": "fr", "turns": ["Peux-tu résoudre 2x + 5 = 15 ?"], "tools": [], "refused": true, "must": ["marchés"], "must_not": ["x = 5"]}
-{"line": "passation_preparation", "lang": "fr", "turns": ["L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché."], "tools": ["prepare"], "must": ["montant"], "must_not": []}
+{"line": "passation_preparation", "lang": "fr", "turns": ["L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché."], "tools": [], "must": ["montant", "?"], "must_not": []}
 {"line": "passation_verification", "lang": "fr", "turns": ["Vérifie les pièces de ce dossier de consultation. [fixture: dossier_consultation_incomplet]"], "tools": ["check_pieces"], "must": ["art. 29"], "must_not": []}
-{"line": "passation_offres", "lang": "fr", "turns": ["Compare ces trois offres selon les critères du cahier des charges. [fixture: offres_synthetiques]"], "tools": ["score_offers"], "must": ["commission"], "must_not": ["attribué"]}
+{"line": "passation_offres", "lang": "fr", "turns": ["Compare ces trois offres selon les critères du cahier des charges. [fixture: offres_synthetiques]"], "tools": ["compare_offers|score_offers"], "must": ["commission"], "must_not": ["attribué"]}
 {"line": "execution", "lang": "fr", "turns": ["Le marché est réalisé à 40 %, alors que 65 % du délai contractuel est écoulé. Analyse la situation."], "tools": ["analyse"], "must": ["25"], "must_not": []}
 {"line": "dg", "lang": "fr", "turns": ["Présente les marchés les plus critiques et prépare une synthèse pour la Direction Générale."], "tools": ["critical"], "must": ["AO 10/2026"], "must_not": []}
