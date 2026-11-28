@@ -49,3 +49,24 @@ def test_a_prepared_need_is_saved_as_a_programme_dossier():
     plan = d["dates"][0]
     assert plan["kind"] == "plan" and plan["value"] == "2026-11-28" and not plan["confirmed"]
     assert c.get(f"/api/dossiers/{r['id']}/history").json()[0]["action"] == "create"
+
+
+def test_recording_each_event_moves_the_dossier_through_the_phases():
+    c = TestClient(create_app("sqlite://", today=date(2026, 11, 28)))
+    d = c.post("/api/passation/dossiers", json={"object": "x", "category": "travaux", "amount_ttc": 300_000}).json()
+    ev = lambda kind, value, **kw: c.post(f"/api/dossiers/{d['id']}/events", json={"kind": kind, "value": value, **kw})
+    phase = lambda: c.get(f"/api/dossiers/{d['id']}").json()["phase"]
+    assert c.get(f"/api/dossiers/{d['id']}").json()["next_events"] == ["tunepsInsertion"]
+    assert ev("tunepsInsertion", "2026-12-15").status_code == 422  # not in the future
+    assert ev("tunepsInsertion", "2026-11-28").json()["phase"] == 1
+    assert ev("tunepsInsertion", "2026-11-28").status_code == 422  # already recorded: correct it instead
+    assert ev("eval_sent", "2026-11-01").status_code == 422  # before the publication
+    ev("opening", "2026-11-28"); ev("eval_sent", "2026-11-28")
+    assert phase() == 2
+    ev("eval_received", "2026-11-28")
+    v = ev("dossier_complet", "2026-11-28").json()
+    assert v["phase"] == 3 and any(e["rule_id"] == "avis_controle" for e in v["echeances"])  # art. 72, 20 days
+    assert ev("cm_date", "2026-11-28").status_code == 422  # the commission's decision is required
+    assert ev("cm_date", "2026-11-28", decision="approuvé").json()["phase"] == 4
+    assert ev("signature", "2026-11-28").json()["phase"] == 5
+    assert [h["action"] for h in c.get(f"/api/dossiers/{d['id']}/history").json()].count("record") == 7

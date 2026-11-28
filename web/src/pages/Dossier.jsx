@@ -1,5 +1,57 @@
 import { useEffect, useState } from 'react';
 import { Crumb, Icon, Track, api, dmy, fmtAmt, inputStyle, useApp } from '../lib.jsx';
+import DraftSheet from '../components/DraftSheet.jsx';
+
+const DECISIONS = ['approuvé', 'approuvé avec réserves', 'ajourné', 'refusé'];
+
+/** The event that moves the dossier to its next phase, recorded by the chargé. */
+function NextStep({ d, onChange }) {
+  const { t, today } = useApp();
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const iso = today.toISOString().slice(0, 10);
+  if (!d.next_events.length) return d.phase === 5 ? <div className="panel"><div className="panel-h"><h2>{t('ne_title')}</h2></div><div className="pen"><span>{t('ne_done')}</span></div></div> : null;
+  const submit = kind => e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    setBusy(true); setError(null);
+    api(`/api/dossiers/${d.id}/events`, { kind, value: f.get('value'), decision: f.get('decision') || null })
+      .then(onChange).catch(x => setError(x.message)).finally(() => setBusy(false));
+  };
+  return (
+    <div className="panel">
+      <div className="panel-h"><h2>{t('ne_title')}</h2><span className="muted">{t(`ph_${d.phase}`)} → {t(`ph_${Math.min(d.phase + 1, 5)}`)}</span></div>
+      {d.next_events.map(kind => (
+        <form key={kind} className="pen" onSubmit={submit(kind)} style={{ borderBottom: '1px solid var(--hair)' }}>
+          <div><b>{t(`dk_${kind}`)}</b><div className="muted" style={{ fontSize: 13 }}>{t(`ne_${kind}`)}</div></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
+            <label className="field"><span>{t('pa_date')}</span><input className="input" name="value" type="date" required defaultValue={iso} max={kind === 'opening' ? undefined : iso} /></label>
+            {kind === 'cm_date' && <label className="field"><span>{t('ne_decision')}</span>
+              <select className="input" name="decision" required>{DECISIONS.map(x => <option key={x} value={x}>{t(`dec_${x}`)}</option>)}</select></label>}
+            <button className="btn primary" type="submit" disabled={busy}>{t('ne_record')}</button>
+          </div>
+        </form>))}
+      {error && <div className="pen"><span className="st late">{error}</span></div>}
+    </div>);
+}
+
+/** Documents and drafts: B's document module fills it; until then it says so. */
+function Documents({ id }) {
+  const { t } = useApp();
+  const [docs, setDocs] = useState(null);
+  useEffect(() => { api(`/api/dossiers/${id}/documents`).then(setDocs).catch(() => setDocs([])); }, [id]);
+  const drafts = (docs ?? []).filter(x => x.paragraphs);
+  return (
+    <div className="panel"><div className="panel-h"><h2>{t('docs_title')}</h2>{docs?.length > 0 && <span className="muted">{docs.length}</span>}</div>
+      {!docs ? <div className="pen"><span className="muted">{t('loading')}</span></div>
+        : !docs.length ? <div className="pen"><div className="disc"><Icon name="info" /><span>{t('docs_none')}</span></div></div>
+        : <>
+          <ul className="dls" style={{ paddingTop: 12 }}>{docs.filter(x => !x.paragraphs).map(x => (
+            <li key={x.id}><Icon name={x.confidential ? 'lock' : 'file'} /><span><b>{x.title || x.filename}</b><small>{x.date ? dmy(x.date) : ''}{x.pages ? ` · ${x.pages} p.` : ''}</small></span><span /></li>))}</ul>
+          {drafts.map(x => <div key={x.id} style={{ padding: 16 }}><DraftSheet draft={x} /></div>)}
+        </>}
+    </div>);
+}
 
 const TRACK_AT = [0, 1, 3, 4, 6, 7];  // dossier phase → current step of the 8-step track
 const WHEN = ['plan', 'tunepsInsertion', 'opening', 'eval_sent', 'cm_date', null, 'signature', null];
@@ -85,11 +137,10 @@ export default function Dossier({ id }) {
                 </li>];
             })}</ul>
           </div>
-          <div className="panel"><div className="panel-h"><h3>{t('rail_docs')}</h3></div>
-            <div className="pen"><div className="disc"><Icon name="info" /><span>{t('docs_soon')}</span></div></div>
-          </div>
+          <Documents id={d.id} />
         </div>
         <div className="xcol">
+          <NextStep d={d} onChange={changed} />
           <div className="panel"><div className="panel-h"><h3>{t('rail_refs')}</h3></div>
             <ul className="dls" style={{ paddingTop: 12 }}>{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>
           </div>

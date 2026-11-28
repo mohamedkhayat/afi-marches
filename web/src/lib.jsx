@@ -16,6 +16,17 @@ Object.assign(I18N.fr, {
   mod_convocation: 'Convocation de la commission', mod_prorogation: 'Demande de prorogation', mod_relance_evaluation: 'Relance de la commission d’évaluation',
   dg_sub2: '{n} dossiers à traiter au {d}', dg_all: 'Tous les motifs', dg_today: 'aujourd’hui', dg_by: 'avant le {d}', dg_none_k: 'Aucun dossier pour ce motif.',
   ref_sub2: 'Chaque délai calculé par l’application, avec son déclencheur, sa méthode et son fondement.', ref_filter: 'Filtrer les délais…', ref_none: 'Aucun délai ne correspond.',
+  ne_title: 'Prochaine étape', ne_done: 'Le marché est signé : le suivi passe à l’exécution.', ne_record: 'Enregistrer', ne_decision: 'Décision de la commission',
+  dk_dossier_complet: 'Dossier complet reçu par la commission de contrôle', dk_cm_date: 'Avis de la commission de contrôle', dk_signature: 'Signature du marché',
+  ne_tunepsInsertion: 'Publication de l’avis sur TUNEPS : le dossier passe en Publication.',
+  ne_opening: 'Séance d’ouverture des plis (le PV fait foi) : démarre J60, J90 et J120.',
+  ne_eval_sent: 'Envoi à la commission d’évaluation : le dossier passe en Évaluation, rapport attendu sous 15 j.',
+  ne_eval_received: 'Date de réception du rapport signé : le dossier passe en Contrôle.',
+  ne_dossier_complet: 'Date à laquelle la commission a reçu un dossier complet : l’avis est dû sous 20 j (art. 72).',
+  ne_cm_date: 'Avis de la commission : s’il est favorable, le dossier passe en Signature.',
+  ne_signature: 'Signature du marché par les deux parties : le dossier passe en Exécution.',
+  dec_approuvé: 'Avis favorable', 'dec_approuvé avec réserves': 'Avis favorable avec réserves', dec_ajourné: 'Ajourné (compléments demandés)', dec_refusé: 'Avis défavorable',
+  docs_title: 'Documents et brouillons', docs_none: 'Aucun document pour l’instant. Les PV, rapports et brouillons de lettres apparaîtront ici avec le module documents (workstream B).',
 });
 Object.assign(I18N.ar, {
   plan_next: 'انطلاق مبرمج في المخطط السنوي', cart_sub2: 'الوضعية بتاريخ {d} · محسوبة بالقواعد',
@@ -30,6 +41,17 @@ Object.assign(I18N.ar, {
   mod_convocation: 'استدعاء اللجنة', mod_prorogation: 'طلب التمديد', mod_relance_evaluation: 'تذكير لجنة التقييم',
   dg_sub2: '{n} ملفات للمعالجة بتاريخ {d}', dg_all: 'كل الأسباب', dg_today: 'اليوم', dg_by: 'قبل {d}', dg_none_k: 'لا يوجد ملف لهذا السبب.',
   ref_sub2: 'كل أجل تحتسبه المنظومة، مع الحدث المنشئ وطريقة الحساب والسند.', ref_filter: 'تصفية الآجال…', ref_none: 'لا يوجد أجل مطابق.',
+  ne_title: 'المرحلة الموالية', ne_done: 'تم إمضاء الصفقة: تنتقل المتابعة إلى التنفيذ.', ne_record: 'تسجيل', ne_decision: 'قرار اللجنة',
+  dk_dossier_complet: 'استلام لجنة المراقبة لملف كامل', dk_cm_date: 'رأي لجنة المراقبة', dk_signature: 'إمضاء الصفقة',
+  ne_tunepsInsertion: 'نشر الإعلان على تونيبس: ينتقل الملف إلى النشر.',
+  ne_opening: 'جلسة فتح العروض (المحضر هو المرجع): تنطلق آجال 60 و90 و120 يوما.',
+  ne_eval_sent: 'الإحالة على لجنة التقييم: ينتقل الملف إلى التقييم، والتقرير منتظر في أجل 15 يوما.',
+  ne_eval_received: 'تاريخ استلام التقرير الممضى: ينتقل الملف إلى الرقابة.',
+  ne_dossier_complet: 'تاريخ استلام اللجنة لملف كامل: الرأي مستوجب في أجل 20 يوما (الفصل 72).',
+  ne_cm_date: 'رأي اللجنة: إن كان إيجابيا ينتقل الملف إلى الإمضاء.',
+  ne_signature: 'إمضاء الصفقة من الطرفين: ينتقل الملف إلى التنفيذ.',
+  dec_approuvé: 'رأي إيجابي', 'dec_approuvé avec réserves': 'رأي إيجابي مع تحفظات', dec_ajourné: 'تأجيل (طلب وثائق إضافية)', dec_refusé: 'رأي سلبي',
+  docs_title: 'الوثائق والمسودات', docs_none: 'لا توجد وثائق حاليا. ستظهر هنا المحاضر والتقارير ومسودات الرسائل مع وحدة الوثائق (الفريق ب).',
 });
 
 export const Ctx = createContext(null);

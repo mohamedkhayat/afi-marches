@@ -24,6 +24,12 @@ class Need(BaseModel):
     urgent: bool = False
 
 
+class Event(BaseModel):
+    kind: str
+    value: date
+    decision: str | None = None
+
+
 class Simulation(BaseModel):
     meeting: date
 
@@ -79,6 +85,17 @@ def router(db, now) -> APIRouter:
             raise HTTPException(422, "nature et montant estimé requis")
         dos = store.create_from_need(s, need, passation.prepare(need, now()), ACTOR, now())
         return {"id": dos.id, "ref": dos.ref}
+
+    @r.post("/dossiers/{id_}/events")
+    def record(id_: int, body: Event, s=Depends(db)):
+        dos = s.get(Dossier, id_)
+        if not dos:
+            raise HTTPException(404, "introuvable")
+        try:
+            store.record_event(s, dos, body.kind, body.value, body.decision, ACTOR, now())
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return store.dossier_view(dos, now())
 
     @r.post("/execution/analyse")
     def analyse(body: Marche):
