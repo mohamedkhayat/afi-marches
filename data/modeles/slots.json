@@ -135,5 +135,101 @@
         "kind": "text"
       }
     }
+  },
+  "cahier_des_charges": {
+    "file": "cahier_des_charges.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier (rédaction proposée par Amine)",
+        "kind": "text"
+      },
+      "ccag": {
+        "source": "saisie (CCAG applicable à la nature du marché)",
+        "kind": "text"
+      },
+      "lots": {
+        "source": "dossier ou saisie",
+        "kind": "text"
+      },
+      "date_limite": {
+        "source": "plan / dossier",
+        "kind": "text"
+      },
+      "duree_validite_offres": {
+        "source": "Décret 2014-1039, art. 54 (60 j par défaut)",
+        "kind": "text"
+      },
+      "pieces_offre": {
+        "source": "data/pieces_art29_30.json et saisie",
+        "kind": "text"
+      },
+      "criteres_evaluation": {
+        "source": "rédaction proposée par Amine, à valider",
+        "kind": "text"
+      },
+      "specifications_techniques": {
+        "source": "rédaction proposée par Amine à partir du besoin, à valider",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
+  },
+  "avis_appel_offres": {
+    "file": "avis_appel_offres.docx",
+    "note": "Modèle provisoire (fictif) à remplacer par le modèle de l'AFI.",
+    "slots": {
+      "ref_ao": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "objet": {
+        "source": "dossier",
+        "kind": "text"
+      },
+      "financement": {
+        "source": "plan prévisionnel",
+        "kind": "text"
+      },
+      "date_limite": {
+        "source": "plan / dossier",
+        "kind": "text"
+      },
+      "heure_limite": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "date_ouverture": {
+        "source": "le jour de la date limite (art. 58)",
+        "kind": "text"
+      },
+      "lieu_ouverture": {
+        "source": "saisie",
+        "kind": "text"
+      },
+      "duree_validite_offres": {
+        "source": "Décret 2014-1039, art. 54 (60 j par défaut)",
+        "kind": "text"
+      },
+      "date_lettre": {
+        "source": "date du jour",
+        "kind": "text"
+      },
+      "signataire": {
+        "source": "saisie",
+        "kind": "text"
+      }
+    }
   }
 }

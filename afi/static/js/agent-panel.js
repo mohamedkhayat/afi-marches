@@ -27,6 +27,13 @@ const labels = {
     propose:'Proposer', docx:'Word', pdf:'PDF', slotsLeft:'{n} champ(s) à compléter', draftEdit:'Brouillon',
     dropTitle:'Déposer les fichiers ici', dropSub:"Ils restent sur le serveur de l'AFI.", needDossier:'Choisissez un dossier avant de joindre un document.',
     footer:'Les propositions attendent votre validation.', remove:'Retirer', close:'Fermer',
+    attendus:'Documents attendus à cette phase', noAttendus:'Aucun document attendu à cette phase.', aProduire:'à produire',
+    brouillon:'brouillon', valide:'validé', mentions:'Mentions obligatoires', checkMentions:'Vérifier les mentions',
+    presente:'présente', aCompleter:'à compléter', absente:'absente', mentionsNote:'Vérification par le code sur le texte du projet ; relisez-le avant de valider.',
+    tuneps:'À saisir dans TUNEPS', copy:'Copier', copied:'Copié', coverMail:"Préparer le courriel d'accompagnement",
+    mail:'Courriel', toRoles:'Destinataires', ccRoles:'Copie', attachments:'Pièce jointe', subject:'Objet',
+    validateMail:'Valider le courriel', openMail:'Ouvrir dans ma messagerie', eml:'Télécharger (.eml)', copyMail:'Copier le texte',
+    mailNote:"L'application n'envoie rien : vous envoyez le courriel depuis votre propre messagerie.",
   },
   ar: {
     title:'مساعد الصفقات العمومية', sees:'يطّلع المساعد على', global:'كل الملفات', docsPill:'الوثائق',
@@ -51,6 +58,13 @@ const labels = {
     propose:'اقتراح', docx:'Word', pdf:'PDF', slotsLeft:'{n} خانة يجب إكمالها', draftEdit:'مسودة',
     dropTitle:'أفلت الملفات هنا', dropSub:'تبقى على خادم الوكالة.', needDossier:'اختر ملفا قبل إرفاق وثيقة.',
     footer:'المقترحات في انتظار مصادقتك.', remove:'إزالة', close:'إغلاق',
+    attendus:'الوثائق المنتظرة في هذه المرحلة', noAttendus:'لا توجد وثائق منتظرة في هذه المرحلة.', aProduire:'يجب إعدادها',
+    brouillon:'مسودة', valide:'مصادق عليها', mentions:'البيانات الوجوبية', checkMentions:'التحقق من البيانات',
+    presente:'موجودة', aCompleter:'يجب إكمالها', absente:'غائبة', mentionsNote:'تحقق آلي على نص المشروع؛ راجعه قبل المصادقة.',
+    tuneps:'للإدخال في تونيبس', copy:'نسخ', copied:'تم النسخ', coverMail:'إعداد البريد المرافق',
+    mail:'بريد إلكتروني', toRoles:'المرسل إليهم', ccRoles:'نسخة', attachments:'مرفق', subject:'الموضوع',
+    validateMail:'المصادقة على البريد', openMail:'فتح في بريدي', eml:'تحميل (.eml)', copyMail:'نسخ النص',
+    mailNote:'لا يرسل التطبيق شيئا: ترسل البريد من بريدك الخاص.',
   }
 };
 
@@ -81,7 +95,10 @@ const tools = {
 const modeles = {
   prorogation:['Lettre de prorogation','رسالة تمديد صلوحية العروض'], convocation:['Convocation de la commission','استدعاء اللجنة'],
   relance_evaluation:["Relance du rapport d'évaluation",'تذكير بتقرير التقييم'], synthese_dg:['Synthèse pour la DG','ملخص للإدارة العامة'],
+  cahier_des_charges:['Cahier des charges','كراس الشروط'], avis_appel_offres:["Avis d'appel d'offres",'إعلان طلب العروض'],
 };
+const MENTION_TAG = {'présente':['presente','tag ok'], 'à compléter':['aCompleter','tag soon'], 'absente':['absente','tag late']};
+const STATUS_TAG = {'à produire':['aProduire','tag late'], 'brouillon':['brouillon','tag soon'], 'validé':['valide','tag ok']};
 
 const fieldNames = {
   fr:{opening:'Ouverture des offres',eval_sent:'Envoi pour évaluation',eval_received:"Réception du rapport d'évaluation"},
@@ -335,6 +352,19 @@ details.draft>summary{display:flex;align-items:center;gap:8px;padding:8px 10px;c
 .slot input.todo{border-style:dashed;border-color:var(--late-line,#E94E1B);background:var(--late,#FCE2D7)}
 .draft-foot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px}
 .draft-foot a{font-size:12.5px;color:var(--navy,#17598B)}
+.studio{padding:8px 10px;border-top:1px solid var(--hair,#E4EBF0);display:grid;gap:6px}
+.studio h4{margin:0;font-size:12px;font-weight:700;color:var(--ink-2,#435869)}
+.studio ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.studio li{display:flex;gap:8px;align-items:center;font-size:12.5px}.studio li .grow{flex:1}
+.studio .art{font-size:11px;color:var(--ink-3,#586E7F)}.studio .note{font-size:11.5px;color:var(--ink-3,#586E7F);margin:0}
+.studio .kv{display:flex;gap:8px;align-items:center;font-size:12.5px}.studio .kv b{min-width:120px;font-weight:600}
+.studio .kv code{flex:1;font:inherit;background:var(--sunk,#EFF3F6);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+.mail{border:1px solid var(--line,#D2DDE5);border-radius:8px;padding:8px 10px;display:grid;gap:6px;background:var(--paper,#fff)}
+.mail input,.mail textarea{width:100%;box-sizing:border-box;font:inherit;font-size:12.5px;border:1px solid var(--line,#D2DDE5);border-radius:6px;padding:6px}
+.mail textarea{min-height:120px;resize:vertical}.mail .meta{font-size:12px;color:var(--ink-2,#435869)}
+.mail .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mail .acts a{font-size:12.5px;color:var(--navy,#17598B)}
+.attendu{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:12.5px;border-bottom:1px solid var(--hair,#E4EBF0)}
+.attendu .grow{flex:1;display:grid;gap:1px;min-width:0}.attendu .src{font-size:11px;color:var(--ink-3,#586E7F)}.attendu .tag{white-space:nowrap}
 .new-draft{display:flex;gap:6px;flex-wrap:wrap}.new-draft select{flex:1;min-width:160px}
 .rec{display:none;align-items:center;gap:8px;padding:8px 14px;font-size:12.5px;color:var(--late-t,#AE370E);border-top:1px solid var(--hair,#E4EBF0);background:var(--late,#FCE2D7);flex-shrink:0}
 .rec.on{display:flex}.rec .pulse{width:8px;height:8px;border-radius:50%;background:var(--late-line,#E94E1B);animation:pulse 1s ease-in-out infinite}
@@ -927,6 +957,86 @@ export class AgentPanel extends HTMLElement {
       link.target = '_blank'; link.rel = 'noopener'; foot.append(link);
     }
     card.append(foot);
+    card.append(this.mentionsBlock(draft));
+    if (draft.status === 'validated') {
+      if (['avis_appel_offres','cahier_des_charges'].includes(draft.modele)) card.append(this.tunepsBlock(draft));
+      if (['convocation','prorogation','relance_evaluation'].includes(draft.modele)) {
+        const mails = (this.mails || []).filter(mail => mail.draft_id === draft.id);
+        const block = node('div', undefined, 'studio');
+        block.append(node('h4', this.t.mail));
+        for (const mail of mails) block.append(this.mailCard(mail));
+        if (!mails.length) block.append(this.button(this.t.coverMail, async () => {
+          await this.post('/api/drafts/' + draft.id + '/courriel', {}); await this.loadResources();
+        }, 'btn sm', 'plus'));
+        card.append(block);
+      }
+    }
+    return card;
+  }
+
+  mentionsBlock(draft) {
+    const block = node('div', undefined, 'studio');
+    block.append(node('h4', this.t.mentions));
+    const list = node('ul');
+    const load = async () => {
+      const result = await this.api('/api/drafts/' + draft.id + '/mentions');
+      list.replaceChildren();
+      for (const mention of result.mentions) {
+        const [key, cls] = MENTION_TAG[mention.status] || ['absente', 'tag late'];
+        const item = node('li');
+        item.append(node('span', mention.text_fr, 'grow'), node('span', mention.article ? articleLabel(mention.article, this.language) : '', 'art'),
+          node('span', this.t[key], cls));
+        list.append(item);
+      }
+      if (!result.mentions.length) list.append(node('li', '—'));
+    };
+    block.append(list, node('p', this.t.mentionsNote, 'note'));
+    if (this.mentionsOpen?.has(draft.id)) this.action(load);
+    else block.append(this.button(this.t.checkMentions, async () => {
+      (this.mentionsOpen ||= new Set()).add(draft.id); block.querySelector('button')?.remove(); await load();
+    }, 'btn sm ghost', 'check'));
+    return block;
+  }
+
+  tunepsBlock(draft) {
+    const block = node('div', undefined, 'studio');
+    block.append(node('h4', this.t.tuneps));
+    this.api('/api/drafts/' + draft.id + '/tuneps').then(result => {
+      if (result.screen) block.firstChild.textContent = this.t.tuneps + ' — ' + result.screen;
+      for (const field of result.fields) {
+        const row = node('div', undefined, 'kv');
+        const copy = node('button', this.t.copy, 'btn sm ghost'); copy.type = 'button';
+        copy.addEventListener('click', async () => { await navigator.clipboard?.writeText(field.value); copy.textContent = this.t.copied; });
+        row.append(node('b', field.label), node('code', field.value), copy);
+        block.append(row);
+      }
+    }).catch(error => block.append(node('p', error.message, 'note')));
+    return block;
+  }
+
+  mailCard(mail) {
+    const card = node('div', undefined, 'mail');
+    if (mail.status !== 'validé') card.append(node('div', 'PROJET À VALIDER', 'band'));
+    card.append(node('div', this.t.toRoles + ' : ' + mail.to_roles.join(', ') + (mail.cc_roles.length ? ' · ' + this.t.ccRoles + ' : ' + mail.cc_roles.join(', ') : ''), 'meta'),
+      node('div', this.t.attachments + ' : ' + mail.attachments.join(', '), 'meta'));
+    const subject = node('input'); subject.value = mail.subject; subject.dir = 'auto'; subject.setAttribute('aria-label', this.t.subject);
+    const body = node('textarea'); body.value = mail.body; body.dir = 'auto'; body.setAttribute('aria-label', this.t.mail);
+    const acts = node('div', undefined, 'acts');
+    acts.append(this.button(this.t.save, async () => {
+      await this.api('/api/courriels/' + mail.id, {method:'PATCH', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({subject:subject.value, body:body.value})});
+      await this.loadResources();
+    }));
+    if (mail.status !== 'validé') acts.append(this.button(this.t.validateMail, async () => {
+      await this.post('/api/courriels/' + mail.id + '/validation', {}); await this.loadResources();
+    }, 'btn sm primary', 'check'));
+    else {
+      const open = node('a', this.t.openMail); open.href = mail.mailto;
+      const eml = node('a', this.t.eml); eml.href = '/api/courriels/' + mail.id + '/eml'; eml.target = '_blank'; eml.rel = 'noopener';
+      acts.append(open, eml);
+    }
+    acts.append(this.button(this.t.copyMail, async () => { await navigator.clipboard?.writeText(subject.value + '\n\n' + body.value); }, 'btn sm ghost'));
+    card.append(subject, body, acts, node('p', this.t.mailNote, 'note'));
     return card;
   }
 
@@ -935,8 +1045,10 @@ export class AgentPanel extends HTMLElement {
     this.resourcesPanel.hidden = !this.context;
     if (!this.context) { this.resources.replaceChildren(); return; }
     const base = '/api/dossiers/' + encodeURIComponent(this.context);
-    const [documents, proposals, drafts] = await Promise.all([
-      this.api(base + '/documents'), this.api(base + '/proposals'), this.api(base + '/drafts')]);
+    const [documents, proposals, drafts, attendus, mails] = await Promise.all([
+      this.api(base + '/documents'), this.api(base + '/proposals'), this.api(base + '/drafts'),
+      this.api(base + '/attendus').catch(() => []), this.api(base + '/courriels').catch(() => [])]);
+    this.mails = mails;
     this.documents = documents;
     // A page showing the same dossier (the dossier's « Pièces » column) refreshes after an upload, extraction or draft.
     this.dispatchEvent(new CustomEvent('afi-dossier-resources', {bubbles:true, composed:true, detail:{ref:this.context}}));
@@ -944,6 +1056,21 @@ export class AgentPanel extends HTMLElement {
     const pending = proposals.filter(proposal => proposal.status === 'pending').length;
     this.resourcesSummary.replaceChildren(icon('folder'), node('span', this.t.resources));
     if (pending) this.resourcesSummary.append(node('span', pending + ' ' + this.t.toReview, 'count'));
+
+    this.resources.append(node('h3', this.t.attendus));
+    if (!attendus.length) this.resources.append(node('p', this.t.noAttendus, 'empty'));
+    for (const doc of attendus) {
+      const row = node('div', undefined, 'attendu');
+      const [key, cls] = STATUS_TAG[doc.status] || ['aProduire', 'tag late'];
+      const basis = Array.isArray(doc.basis) ? doc.basis.map(a => articleLabel(a, this.language)).join(', ') : doc.basis;
+      const label = node('div', undefined, 'grow');
+      label.append(node('span', this.li ? (doc.label_ar || doc.label_fr) : doc.label_fr), node('span', basis + (doc.tuneps_screen ? ' · TUNEPS' : ''), 'src'));
+      row.append(icon('file'), label, node('span', this.t[key], cls));
+      if (doc.modele && doc.status === 'à produire' && modeles[doc.modele]) row.append(this.button(this.t.create, async () => {
+        await this.post(base + '/drafts', {modele:doc.modele}); await this.loadResources();
+      }, 'btn sm', 'plus'));
+      this.resources.append(row);
+    }
 
     this.resources.append(node('h3', this.t.documents));
     if (!documents.length) this.resources.append(node('p', this.t.noDocuments, 'empty'));

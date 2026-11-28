@@ -82,7 +82,7 @@ REGISTRY = {
     "marches": Assistant(
         "marches", "Assistant marchés", "مساعد الصفقات العمومية",
         "Préparation, passation, exécution et contrôle des marchés publics de l'AFI",
-        dict(TOOLS), ("prorogation", "convocation", "relance_evaluation", "synthese_dg"),
+        dict(TOOLS), ("prorogation", "convocation", "relance_evaluation", "synthese_dg", "cahier_des_charges", "avis_appel_offres"),
         RULE + " Route each question to the specialist whose scope fits it.",
         persona=AMINE,
     ),
@@ -95,7 +95,7 @@ REGISTRY = {
              "extract_criteria",
              "extract_offers", "score_offers",
              "compute", "correct_date", "draft", "edit_draft", *LEGAL),
-        ("convocation", "prorogation", "relance_evaluation"), RULE, parent="marches",
+        ("convocation", "prorogation", "relance_evaluation", "cahier_des_charges", "avis_appel_offres"), RULE, parent="marches",
     ),
     "execution": Assistant(
         "execution", "Assistant suivi de l'exécution", "مساعد متابعة التنفيذ",

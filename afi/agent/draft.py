@@ -34,6 +34,9 @@ def draft(modele, dossier, *, today=None, values=None):
     for name, value in known.items():
         if name in slots and value is not None:
             slots[name] = {"value": str(value), "source": "dossier" if name != "date_lettre" else "date du jour", "confirmed": True}
+    if "duree_validite_offres" in slots:  # art. 54: 60 days unless the cahier des charges sets another (120 at most)
+        slots["duree_validite_offres"] = {"value": "60", "source": "Décret 2014-1039, art. 54 (durée par défaut, à confirmer)",
+                                          "confirmed": False}
     for echeance in dossier.get("echeances", []):
         if echeance["rule_id"] == "j120" and "date_validite_actuelle" in slots:
             slots["date_validite_actuelle"] = {"value": dmy(echeance["due"]), "source": {"rule_id": "j120", "steps": echeance["steps"]},
