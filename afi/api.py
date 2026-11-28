@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import alarmes, importer, live, routes_alarmes, routes_cycle, store
+from . import alarmes, importer, live, routes_alarmes, routes_cycle, routes_plan, store
 from .db import DateRef, Dossier, ImportBatch, make_sessionmaker
 from .routes_chat import build_router
 from .routes_drafts import router as drafts_router
@@ -123,6 +123,7 @@ def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
 
     app.include_router(routes_cycle.router(db, now))
     app.include_router(routes_alarmes.router(db, now))
+    app.include_router(routes_plan.router(db, now))
     app.include_router(build_router(Session, now))
     app.include_router(drafts_router())
     static = Path(__file__).parent / "static"

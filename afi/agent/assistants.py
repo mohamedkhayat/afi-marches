@@ -56,7 +56,8 @@ TOOLS = {name: deferred(module, function) for name, module, function in [
     ("compare_offers", "afi.agent.checks", "compare_offers"), ("check_criteria", "afi.agent.checks", "check_criteria"),
     ("execution_deadlines", "afi.agent.suivi", "execution_deadlines"),
     ("portfolio_kpis", "afi.agent.pilotage", "portfolio_kpis"), ("dg_synthesis", "afi.agent.pilotage", "dg_synthesis"),
-    ("simulate", "afi.agent.pilotage", "simulate"), ("edit_draft", "afi.agent.edit", "propose_edit"),
+    ("simulate", "afi.agent.pilotage", "simulate"),
+    ("plan_nouveau_projet", "afi.agent.pilotage", "plan_nouveau_projet"), ("edit_draft", "afi.agent.edit", "propose_edit"),
 ]}
 LEGAL = ("legal.answer", "toc", "open_articles")
 RULE = "All figures come from tools or quoted documents. Ask for missing facts. Human validation is required."
@@ -90,7 +91,8 @@ REGISTRY = {
         "Programmation ; définition du besoin ; estimation ; choix et sécurisation de la procédure et de la commission ; "
         "préparation et vérification des dossiers ; publicité ; réception et ouverture des offres ; évaluation et "
         "comparaison des offres ; avis et attribution ; approbation, signature et notification",
-        pick("prepare", "check_procedure", "check_pieces", "compare_offers", "check_criteria", "extract", "extract_criteria",
+        pick("prepare", "plan_nouveau_projet", "check_procedure", "check_pieces", "compare_offers", "check_criteria", "extract",
+             "extract_criteria",
              "extract_offers", "score_offers",
              "compute", "correct_date", "draft", "edit_draft", *LEGAL),
         ("convocation", "prorogation", "relance_evaluation"), RULE, parent="marches",

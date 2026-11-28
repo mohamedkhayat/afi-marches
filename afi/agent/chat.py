@@ -75,6 +75,10 @@ TOOL_ARGUMENTS = {
                       "expired, provisional dates…). Use for « indicateurs », « tableau de bord », « vue d'ensemble ». Arguments: {}",
     "dg_synthesis": "Prepare the synthesis for the Direction Générale (ranking, indicators, recommendations) as a Word draft "
                     "to validate. Use when asked to « préparer une synthèse » for the DG. Arguments: {}",
+    "plan_nouveau_projet": "Register a NEW project in the annual plan (« on a un nouveau projet », « inscrire au plan »): "
+                           "back-plans its nine milestones and adds the line to a draft révision of the plan, to be validated. "
+                           "Ask one missing field at a time. Arguments: {need: {object, category, amount_ttc, financement, "
+                           "debut_souhaite: YYYY-MM-DD, delai_execution_jours?, urgent?, dossier_ref?}}; category is one of: " + CATEGORIES,
     "simulate": "Simulate a commission meeting date: which offers expire before it and which prorogations to request. "
                 "Arguments: {meeting: YYYY-MM-DD}",
     "legal.answer": "Answer a question on decree 2014-1039 with quoted articles. Use for every legal question "
@@ -422,7 +426,7 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
         return assistant.tools[name](**arguments, today=today)  # the plan is dated from the app's day (AFI_TODAY)
     if name == "analyse":
         return assistant.tools[name](marche=dict(arguments.get("marche") or {}), today=today)
-    if name in {"portfolio_kpis", "dg_synthesis", "simulate"}:
+    if name in {"portfolio_kpis", "dg_synthesis", "simulate", "plan_nouveau_projet"}:
         return assistant.tools[name](**arguments, session=session, today=today)
     if name == "execution_deadlines":
         return assistant.tools[name](events=dict(arguments.get("events") or {}), today=today)

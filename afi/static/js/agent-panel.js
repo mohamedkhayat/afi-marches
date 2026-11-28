@@ -90,9 +90,11 @@ const fieldNames = {
 const missingNames = {
   fr:{amount_ttc:'Montant estimé TTC', category:'Catégorie (fournitures, services, travaux, études)', object:'Objet du besoin',
       dossier:'Dossier', document_id:'Document', urgent:'Urgence', start:'Date de démarrage', duration_days:'Délai contractuel',
+      financement:'Source de financement', debut_souhaite:'Début souhaité des prestations',
       zone:'Zone ou région', superficie:'Superficie', budget:'Budget ou prix', activite:'Activité prévue', delai:'Délai souhaité'},
   ar:{amount_ttc:'المبلغ التقديري باعتبار الأداءات', category:'الصنف', object:'موضوع الحاجة', dossier:'الملف', document_id:'الوثيقة',
       urgent:'التأكد', start:'تاريخ الانطلاق', duration_days:'الأجل التعاقدي',
+      financement:'مصدر التمويل', debut_souhaite:'تاريخ الانطلاق المرغوب',
       zone:'المنطقة أو الولاية', superficie:'المساحة', budget:'الميزانية أو السعر', activite:'النشاط المزمع', delai:'الأجل المرغوب'}
 };
 const states = {
