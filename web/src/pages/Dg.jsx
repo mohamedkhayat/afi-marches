@@ -42,7 +42,8 @@ export default function Dg() {
     <div className="dz">
       <Crumb><span>{t('nav_dg')}</span></Crumb>
       <div className="cart">
-        <div><h1>{t('dg_title')}</h1><div className="sub">{rows ? t('dg_sub2', { n: rows.length, d: today.toLocaleDateString('fr-FR') }) : t('loading')}</div></div>
+        <div><h1>{t('dg_title')}</h1><div className="sub">{rows ? t('dg_sub2', { n: rows.length, d: today.toLocaleDateString('fr-FR') }) : t('loading')}</div>
+          <a className="btn sm" href="/api/dg/synthese" download style={{ marginTop: 10 }}><Icon name="down" />{t('dg_docx')}</a></div>
         {groups.map(({ k, items }, i) => (
           <div key={k} className={only === k ? 'on' : ''}>
             <button type="button" className="k" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)}>

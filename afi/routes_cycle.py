@@ -1,7 +1,9 @@
 """Routes for procedure check, passation, execution and DG ranking (workstream A). Thin: the logic is in pure modules."""
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from types import SimpleNamespace
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -128,6 +130,21 @@ def router(db, now) -> APIRouter:
     @r.get("/dg/critical")
     def critical(s=Depends(db)):
         return dg.critical(views(s))
+
+    @r.get("/dg/synthese")
+    def synthese(format: str = "docx", s=Depends(db)):
+        """« Synthèse pour la DG » (story 150): B's synthese_dg modèle filled from the ranking, marked PROJET À VALIDER."""
+        from .agent import draft  # B's modèle filler
+        if format not in ("docx", "pdf"):
+            raise HTTPException(422, "format : docx ou pdf")
+        today = now()
+        row = SimpleNamespace(modele="synthese_dg", slots=dg.synthese(dg.critical(views(s)), today), status="pending_review")
+        try:
+            content = draft.export(row, format)
+        except RuntimeError as e:  # PDF needs Word or LibreOffice on the server
+            raise HTTPException(503, str(e))
+        mime = "application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        return Response(content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="synthese-dg-{today}.{format}"'})
 
     @r.post("/simulate")
     def simulation(body: Simulation, s=Depends(db)):

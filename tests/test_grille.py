@@ -50,6 +50,16 @@ def test_dg_ranking_lists_the_expiring_offers(client):
     assert {"AO 10/2026", "AO 14/2026", "AO 15/2026"} <= {x["ref"] for x in r}
 
 
+def test_dg_synthesis_is_a_word_draft_from_the_ranking(client):
+    from io import BytesIO
+    from docx import Document
+    r = client.get("/api/dg/synthese")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/vnd.openxmlformats")
+    text = "\n".join(p.text for p in Document(BytesIO(r.content)).paragraphs)
+    assert "PROJET À VALIDER" in text and "{{" not in text and "[À compléter" not in text
+    assert all(ref in text for ref in ("AO 10/2026", "AO 14/2026", "AO 15/2026"))  # in « Actions proposées »
+
+
 def test_a_new_assistant_is_one_registry_entry():
     assistants = pytest.importorskip("afi.agent.assistants")  # workstream B
     m = assistants.REGISTRY["marches"]
