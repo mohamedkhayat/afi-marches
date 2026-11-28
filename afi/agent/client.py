@@ -93,7 +93,7 @@ class ModelClient:
                 running = loaded_models(check.json())
         except (httpx.HTTPError, ValueError):
             return {"status": "unreachable", "code": "gpu_check_failed", "model": config.model}
-        ready = config.model in running and running <= {config.model, config.judge}
+        ready = config.model in running  # other models beside it are fine: the request goes to the one already loaded
         return {"status": "ready" if ready else "busy", "code": None if ready else "gpu_busy", "model": config.model}
 
     def complete(self, messages, *, model=None, json_mode=False):
@@ -113,7 +113,8 @@ class ModelClient:
                 check = client.get(f"{parsed.scheme}://{parsed.netloc}/running", headers=headers, timeout=config.check_timeout)
                 check.raise_for_status()
                 running = loaded_models(check.json())
-                if not running or selected not in running or not running <= {config.model, config.judge}:
+                # Send only to a model already loaded (never load one: the GPU is shared); others loaded beside it are fine.
+                if selected not in running:
                     return unavailable("gpu_busy")
                 endpoint = "/systemone" if selected == config.judge else "/chat/completions"
                 stage = "completion"
