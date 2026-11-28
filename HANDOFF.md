@@ -44,7 +44,7 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 | Owner | Contract |
 |---|---|
 | A | `afi.procedure.check_procedure(category, amount_ttc) -> dict` with `eligible: bool` and `commission` (`"cas"` inside an art. 50 range). `category` is a `thresholds.json` id. |
-| A | `afi.criteria.compare_criteria(published, used) -> {added, changed, removed}`, pure. `afi.criteria.check_criteria` calls B's `extract_criteria` on both documents, then compares. A owns the route and `afi/static/js/criteria.js`. |
+| A | `afi.criteria.compare_criteria(published, used) -> {added, changed, removed}`, pure. `afi.criteria.check_criteria` calls B's `extract_criteria` on both documents, then compares. A owns the route and its view in `web/src/`. |
 | B | `afi.agent.extract.extract_criteria(document_id) -> list[Criterion]`, where `Criterion = {name, sub, weight, threshold, quote, page}`. A stub returning the fixture lists exists by H1. |
 | A | `rules.compute` handles facts `reception_definitive` (→ `rd_soumission`, +90 days) and `rd_pieces_completes` (→ `rd_examen`, +20 days), each independently (art. 104). |
 | B | `afi.agent.legal.answer(question) -> dict` with `citations` and `retrieved` (lists of article ids from `articles.jsonl`). Every citation must be in `retrieved`. |
@@ -63,7 +63,8 @@ You are one of two coding agents building this app during a 24-hour hackathon (E
 1. Get collaborator access to the private repo from mohamedkhayat, then clone it (below).
 2. Download the folders `Cycle de vie des marchés publics/` and `Hackathon Agentic/` from the organisers' Drive folder « Agentic hackathon » and drop them at the repo root, unchanged (see "Files you must ask for").
 3. Workstream B only: join the team's Tailscale network so `100.80.43.34` is reachable, and get the llama-swap API key by hand. Then export it in the shell you start the agent from: `export AFI_LLM_API_KEY=…`. Never put it in a file inside the repo. A doesn't need the key.
-4. Tell your agent whether it is A or B.
+4. Workstream A only (v2 alarms): install the « SMS Gateway for Android » app on a team phone in local server mode, check it answers over Tailscale, and export `AFI_SMS_GATEWAY_URL`, `AFI_SMS_GATEWAY_TOKEN` and the team mailbox's `AFI_SMTP_HOST/PORT/USER/PASSWORD/FROM` in A's shell. Never in a file in the repo. Without them, alarms are stored as previews.
+5. Tell your agent whether it is A or B.
 
 ```bash
 git clone git@github.com:mohamedkhayat/afi-marches.git && cd afi-marches
@@ -106,7 +107,7 @@ Not from Drive:
   - later, maybe: a `gemma-4-12B-it` LoRA distilled from both projects' traces. It replaces the 31B at H18–H19 only if it passes the gate, by changing `AFI_LLM_MAIN`. Project 2 supplies traces (SPEC module 25) and does no training;
   - judge: `d1-3b` (not a chat model: `POST /v1/systemone` with `"model": "d1-3b"`);
   - OCR: `minicpm-v-4.7-1b`;
-  - speech: faster-whisper `small` locally. No Whisper model is in llama-swap.
+  - speech: CPU only, no Whisper in llama-swap. Reuse Project 1's `dalila/voice` (repo `afi-dalila`, a sibling folder of this one): faster-whisper `small`, then `TheBiggyBang/whisper-small-tunisian-derja-ct2` for Arabic and derja; Piper TTS with Amine's male voices (`fr_FR-upmc-medium` speaker pierre, `en_US-joe-medium`, `ar_JO-clartts-medium`). B copies the module; it doesn't call Project 1's route (SPEC module 26).
 - **The main model and d1-3b need a shared llama-swap group** with `swap: false`, otherwise every judge call unloads the main model. Only the GPU owner's human changes the llama-swap config.
 - **A never needs the GPU.** A develops against the fake client. B tests on the fake client and uses the real model whenever the GPU check passes.
 - **No model, no crash:** every call has a timeout and returns a typed "agent indisponible" result (story 100).
@@ -154,6 +155,8 @@ Full rules are in SPEC.md, "GPU sharing with Project 1". In short:
 - **Art. 58:** the opening commission is convened at least **3 working days** before opening. The opening takes place on the date limite.
 - **Art. 51 sets no convocation delay** for the commission d'achats spécifique. The 3 working days in `rules.json` are internal practice (category `interne`).
 - **Calendar days:** art. 72 (20 days from a complete dossier), art. 101 (8 days for travaux, 15 days for fournitures), art. 102 (15 days), art. 103 (30 days for mandatement, 45 for bâtiments civils under a maître d'ouvrage délégué; payment 15 days) and art. 104 (90 and 20 days).
+- **Plan prévisionnel:** art. 8 (notified to the control commissions by the end of February; published at least 30 days before any procedure starts, except urgence impérieuse) and art. 12 (no procedure before 7 days after the plan or its révision is published).
+- **Letters to bidders and the titulaire:** art. 60 (missing documents, in writing, by the commission d'ouverture's président), art. 62 (reasons for rejection, in writing), art. 65 (written request for precisions on an abnormally low offer), art. 119 (mise en demeure by lettre recommandée, at least 10 days), art. 171 (late penalties capped at 5 % of the final amount unless the cahier des charges departs from it, no mise en demeure needed). Art. 36 is about prix fermes, not the ordre de service.
 - **Decree 2018-416 changes only** art. 53 (publication ≥ 30 days before the date limite, 15 if urgent; TUNEPS, press, HAICOP) and art. 77 (TUNEPS mandatory).
 - **Tracker:** header on row 7. Read it with `data_only=True`, because N° and lot references are formulas.
 - **Morning sweep and DG ranking demo:** AO 10, 14 and 15/2026 have J120 − 45 passed on 28/11 while J120 has not.

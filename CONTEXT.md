@@ -47,3 +47,42 @@ _Avoid_: OS (in writing), ordre
 
 **Relance**:
 A new procedure launched after an unsuccessful (infructueux) one, for the same need. It is a new dossier linked to the earlier one.
+
+**Rappel**:
+A reminder sent to the people who owe a step (for example the commission d'évaluation whose report is late). Not a relance, which is a new procedure.
+_Avoid_: Relance (for a reminder)
+
+**Amine**:
+The name of the AFI's procurement agent, in the app and in conversation. He proposes; a person decides.
+_Avoid_: le bot, l'IA (in the interface)
+
+**Plan prévisionnel**:
+The AFI's annual plan of procedures for one year (art. 8), in two parts: appels d'offres and consultations. Published before any of its procedures starts.
+_Avoid_: Plan annuel (in writing), programme
+
+**Ligne du plan**:
+One planned procedure in the plan prévisionnel: objet, estimated cost, mode, financing and nine planned jalons. It becomes a dossier when the procedure starts.
+_Avoid_: Projet
+
+**Révision du plan**:
+A numbered, validated version of the plan prévisionnel that adds, changes or cancels lignes. The imported plan is révision 0. A procedure in a revised line waits 7 days after the révision is published (art. 12).
+_Avoid_: Mise à jour, tahyin (in writing)
+
+**Jalon**:
+A planned date on a ligne du plan (cahier des charges ready, publication, opening, evaluation, award, signature, commencement…). Compared with the dossier's real dates de référence.
+_Avoid_: Milestone, étape (for a planned date)
+
+**Alarme**:
+An alert delivered to a person on a canal at a set level before or after its échéance (J−7, J−3, J0, J+1). An internal reminder to AFI staff, never a notification of a marché.
+_Avoid_: Notification
+
+**Canal**:
+How an alarme reaches a person: in the app, by e-mail or by SMS.
+
+**Catalogue des documents**:
+The list of every document and mail the AFI produces along the cycle, each with its phase, legal basis, TUNEPS screen and modèle.
+
+**Courriel**:
+A mail or letter Amine drafts for a dossier (convocation, demande de prorogation, demande de pièces manquantes…). A person validates it and sends it from their own mailbox.
+_Avoid_: Notification, envoi
+

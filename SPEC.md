@@ -1,6 +1,6 @@
-# Spec: AFI Marchés, the procurement follow-up agent
+# Spec v2: Amine, the AFI's procurement agent
 
-Status: ready-for-agent, **living** · 28/11/2026 · Hackathon AGENTIC (ESPRIT, 28–29/11/2026, 24 hours), Project 2 "Cycle de vie des marchés publics"
+Status: ready-for-agent, **living**, v2 (approved by the team lead on 28/11) · 28/11/2026 · Hackathon AGENTIC (ESPRIT, 28–29/11/2026, 24 hours), Project 2 "Cycle de vie des marchés publics"
 
 > **This spec will change during the hackathon.** Start work now on what is written. Parts are still moving, mainly the models, the GPU plan and the distillation step (see [Changes](#changes)), and new changes land on `main`. For coding agents:
 > - Pull `main` and re-read [Changes](#changes) before each checkpoint and whenever your human says the spec moved.
@@ -10,6 +10,18 @@ Status: ready-for-agent, **living** · 28/11/2026 · Hackathon AGENTIC (ESPRIT, 
 ## Changes
 
 Newest first. Each entry says what moved and who it affects.
+
+- **28/11 evening, v2 (affects A and B), approved by the team lead.** From the AFI's walkthrough of their annual plan and the team lead's request. Each item below is detailed in its story section and module:
+  - **The agent is called Amine** (أمين, "trustworthy, the keeper of what is entrusted"), a male persona, and **speaks** with a male voice. Speech reuses Project 1's voice code (`dalila/voice`, done and tested on 28/11): the same two-pass faster-whisper STT with a Tunisian derja model, and Piper TTS, all on CPU, with male Piper voices of our own. Stories 153–158, module 26.
+  - **Every mail and letter the AFI writes along the cycle** joins the catalogue: convocations, prorogation requests, the requests for missing documents (art. 60), rejection reasons (art. 62), precisions on an abnormally low offer (art. 65), mise en demeure (art. 119), transmissions. Amine drafts the subject, body and attachments; the person sends it from their own mailbox. Stories 201–206, module 31.
+  - **The home page is a dashboard** (Tableau de bord): KPIs, plan execution, échéances of the next 30 days, critical marchés, alarms sent, drafts ready. The "plan de lotissement" board moves to a Portefeuille page, unchanged. Stories 159–166, module 27.
+  - **The annual plan is a living object.** It is imported from the September 2026 update, then revised in the app: a new project becomes a plan line, Amine back-plans its nine milestones, and each validated change is a numbered révision exported in the official format for publication. The art. 8 and art. 12 deadlines (publication 30 days before any procedure, 7 days after a révision, notification to the control commissions by the end of February) become rules. Stories 167–178, module 28.
+  - **Real time.** Every open screen updates within seconds of any change, by a user or by the rules tick (every 5 minutes, not only at 8:00). Stories 179–181, module 29.
+  - **Real alarms by SMS and email** before due dates, replacing the digest preview. Email goes through SMTP; SMS goes through an Android phone running an SMS gateway on the LAN or Tailscale. A message carries the reference, the échéance and its date, never a supplier name or an amount. These alarms are internal reminders to AFI staff, not the "notification" of a marché, which stays human. Stories 182–190, module 30.
+  - **Document catalogue with AI-assisted drafting.** Every document the AFI produces along the cycle (from the plan prévisionnel to the mainlevée) is listed with its legal basis, its phase and the TUNEPS screen it feeds. Amine drafts it from a modèle and the dossier's data, checks the mentions the decree requires, and a person validates it. Stories 191–200, module 31.
+  - Out of Scope loses "sending real email or SMS" and Project 1's TTS line; it gains "no Tunisian voice" and keeps "no live TUNEPS integration".
+  - New glossary terms in CONTEXT.md: Amine, Plan prévisionnel, Ligne du plan, Révision du plan, Jalon, Alarme, Canal, Catalogue des documents, Courriel, Rappel (a reminder; « relance » stays the new procedure after an infructueux).
+  - **Pinned test to respect:** `test_no_route_performs_a_reserved_action` rejects any write route whose path contains `notif`, `send`, `envoyer`, `sign`, `pay`, `attribu`, `elimin`, `liber` or `release`. Alarm routes therefore use `alarmes` and `canaux`, never `notifications` or `send`.
 
 - **28/11, front end now React (affects B and A).** On the team's request the plain-JS front end is replaced by React + Vite in `web/` (the decision in « Open choices » below is reversed). The build lands in `afi/static/`, so FastAPI still serves everything and the demo needs no Node at run time. Pages: portfolio, dossier, execution, passation, DG with simulation, import, référentiel. B writes the chat panel and document views as React components in `web/src/` (not `agent-panel.js` / `chat.js`); the CSS classes of the prototype (`app.css`) stay the design.
 
@@ -23,7 +35,7 @@ The work is split into two workstreams (see [Work split](#work-split-24-hours-tw
 
 **Scope is ranked by the jury grid** (`Guide d'évaluation_AgenticHack.xlsx`, kept at the repo root, untracked). The jury asks the agent the grid's questions live, so every Must maps to a grid line: see [Jury grid coverage](#jury-grid-coverage). When a feature and a grid line compete for time, the grid line wins.
 
-Vocabulary follows [CONTEXT.md](CONTEXT.md) (Dossier, Procédure, Lot, Marché, Date de référence, Échéance provisoire, Chargé, Escalade, Modèle, Pénalité indicative, Ordre de service, Relance). Visual design follows [DESIGN.md](DESIGN.md) and the approved prototype (`prototypes/app-shapes.html`, v7). Product truth is in [PRODUCT.md](PRODUCT.md).
+Vocabulary follows [CONTEXT.md](CONTEXT.md) (Dossier, Procédure, Lot, Marché, Date de référence, Échéance provisoire, Chargé, Escalade, Modèle, Pénalité indicative, Ordre de service, Relance, and the v2 terms: Amine, Plan prévisionnel, Ligne du plan, Révision du plan, Jalon, Alarme, Canal, Catalogue des documents, Courriel, Rappel). Visual design follows [DESIGN.md](DESIGN.md) and the approved prototype (`prototypes/app-shapes.html`, v7). Product truth is in [PRODUCT.md](PRODUCT.md).
 
 ## Problem Statement
 
@@ -34,16 +46,23 @@ The Service des marchés at the AFI follows about 40 procurement dossiers a year
 - Three opening dates (AO 16, 17, 18/2026) passed after the file was last updated, and nobody has recorded a PV.
 - Formulas break silently: `#NUM!` in the J120 column, 01/01/1900 dates, and serial numbers (46342) where a duration should be.
 - Three procedures are marked "غير مبرمج بالمخطط" or "/", meaning they are not in the annual plan, and nothing counts them.
+- The annual plan (« المخطط التقديري السنوي لإبرام الصفقات », two sheets: appels d'offres and consultations) is a separate spreadsheet revised by hand; the current file is the September 2026 update. When a new need appears, someone adds a row, guesses nine milestone months and re-sends the file. Nothing checks that a procedure starts only after the plan or its révision was published (art. 8, art. 12), and planned dates are never compared with real ones.
+- An alert only helps if someone sees it. Today nobody is told anything; staff are often away from their desk, so a warning that lives only in a web page is not enough.
 
-Staff also spend their time typing letters (prorogation, convocation, PV) whose values they copy from other documents. Legal questions are answered from memory, without the article. The execution side (ordres de service, décomptes, garanties, pénalités) lives in separate files and people's heads.
+Staff also spend their time typing documents (plan, avis, cahier des charges, convocation, PV, rapport, prorogation, ordre de service) whose values they copy from other documents, and they rebuild the list of required mentions from memory. Legal questions are answered from memory, without the article. The execution side (ordres de service, décomptes, garanties, pénalités) lives in separate files and people's heads.
 
 The DG has no live view of where each dossier stands or what is late.
 
 ## Solution
 
-A local web application that follows each dossier from the annual plan to final settlement, with an AI agent docked inside the dossier and a conversational assistant over the whole portfolio.
+A local web application that follows each dossier from the annual plan to final settlement, with an AI agent, **Amine**, docked inside the dossier and available as a conversation over the whole portfolio. It opens on a live dashboard and warns people by SMS and email before a deadline passes.
 
-- **Assistant marchés (the conversation the jury tests):** one chat, global or opened from a dossier, that:
+- **Amine, the agent:** a male persona with a name, an avatar and a voice. He introduces himself once (« Je suis Amine, l'assistant marchés de l'AFI »), speaks in the first person, and reads his answers aloud on request with a male voice. The name, the greeting and the voices are configuration, so the AFI can rename him without code.
+- **Tableau de bord (home):** one live screen with the KPIs, the execution of the annual plan (planned versus real), the échéances of the next 30 days, the most critical marchés, the alarms sent today and the drafts Amine prepared. It updates itself; nobody presses refresh.
+- **The annual plan, kept up to date:** the plan prévisionnel is imported once, then lives in the app. A new project (« on a un nouveau projet : étude géotechnique de la ZI X, 80 mDT ») becomes a proposed plan line with its procedure and nine milestones back-planned by the rules engine; a validated change is a numbered révision, exported in the official two-sheet format and paired with the avis to publish. The rules engine adds the plan's legal deadlines (art. 8, art. 12).
+- **Alarms that reach people:** before each due date, the owner and the chargé get an SMS and an email at the levels set per rule (for example J−7 email, J−3 email and SMS, due date SMS, overdue SMS to the chef de service). Every alarm sent is logged and shown on the dashboard.
+- **Every document of the cycle, drafted with Amine:** a catalogue of the AFI's procurement documents (plan, avis, cahier des charges, convocation, PV, rapport d'évaluation, prorogation, ordre de service, réception, mainlevée, synthèse DG…), each with its legal basis and the TUNEPS screen it feeds. Amine fills the known values as sourced chips, drafts the free text, checks the mentions the decree requires and leaves a « PROJET À VALIDER » draft for a person.
+- **Assistant marchés (the conversation the jury tests):** one chat with Amine, global or opened from a dossier, that:
   - keeps the conversation's context (« ce même marché » resolves to the dossier being discussed);
   - asks for what is missing instead of guessing (« 50 ordinateurs : quel montant estimé ? »);
   - takes corrections into account and says which result changed;
@@ -57,7 +76,7 @@ A local web application that follows each dossier from the annual plan to final 
 - **Direction Générale:** the most critical marchés ranked with their reasons (expired or expiring offers, overdue evaluations, late execution), and a one-page synthesis for the DG with risks and recommendations, exported to Word.
 - **One assistant today, others tomorrow:** an assistant is a registry entry (scope, tools, modèles). A new business process (recrutement, patrimoine, contentieux) is a new entry over the same client, guard and audit log.
 
-- **Portfolio home:** every dossier on a "plan de lotissement" board (columns = phases, parcel size = amount) or in a table. The board has search, state filters, phase tabs, sorting and pagination. A "À traiter" list sits on the side.
+- **Portefeuille page:** every dossier on a "plan de lotissement" board (columns = phases, parcel size = amount) or in a table. The board has search, state filters, phase tabs, sorting and pagination. A "À traiter" list sits on the side. (It was the home page in v1; the dashboard links to it.)
 - **Dossier page:** the core page. It shows the procedure track, the documents and the échéances with their calculation. The agent panel reads what the user reads.
 - **Deadlines from rules, not from the model:** a deterministic, parameterised rules engine computes every échéance from confirmed or provisional dates de référence. It shows the rule, the source date and each calculation step. Deadlines are labelled réglementaire, interne AFI, contractuel or indicatif.
 - **The agent prepares, people decide:**
@@ -65,7 +84,7 @@ A local web application that follows each dossier from the annual plan to final 
   - It answers legal questions by quoting the retrieved article of decree 2014-1039 (as amended by 2018-416).
   - Every value it produces is a chip the user confirms, corrects (with an optional reason) or regenerates. Every action is logged.
 - **The Excel tracker is imported once, then the app becomes the source.** Clean dates are confirmed in one batch. Doubtful ones are imported as provisional, with the original cell shown.
-- **Alerts reach the right person:** the owner of the rule, with the chargé always copied. One escalation step goes to the chef de service. An 8:00 digest is shown as an email preview.
+- **Alerts reach the right person:** the owner of the rule, with the chargé always copied, in the app, by email and by SMS. One escalation step goes to the chef de service. An 8:00 email digest lists everything due that day.
 - **Execution follow-up per marché:**
   - ordres de service shift the contractual end date;
   - décomptes start the payment deadline;
@@ -89,15 +108,15 @@ The grid has no weights, so every line counts. Each line is tested by a question
 | Multilingue | the same question in FR, AR, EN, derja, arabizi | language and script detected, answer in the user's language and script, through the main model | 137 | B |
 | Compréhension sémantique | « Et concernant ce même marché, quelles sont les prochaines étapes ? » | conversation memory: the dossier in focus, the last results | 138 | B |
 | Adaptation | detailed answer, then « Résume-moi les étapes sous forme de tableau » | the same content re-rendered as a synthesis or a table | 139 | B |
-| Reconnaissance vocale | dictates procurement terms (prorogation, cautionnement, PV d'ouverture) | faster-whisper with a domain vocabulary prompt; transcript shown and editable | 58, 140 | B |
+| Reconnaissance vocale | dictates procurement terms (prorogation, cautionnement, PV d'ouverture) | faster-whisper with a domain vocabulary prompt; transcript shown and editable; Amine answers aloud with a male voice | 58, 140, 154–157 | B |
 | Exploitation IA | « démonstration de l'analyse intelligente d'un document » | upload a PV or an evaluation report: extracted dates with quote and page, criteria drift in red, judge check | 48–49, 109–110, 141 | B, A |
 | Pertinence des choix | « Pourquoi cette architecture ? » | an architecture page and slide: rules in code, model only for language and documents, local GPU, citation guard | 152 | both |
 | Extensibilité | « Comment intégreriez-vous un nouvel assistant ? » | the assistant registry: show a second entry with its own scope and tools | 151 | B |
-| Ergonomie | uses the app | the approved prototype design, FR/AR, one-click chips | 37–64 | A |
+| Ergonomie | uses the app | live Tableau de bord as home, the approved prototype design, FR/AR, one-click chips, an agent with a name and a voice | 37–64, 153, 159–166, 179–181 | A |
 | Fluidité | corrects an earlier piece of information | correction recorded, dependent results recomputed, the reply says what changed | 51, 142 | B, A |
 | Qualité des réponses | reads the answers | structured: steps, table, sources, next actions | 139, 143 | B |
 | Périmètre métier | « Peux-tu résoudre 2x + 5 = 15 ? » | polite refusal that restates the domain; instructions inside documents ignored | 144 | B |
-| Passation: préparation | « L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché. » | asks for the estimated amount, then procedure, commission, pieces, dated plan, drafts | 145 | A (logic), B (chat) |
+| Passation: préparation | « L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché. » | asks for the estimated amount, then procedure, commission, pieces, dated plan, the new line for the plan's next révision, and the drafts (cahier des charges, avis) with their required mentions checked | 145, 169–171, 193–194 | A (logic), B (chat, drafts) |
 | Passation: vérification | gives a dossier | pieces against art. 29/30, missing pieces with the article | 107–108 | B |
 | Passation: analyse des offres | gives offers and a cahier des charges | comparison table scored on the published criteria, as a proposal | 146 | B (extraction), A (scoring) |
 | Exécution | « Le marché est réalisé à 40 %, alors que 65 % du délai contractuel est écoulé. Analyse la situation. » | gap, projected end, indicative penalties with cap, risk, actions | 147–148 | A |
@@ -200,7 +219,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
 73. As the chef du service des marchés, I want an alert still open on its due date escalated to me, so that I can step in once.
 74. As a DG, I want overdue alerts to appear in my late count, so that delays reach me without anyone reporting them.
 75. As a chargé, I want a bell with my open alerts and a daily 8:00 digest listing everything due, so that I'm not flooded with one email per alert.
-76. As a demo viewer, I want the digest shown as a rendered email preview in the app, so that the flow is visible without sending mail.
+76. As a demo viewer, I want the digest shown as a rendered email preview in the app, and sent for real when SMTP is configured (stories 182–190), so that the flow is visible with or without a mail server.
 77. As a chargé, I want a provisional alert to carry a one-click "confirmer la date" action, so that confirming the basis is part of handling the alert.
 
 ### Procurement-phase rules (from AFI's own tracker)
@@ -323,6 +342,81 @@ The grid has no weights, so every line counts. Each line is tested by a question
 151. As the AFI's IT team, I want assistants declared in a registry (name, scope, tools, modèles, data sources), so that a second assistant for another process is a new entry over the same client, guard and audit log.
 152. As a jury member, I want an architecture view that says why each choice was made (rules in code, the model for language and documents only, structure-aware legal retrieval, local models, human validation), so that the choices can be defended.
 
+### Amine: name, persona and voice (v2)
+
+153. As a chargé, I want the assistant to have a name, Amine (أمين), an avatar and a one-line greeting in my language, so that I can address him like a colleague (« Amine, où en est l'AO 11 ? ») and not a search box.
+154. As a chargé, I want an « écouter » button on every answer from Amine that reads it aloud with a male voice in French, Arabic or English, so that I can follow while I look at the dossier or a paper file.
+155. As a chargé, I want a hands-free mode (I speak, Amine answers aloud, the transcript and the answer stay on screen), so that I can use him in a meeting without typing.
+156. As a chargé who writes in derja or arabizi, I want the spoken answer read in standard Arabic with a visible « lu en arabe standard » label, since no Tunisian voice exists, so that the voice never pretends to be what it isn't.
+157. As a chargé, I want figures, dates and references (« AO 11/2026 », « 09/12/2026 », « art. 54 ») spoken correctly in the answer's language, so that a misread number never misleads me.
+158. As the AFI's IT team, I want the agent's name, greeting, avatar and voices set in the assistant registry and in config, and the text answer to stay complete when speech fails, so that renaming him or changing his voice needs no code and speech is never in the critical path.
+
+### Tableau de bord (v2)
+
+159. As a chargé, I want the app to open on a Tableau de bord with my KPIs (dossiers per phase, échéances late, due within 7 and within 30 days, offers expiring before signature, plan execution rate), so that I know my day in ten seconds.
+160. As a chargé, I want an échéancier of the next 30 days, grouped by week and coloured by state and category, each item opening the dossier on its calculation, so that I plan the coming weeks.
+161. As a chargé, I want a plan-execution widget showing, per month, the procedures planned to start against those actually launched, and for each plan line the slippage in days between planned and real milestones, so that I see the plan drift before the DG asks.
+162. As a chargé, I want an « À traiter » block with the most critical marchés (the DG ranking) and the drafts Amine prepared (prorogation, rappel à la commission d'évaluation, convocation), each with one action button, so that the dashboard is where the work starts.
+163. As a chargé, I want an « Alarmes » block listing the SMS and emails sent, queued and failed today, with channel and recipient role, so that I know who was warned and when.
+164. As a chargé, I want the dossiers that are not in the plan (« غير مبرمج بالمخطط ») listed with a « proposer l'inscription au plan » action, so that the plan catches up with reality.
+165. As a DG, I want the same dashboard over the whole portfolio, with the critical ranking first and the synthesis button, so that the role switch gives me my view without another page.
+166. As a chargé, I want the dashboard to show that it is live and when it last updated, and to keep showing the last data with a « hors ligne » banner if the live connection drops, so that I trust what I see.
+
+### Plan prévisionnel annuel, kept up to date (v2; art. 8, 11, 12)
+
+167. As a chargé, I want to import the annual plan file (two sheets: appels d'offres and consultations) as révision 0 of the year's plan, each line with its objet, estimated cost, execution delay, mode, procedure, financing source and nine planned milestones, so that the plan lives in the app instead of a spreadsheet passed around.
+168. As a chargé, I want each plan line linked to its dossier when the dossier exists (proposed by matching objet and number, confirmed by me), so that planned and real dates sit side by side.
+169. As a chargé, I want to tell Amine « on a un nouveau projet : … » (or fill a short form), and have him ask for what is missing (objet, nature, estimated cost, financing, wished start, lots), one question at a time, so that a new need is captured completely.
+170. As a chargé, I want Amine to propose the mode and procedure (procedure check), the commission and the nine milestones back-planned by the rules engine from the wished start, each date with its source (rule id and article, or « interne AFI »), so that the new line is consistent with the decree.
+171. As a chargé, I want a new line, or a change to a line (cost, dates, mode, cancellation), to go into a draft révision of the plan, never into the validated plan directly, so that the official plan changes only by decision.
+172. As a chef de service, I want a draft révision shown as a diff against the current one (lines added, fields changed, lines removed), each with its reason, so that I validate it knowingly.
+173. As a chef de service, I want to validate the révision (it gets the next number and today's date) and export it in the official two-sheet format, with a draft avis of the révision (art. 12), so that a person can publish both on TUNEPS and the national procurement site.
+174. As a chargé, I want to record the date a version of the plan was actually published, so that the plan's legal deadlines run from the real date.
+175. As a chargé, I want a warning when a dossier enters Publication less than 7 days after the publication of the plan or révision that contains it (art. 12), or when its line is in no published version, so that a procedure is not launched on an unpublished line by mistake.
+176. As a chef de service, I want two plan échéances: notification of the plan to the competent control commissions by the end of February (art. 8), and publication of the plan at least 30 days before the start of any procedure in it (art. 8), so that the year starts in order.
+177. As a chargé, I want the estimates of the plan checked against the available financing when a line changes (art. 11: arrêter les estimations, s'assurer de la disponibilité des financements), flagged when the total of a financing source changes, so that a révision does not silently overrun the budget.
+178. As a DG, I want the plan as a timeline per line (planned milestones against real ones), filterable by type, financing and state, and the list of the year's révisions (number, date, published on, lines added, changed and removed), so that I can answer « combien de révisions et pourquoi ».
+
+### Real time (v2)
+
+179. As a chargé, I want every open screen (dashboard, portfolio, dossier, plan) to update within a few seconds when a colleague confirms a date, validates a draft or changes the plan, so that two people never work on stale data.
+180. As a chargé, I want échéances, states and alarms recomputed every few minutes, not only at 8:00, so that a date that becomes late at noon shows as late at noon.
+181. As a chargé, I want a short toast when something changes in a dossier I own (« AO 11/2026 : date d'ouverture confirmée par S. Ben Ali »), so that I notice without searching.
+
+### Alarms by SMS and email (v2)
+
+182. As a chargé, I want an SMS and/or an email before each échéance, at the levels set for its rule (for example J−7 email, J−3 email and SMS, J0 SMS and email), so that I am warned even away from my desk.
+183. As a chef de service, I want an SMS when an échéance of my service is overdue (J+1) and again at escalation, so that I can step in.
+184. As a chargé, I want each message to carry only the reference, the échéance, its date, the days left, its category and a link, never a supplier name or an amount, so that a message read on a lost phone reveals nothing confidential.
+185. As a chargé, I want one 8:00 email digest of everything due that day and that week, on top of the level alarms, so that I'm not flooded.
+186. As a user, I want to set my phone number, my email, the channels I accept and my quiet hours, and to give my consent, so that alarms reach me the way I agreed.
+187. As the legal administrator, I want the alarm levels per rule (offsets, channels, recipient roles) to be parameters in `rules.json`, labelled `interne`, so that they are tuned without code and never presented as legal delays.
+188. As a chargé, I want every alarm logged (queued, sent, failed, preview) with channel, recipient role, time and the gateway's answer, retried on failure and never sent twice for the same échéance, level and channel, so that the log proves who was warned.
+189. As the demo operator, I want a « tester les canaux » button that sends a test SMS and email to my own contact, and a preview mode when no SMTP server or SMS gateway is configured, so that the demo shows the flow with or without network.
+190. As the AFI's IT team, I want alarms to go only to AFI staff, with no route that writes to a supplier or a commission, so that the notification of a marché stays a human act outside the app.
+
+### Document catalogue and AI-assisted drafting (v2)
+
+191. As a chargé, I want a catalogue of the documents the AFI produces along the cycle, grouped by phase (programmation, préparation, passation, exécution, pilotage), each with its legal basis, the TUNEPS screen it feeds and whether a modèle exists, so that I know what to produce at each step.
+192. As a chargé, I want each dossier to list the documents expected at its current phase with their status (à produire, brouillon, validé, exporté), so that nothing is forgotten.
+193. As a chargé, I want to ask Amine « prépare le cahier des charges pour les 50 ordinateurs » and get a draft from the modèle: administrative clauses filled from the dossier as sourced chips, technical specifications drafted from the need as proposals, so that a cahier des charges is drafted in minutes and every value is traceable.
+194. As a chargé, I want each draft checked against the mentions the decree requires for that document (for example the components of the cahier des charges in art. 29, the validity clause of art. 54, the publication delays of art. 53), each missing mention flagged with its article, so that a draft cannot quietly miss a legal mention.
+195. As a chargé, I want to select a passage of a draft and ask Amine to rewrite it (shorter, more formal, in Arabic), then accept, refuse or modify his proposal, so that the AI assists and I decide.
+196. As a chargé, I want drafts marked « PROJET À VALIDER » until a person validates them, then exported to DOCX, PDF or XLSX (for the plan), so that nothing leaves the app as final without a person.
+197. As a chargé, I want a TUNEPS panel beside each validated document listing the values to type in the matching TUNEPS screen (avis, plan prévisionnel, ordre de service), each with a copy button, so that entering it in TUNEPS is quick without an integration.
+198. As a chargé, I want each document in French or Arabic according to its modèle, with dates and amounts in the AFI's format, so that the output matches what the AFI already sends.
+199. As a member of the commission, I want the PV d'ouverture and the rapport d'évaluation pre-filled from the dossier and the extracted offers (bidders, pieces found, the comparison table of story 146), marked as proposals, so that the commission's paperwork is faster and stays theirs.
+200. As the legal administrator, I want to add a document type to the catalogue (label, phase, basis, modèle, required mentions) as a data entry, so that a new AFI document needs no code.
+
+### Mails and letters drafted by Amine (v2)
+
+201. As a chargé, I want Amine to draft the mail that goes with a document (subject, body, recipients by role, attachments, in French or Arabic), so that a validated convocation or prorogation request leaves with a proper cover mail in one step.
+202. As the président of the commission d'ouverture, I want the letter inviting a bidder to supply the missing documents (art. 60) drafted from the PV's list of missing pieces, with the deadline I set and the means of reply the article allows (lettre recommandée, rapid-poste, bureau d'ordre), so that the request is complete and on time.
+203. As a chargé, I want the letters informing bidders of the reasons their offer was rejected (art. 62) drafted from the commission's recorded decision, and impossible to draft before that decision is recorded by a person, so that the app never announces a decision nobody took.
+204. As a member of the commission d'évaluation, I want the written request for precisions on an abnormally low offer (art. 65) drafted with the price items concerned, so that the procedure the article requires is followed before any rejection is proposed.
+205. As a chargé de suivi, I want the mise en demeure (art. 119) drafted from the execution analysis, with the delay to comply set to at least 10 days and checked, so that the letter is valid if the AFI later considers résiliation.
+206. As a chargé, I want to send any drafted mail from my own mailbox (copy the text, open it in my mail client, or download it as a message file with its attachments), the app never sending to anyone outside the AFI, so that every outgoing mail is sent by a person.
+
 ## Implementation Decisions
 
 ### Architecture
@@ -330,12 +424,12 @@ The grid has no weights, so every line counts. Each line is tested by a question
 - **One Python service** (FastAPI + SQLAlchemy) exposing a JSON HTTP API. It also serves the front end as static files.
   - SQLite for the demo; the schema stays MariaDB-compatible.
   - This matches AFI's brief: a separate Python service is accepted if it exposes an HTTP API, and their server already runs Python 3.12 and MariaDB 10.11.
-- **Front end:** a port of the approved prototype into plain HTML, CSS and JS modules (no build step, no framework). The prototype is already the design and already vanilla JS, so the port replaces its inline data with API calls. React was considered and dropped: it would mean a rewrite in 24 hours for no visible gain.
+- **Front end:** React + Vite in `web/`, built into `afi/static/` (changed 28/11, see [Changes](#changes); the paragraph below is the v1 reasoning, kept for the record). v1: a port of the approved prototype into plain HTML, CSS and JS modules (no build step, no framework). The prototype is already the design and already vanilla JS, so the port replaces its inline data with API calls. React was considered and dropped: it would mean a rewrite in 24 hours for no visible gain.
 - **Models:** all local, served by llama-swap on the 5090 over Tailscale, behind one OpenAI-compatible model client with the base URL in config.
   - a main instruction model for the conversation, tool calls, extraction, drafting, edit proposals and legal answers;
   - the same main model for derja and arabizi (module 19);
   - d1-3B as the fact-check judge;
-  - a Whisper-family model for derja speech-to-text;
+  - speech on CPU, reused from Project 1 (module 26): faster-whisper `small` plus a Tunisian derja Whisper for speech-to-text, Piper for text-to-speech;
   - an OCR step that handles Arabic.
 
   Checked on 27/11: llama-swap answers at `http://100.80.43.34:8080/v1` (Tailscale name `mohamed-pc`). It needs an API key, which is shared by hand and never committed. Candidates:
@@ -348,6 +442,9 @@ The grid has no weights, so every line counts. Each line is tested by a question
   The main model and d1-3b are not in a shared llama-swap group yet, so every judge call would unload the main model. A shared group (`swap: false`) is set up by the GPU owner's human, never by an agent (see [GPU sharing](#gpu-sharing-with-project-1)).
 
   Exact model names live in config, not code.
+- **Speech (v2):** Project 1's voice engines (`dalila/voice`) copied into this app, so both projects run the same tested code; Project 2 loads male voices (module 26). Everything on CPU, audio held in memory and never stored. No browser speech API: it sends audio off the machine.
+- **Live updates (v2):** one server-sent events stream; a background tick in the same process recomputes échéances and dispatches alarms (modules 29–30). No message broker, no second service.
+- **Alarm channels (v2):** email through the AFI's SMTP server (or a team mailbox for the demo); SMS through an Android phone running an SMS gateway app, reached over the LAN or Tailscale. Both are optional: unconfigured, an alarm is stored as a preview.
 - **Graceful degradation:** each model call has a timeout. On failure, the API returns a typed "agent indisponible" result, never an exception page. Nothing outside the agent depends on a model.
 
 ### Modules (deep modules, small interfaces)
@@ -468,6 +565,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
    - escalation to the chef de service on the due date;
    - overdue items count in the DG view;
    - a digest renderer produces the 8:00 email as HTML for the preview.
+   - v2: alerts are now also delivered by SMS and email through module 30; module 9 keeps deriving them, module 30 delivers them.
 10. **Audit log.** Append-only: actor, action, target, before, after, reason, time. Written by the proposal, import, document and validation flows.
 11. **Users and roles.** Mocked for the demo: fixed users with a role switch (chargé S. Ben Ali, chef de service, DF, DG, legal administrator). Locked actions (award, eliminate, sign, notify, validate a payment, release a guarantee) have no API endpoint at all.
 12. **Procedure and commission check.** `check_procedure(nature, amount_ttc) → {eligible, category, threshold, article, commission, basis}`. Pure, reads `data/thresholds.json` and `data/commissions.json`. Returns a proposal, never a decision.
@@ -479,7 +577,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
 16. **Delay reference.** Renders `data/rules.json` as an HTML page and a DOCX file, grouped by category, with each rule's trigger, piece, method, mode, source and owner. Rules with an unconfirmed source show "fondement à confirmer".
 17. **Veille.** `run_veille() → VeilleReport{run_at, sources: [{url, status, new: [Item], changed: [Item]}], summary}`. Fetches each source in `data/veille_sources.json`, extracts the publication list, diffs it against the last stored snapshot and stores the report. An empty diff writes « aucune nouvelle publication détectée ». New items become library proposals. If the portal is unreachable from the venue, the run says so and the demo uses a stored snapshot pair. A source with an expired certificate (ONMP, expired 16/11/2026) is fetched only if the server's certificate matches the SHA-256 fingerprint pinned in `veille_sources.json`; the report then says « certificat expiré, empreinte vérifiée ». Any other certificate is refused, and verification is never switched off globally.
 
-18. **Assistant registry and conversation agent.** `afi/agent/assistants.py` declares `REGISTRY: dict[str, Assistant]`, where `Assistant` is a dataclass `(id, name_fr, name_ar, scope, tools: dict[str, callable], modeles, prompt)`. The `marches` entry is the only one built; a second, stub entry (for example `recrutement`, scope and tools listed, no tools implemented) shows extensibility. `afi/agent/chat.py`: `reply(conversation_id, message, dossier=None, assistant="marches") → Turn{text, blocks, citations, tool_calls, lang, script, refused, missing}`.
+18. **Assistant registry and conversation agent.** `afi/agent/assistants.py` declares `REGISTRY: dict[str, Assistant]`, where `Assistant` is a dataclass `(id, name_fr, name_ar, scope, tools: dict[str, callable], modeles, prompt)`; v2 adds optional persona fields (module 26), so the pinned contract is unchanged. The `marches` entry is the only one built; a second, stub entry (for example `recrutement`, scope and tools listed, no tools implemented) shows extensibility. `afi/agent/chat.py`: `reply(conversation_id, message, dossier=None, assistant="marches") → Turn{text, blocks, citations, tool_calls, lang, script, refused, missing}`.
     - **Tools, not memory:** each tool wraps an existing function (`compute`, `check_procedure`, `prepare`, `analyse`, `critical`, `legal.answer`, `extract`, `draft`, `correct_date`). The model chooses a tool and its arguments; the tool returns the figures. A figure in the reply that no tool returned is a bug.
     - **Context:** the conversation stores its turns and a focus (dossier, lot, marché, last result), so « ce même marché » resolves without the model guessing. Corrections go through the normal correction flow (module 3) and are written to the audit log.
     - **Clarification:** a tool that lacks an argument returns `missing: [...]`; the agent turns it into one short question.
@@ -494,7 +592,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
 21. **Execution analysis.** `afi/execution.py`: `analyse(marche, today) → {time_pct, physical_pct, financial_pct?, gap_pts, projected_end, delay_days, penalty_rate, penalty_indicative, penalty_capped, risk, actions, steps}`, pure.
     - `marche = {start, duration_days, physical_pct, amount_ttc, penalty_per_day, penalty_cap, paid_ttc?, suspensions?: [{from, to}], difficulties?: [str]}`; suspensions from ordres de service extend the duration.
     - Projection at the current pace: `projected_total = elapsed / (physical_pct / 100)`; `delay_days = projected_total − duration_days` (0 if ahead).
-    - Penalty: `min(delay_days × penalty_per_day, penalty_cap) × amount_ttc`, labelled indicative and taken from the marché's CCAP clause.
+    - Penalty: `min(delay_days × penalty_per_day, penalty_cap) × amount_ttc`, labelled indicative and taken from the marché's CCAP clause. The default cap is 5 % of the final amount (art. 171: unless the cahier des charges departs from it; penalties apply without a prior mise en demeure).
     - Risk (internal parameters, in `data/risk.json`, category `interne`): `critique` when the projected penalty reaches the cap; `élevé` when the gap is 15 points or more; `moyen` from 5 points; `faible` otherwise.
     - Actions come from a table keyed by risk (relance, réunion de chantier, planning de rattrapage, mise en demeure as a draft for the chef de service). The app never applies a penalty: it proposes.
 22. **DG ranking and synthesis.** `afi/dg.py`: `critical(portfolio, today) → [{ref, score, reasons: [{kind, detail, echeance?}], next_action, owner}]`, sorted by score, pure. Reasons and their weights are internal parameters (`data/risk.json`): offers expired before signature, J120 − 45 passed, evaluation overdue, execution risk from module 21, missing PV after an opening date. `synthese(ranking, kpis, today)` fills `data/modeles/synthese_dg.docx`: KPIs, the five most critical marchés with reasons, risks, recommendations. The recommendations paragraph may be drafted by the model as a chip to validate; every figure comes from `critical`.
@@ -508,6 +606,123 @@ The grid has no weights, so every line counts. Each line is tested by a question
       - the reply's language and script match the question's;
       - no supplier name or amount from AFI files appears (traces are generated on the anonymised seed, `afi.seed --anonymise`, owned by A).
     - Around H14–H15, the Project 1 lead runs it with `gemma4-31b` over questions generated from the grid in every language. The kept traces go into the shared 12B fine-tune and are never committed.
+
+26. **Amine: persona and voice** (B; v2). The `marches` registry entry gets `persona = {name_fr: "Amine", name_ar: "أمين", greeting_fr, greeting_ar, greeting_en, avatar, voices: {fr, ar, en}}`, read by the chat panel and the prompt; the persona fields are optional so other entries stay valid.
+    - **Prompt:** Amine speaks in the first person, masculine forms in French and Arabic (« je suis prêt », « أنا جاهز »), presents himself once per conversation, never claims to decide.
+    - **Reuse of Project 1, decided 28/11.** Project 1's `dalila/voice` (pulled on 28/11) already has: `FasterWhisperSTT` (two passes: Whisper `small` detects the language and transcribes FR and EN; Arabic audio is run again through the derja model), `PiperTTS` (one voice per language from `AFI_PIPER_VOICES_DIR/<lang>.onnx`), `speakable` (figures and units spelled out with num2words), the derja notice, fakes for tests and a typed `VoiceUnavailable`. Its HTTP route (`/voix/tts`, `/voix/stt`) is **not** called: it serves Project 1's own voices with no voice parameter, needs Project 1's server and its zones table, and would tie our demo to their process. So B copies the module into `afi/agent/voice.py` (credited in its docstring, Project 1's tests ported to `tests/test_voice.py`), drops the zone tags, and adds procurement units and references to `speakable` (« AO 11/2026 », « art. 54 » → « article cinquante-quatre », « mDT »). Fixes found on either side are sent to the other team.
+    - **Speech-to-text** (same models as Project 1, same env names): `AFI_STT_MODEL=small` (faster-whisper, MIT) for FR, EN and language detection; `AFI_STT_DERJA_MODEL=TheBiggyBang/whisper-small-tunisian-derja-ct2` (Apache-2.0 on its model card, trained on LinTO's Tunisian audio, handles derja with French code-switching) for Arabic and derja. A procurement vocabulary is passed as the initial prompt (prorogation, cautionnement définitif, PV d'ouverture, CAO, TUNEPS, صفقة, كراس الشروط). Considered and not used: `oddadmix/Whisperv3-tunisian-codeswitch` (1.5B parameters, too slow on CPU for the 4 s budget).
+    - **Text-to-speech, male voices** (Piper voices checked on rhasspy/piper-voices, 28/11), in `AFI_PIPER_VOICES_DIR=voices/amine/` (gitignored, downloaded by a script):
+      - FR: `fr_FR-upmc-medium`, speaker « pierre » (dataset CC BY-SA 4.0; the voice is two-speaker, so `AFI_TTS_SPEAKER_FR=pierre`). Alternative if pierre sounds worse in rehearsal: `fr_FR-tom-medium` (44 kHz, dataset AGPLv3);
+      - EN: `en_US-joe-medium` (CC0). Not `en_US-ryan`: its dataset is CC BY-NC-SA;
+      - AR: `ar_JO-clartts-medium` (CC BY 4.0, one male speaker, classical reading style with full case endings), the same voice Project 1 uses. Not `ar_JO-kareem`: its licence is not stated.
+    - **Derja voice:** no Piper voice exists. Default: derja and arabizi answers are spoken from their Arabic-script rendering with the Arabic voice and the « lu en arabe standard » label (as Project 1 does). **Could, demo only:** a Tunisian XTTS-v2 fine-tune (`Nouira-Oussema/Tunisian-TTS`, gated, CC BY-NC 4.0, trained on TUNIFRA; XTTS-v2's own licence is non-commercial too), with a 10-second reference clip recorded by a consenting male team member. It runs on CPU only (slow, a few seconds per sentence), is never shipped to the AFI, and is listed as non-commercial in the pitch's model table. It is not loaded on the shared GPU.
+    - **Function:** `speak(text, lang) → wav | VoiceUnavailable`; `transcribe(audio, lang_hint) → Transcript`. `AFI_VOICE_FAKE=1` and the tests use the fakes.
+    - **Before speaking:** the same masking as module 19 protects figures; then numbers, dates and references are spelled out in the target language (num2words, as Project 1 does), « art. 54 » → « article cinquante-quatre ». Derja and arabizi answers are spoken from their Arabic-script rendering in standard Arabic voice, with the « lu en arabe standard » label.
+    - **Hands-free mode (Should):** push-to-talk → faster-whisper (module 6) → `chat.reply` → `speak`; the transcript is still shown and editable before a reserved word triggers anything (nothing reserved has a route anyway).
+    - **Failure:** a timeout or error returns `Unavailable`; the panel hides the play button for that answer. The text is always complete without audio.
+27. **Tableau de bord** (A; v2). `afi/dashboard.py`: `dashboard(portfolio, plan, outbox, role, user, today) → {kpis, echeancier, plan_execution, a_traiter, alarmes, non_programmes, updated_at}`, pure, built only from existing functions (`compute`, `critical`, module 28's `execution_du_plan`, module 30's outbox). No figure is computed twice: the DG ranking comes from module 22, the plan slippage from module 28.
+    - `kpis`: dossiers per phase, échéances late, due ≤ 7 days, due ≤ 30 days, offers expiring before signature, plan execution rate (procedures launched / procedures planned to date).
+    - `role`: `charge` filters on the user's dossiers; `dg` and `chef_service` see everything, `dg` with the ranking first.
+    - Widgets refetch their slice when the stream (module 29) announces a change that concerns them.
+28. **Plan prévisionnel annuel** (A for the model and rules, B for Amine's tool and the documents; v2). `afi/plan.py`.
+    - **Entities:**
+
+      ```
+      PlanVersion { id, year, revision: int,          # 0 = imported plan
+                    status: "brouillon" | "validé",
+                    validated_by?, validated_on?, published_on?,   # published_on entered by a person
+                    reason?, parent_id? }
+      PlanLigne   { id, version_id, numero, type: "AO" | "consultation",
+                    objet, cout_estime_kdt, delai_execution_jours,
+                    mode, procedure, financement,
+                    jalons: { cdc_pret, avis_commission_cdc, publication, ouverture,
+                              evaluation, avis_commission_eval, attribution,
+                              signature, commencement },        # nine planned dates (or months)
+                    dossier_ref?, status: "active" | "annulée", change_reason? }
+      ```
+      The nine milestones are the nine planned-date columns of the AFI's plan file; the importer maps them by header (both sheets), and mapping corrections are stored per sheet signature like the tracker's (module 3). Amounts stay in thousand TND as in the file.
+    - **Functions:** `import_plan(file) → preview` then commit as révision 0 (reuses the importer flow); `propose_line(need, today) → {missing, ligne}` built on `prepare` (module 20) and the rules engine, back-planning the milestones from the wished start; `open_revision(base_id, reason)`; `edit_line(version_id, line, changes, reason)`; `diff(a, b) → {added, changed: [{numero, field, before, after}], removed}`, pure; `validate(version_id, actor)`; `export(version_id) → xlsx` in the file's two-sheet layout; `execution_du_plan(plan, portfolio, today) → [{numero, planned, real, slippage_days}]`, pure.
+    - **Rules added to `rules.json`** (category réglementaire, sources from `articles.jsonl`): `plan_notification` (trigger: start of the year; due: last day of February; art. 8; owner: chef de service), `plan_publication` (due: 30 days before the earliest planned procedure start of the version; art. 8), `plan_delai_7j` (trigger: `published_on` of the version holding the line; earliest procedure start = + 7 days; art. 12). « Urgence impérieuse » lifts the art. 8 and art. 12 checks when the dossier is marked urgent with a reason.
+    - **Warnings, not blocks:** a dossier that enters Publication before `plan_delai_7j`, or whose line is in no published version, gets an alert and a dashboard entry; the app never stops a person.
+    - **Through Amine:** a `plan_nouveau_projet` tool wraps `propose_line`; a missing field becomes one question (module 18's `missing`); the result is a draft révision, never a validated one. « Proposer l'inscription au plan » from a non-programmé dossier calls the same tool with the dossier's facts.
+    - **Financing check (art. 11):** the sum of `cout_estime_kdt` per `financement` is shown before and after the change; a change is flagged, never refused.
+29. **Real time** (A; v2). `afi/live.py`.
+    - `GET /api/stream` (server-sent events). Events are small: `{type: "dossier" | "echeance" | "alarme" | "plan" | "draft", id, at, actor?, summary_fr, summary_ar}`; clients refetch what they display. An in-process publisher is called by the existing write flows (correction, proposal decisions, draft validation, plan changes, import commit).
+    - **Tick:** every `AFI_TICK_SECONDS` (default 300) and at start-up, recompute échéances for open dossiers, publish the changes, and hand new alert levels to module 30. The 7:30 sweep and the 8:00 digest stay at their times.
+    - The client reconnects with backoff and shows « hors ligne » after 15 s without a heartbeat (sent every 20 s).
+    - "Real time" means inside the app: it does not read TUNEPS (out of scope).
+30. **Alarms: SMS and email** (A; v2). `afi/alarmes.py` (planning and outbox), `afi/canaux.py` (channels).
+    - **Levels per rule** in `rules.json` field `alarmes: [{offset_days, canaux: ["email"|"sms"|"app"], destinataires: ["owner"|"charge"|"chef_service"]}]`, category `interne`; default when absent: J−7 email, J−3 email and SMS, J0 email and SMS (owner and chargé), J+1 SMS to the chef de service.
+    - **Outbox:** `Alarme {id, echeance_key, level, canal, user, status: "queued"|"sent"|"failed"|"preview", attempts, last_error?, gateway_id?, created_at, sent_at?}`, unique on `(echeance_key, level, canal, user)`, so a level fires once per channel and person. Failed sends retry on the next ticks, at most 3 attempts. SMS outside the user's hours (default 07:30–19:00) wait in `queued`.
+    - **Content:** a fixed template, no model call: « AFI Marchés · AO 11/2026 · J120 le 09/12/2026 (dans 3 j) · validité des offres (contractuel) · <link> ». Only the reference, the échéance label, date, days left, category and a link. A test asserts that no supplier name or amount can enter the template (it takes no such field).
+    - **Email:** `smtplib` with STARTTLS (`AFI_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`); the 8:00 digest (module 9) goes through the same channel.
+    - **SMS:** an Android phone running an SMS gateway app in local-server mode (chosen: the open-source « SMS Gateway for Android », local server mode; its request format sits in one function, checked against the phone at H0), called over the LAN or Tailscale (`AFI_SMS_GATEWAY_URL`, `AFI_SMS_GATEWAY_TOKEN`). The channel is an interface, so a commercial SMS API can replace it later.
+    - **Secrets** (SMTP password, gateway token) are environment variables only, like the model key; never in a file in the repo.
+    - **Contacts:** `Contact {user, email?, phone?, canaux, heures_sms, consent_at}`; no alarm goes to a contact without consent. The demo uses the team's own phones and mailboxes.
+    - **Unconfigured channel:** the alarm is stored as `preview` and shown in the app, so tests and the demo without network still show the flow.
+    - **Not a notification:** these are internal reminders to AFI staff. Nothing writes to a supplier or a commission. Write routes use `alarmes`, `contacts` and `canaux`, never `notif`, `send` or `envoyer` (pinned by `test_no_route_performs_a_reserved_action`).
+31. **Document catalogue and studio** (B; A owns the plan export; v2). `data/documents.json` lists every document type; `afi/agent/studio.py` drives the drafting on top of module 8 (modèles) and module 6 (`draft`, `propose_edit`).
+    - **Catalogue entry:** `{id, label_fr, label_ar, phase, basis: [article ids] | "interne" | "à confirmer", tuneps_screen?, modele?, format: "docx"|"xlsx", lang, required_mentions: [{id, text_fr, article}], ai_sections: [slot], tier}`. Every article id must exist in `articles.jsonl` (checked by `afi.check_data` and a test).
+    - **Flow:** Amine proposes the next documents for the dossier's phase → the chargé picks one → slots with known values are filled as sourced chips (module 8) → `ai_sections` (technical specifications, objet, motifs) are drafted as proposals → `check_mentions(draft, entry) → [{mention, present, article}]` (a model check, confirmed by the judge, shown as a checklist) → the person edits (module 6 `propose_edit`) and validates → export, plus the TUNEPS copy panel (`tuneps_fields(draft) → [{label, value}]`).
+    - **The catalogue** (basis verified in `articles.jsonl` unless marked; TUNEPS screens are those of the TUNEPS portal's menus, labels as on the portal):
+
+      | Phase | Document | Basis | TUNEPS | Tier |
+      |---|---|---|---|---|
+      | Programmation | Plan prévisionnel annuel and its révisions (two sheets) | art. 8 | Plan prévisionnel | Must (A, export) |
+      | Programmation | Avis du plan prévisionnel / de sa révision | art. 12 | Plan prévisionnel | Should |
+      | Programmation | Transmission du plan aux commissions de contrôle | art. 8 | none | Could |
+      | Préparation | Note d'estimation et de financement | art. 11 | none | Should |
+      | Préparation | Cahier des charges (clauses administratives and technical specifications) | art. 29 (components), art. 54 (validity), art. 55–56 (pieces of the offer), art. 63 (evaluation method) | Dossier d'appel d'offres | Must |
+      | Préparation | Avis d'appel d'offres / de consultation | art. 53 as amended by 2018-416 | Avis | Must |
+      | Passation | Convocation de la commission d'ouverture | art. 58 | none | Must |
+      | Passation | Demande de prorogation de la validité des offres | art. 54 | none | Must (existing modèle) |
+      | Passation | Rappel à la commission d'évaluation (modèle id `relance_evaluation`, kept from v1) | interne (note DG) | none | Must |
+      | Passation | PV d'ouverture des plis | art. 61 | Ouverture des plis | Should |
+      | Passation | Rapport d'évaluation with the comparison table | art. 67, 70, 71 | none | Should |
+      | Passation | Transmission à la commission de contrôle | art. 70, 72 | none | Should |
+      | Passation | Décisions de désignation des commissions | art. 58, 63 | none | Could |
+      | Passation | Rapport spécial | art. 169 | none | Could |
+      | Passation | Restitution du cautionnement provisoire | art. 76 | none | Could |
+      | Passation | Avis de relance after an infructueux | art. 69 for the entente directe; otherwise à confirmer | Avis | Could |
+      | Passation | Note au PDG for a consultation (the plan's « رأي السيد الرئيس المدير العام » column) | interne AFI | none | Could |
+      | Exécution | Ordre de service (commencement, arrêt, reprise) | à confirmer (CCAG; not art. 36, which is about prix fermes) | Ordre de service | Should |
+      | Exécution | Mise en demeure (lettre recommandée, at least 10 days to comply) | art. 119 (and the CCAP) | none | Should |
+      | Exécution | PV de réception provisoire / définitive | art. 108, 111 | none | Could |
+      | Exécution | Avenant | à confirmer | none | Could |
+      | Exécution | Mainlevée du cautionnement définitif / de la retenue de garantie | art. 108, art. 109–111 | none | Could |
+      | Exécution | Projet de règlement définitif | art. 104 | none | Could |
+      | Pilotage | Synthèse DG | interne | none | Must (existing, module 22) |
+
+    - **Mails and letters** (the `courriel` kind of catalogue entry: `{…, kind: "courriel", to_roles, cc_roles, attaches: [document ids], requires_decision?: event}`):
+
+      | Phase | Mail or letter | To | Basis | Tier |
+      |---|---|---|---|---|
+      | Passation | Convocation of the commission d'ouverture's members, with the dossier | commission members (internal) | art. 58 | Must |
+      | Passation | Demande de prorogation de la validité des offres, with the letter attached | soumissionnaires | art. 54 | Must |
+      | Passation | Rappel à la commission d'évaluation, cover mail | commission (internal) | interne (note DG) | Must |
+      | Passation | Invitation to supply missing documents | soumissionnaire | art. 60 | Should |
+      | Passation | Request for precisions on an abnormally low offer | soumissionnaire | art. 65 | Should |
+      | Passation | Transmission of the evaluation report to the commission de contrôle | commission de contrôle | art. 70, 72 | Should |
+      | Passation | Reasons for rejecting an offer (after the decision is recorded) | soumissionnaire | art. 62 | Could |
+      | Passation | Restitution of late or rejected offers | soumissionnaire | art. 62 | Could |
+      | Passation | Note to the DG / the PDG (avis on a consultation, critical dossiers) | DG (internal) | interne | Should |
+      | Exécution | Cover mail of an ordre de service | titulaire | à confirmer | Should |
+      | Exécution | Mise en demeure, lettre recommandée, at least 10 days | titulaire | art. 119 | Should |
+      | Exécution | Request to the DF about a payment deadline (constatation, mandatement) | DF (internal) | art. 102, 103 | Could |
+      | Exécution | Restitution of the cautionnement définitif / retenue de garantie | titulaire | art. 108, 111 | Could |
+
+      Each draft is `Courriel {id, dossier, type, lang, subject, body, to_roles, cc_roles, attachments, status: "brouillon"|"validé", source_values}`. Recipients are roles; the person picks the addresses. A courriel whose type has `requires_decision` (art. 62 rejection reasons) can only be drafted once that decision is recorded by a person in the dossier. Output: copy, `mailto:` with subject and body, or an `.eml` file with the validated attachments. No route sends a courriel; the only mail the app sends itself is the internal alarm of module 30.
+    - **What Amine does for each kind of document** (the same five steps everywhere, so one studio covers the catalogue):
+
+      | Step | How | Model? |
+      |---|---|---|
+      | 1. Propose what to produce | the dossier's phase, its open échéances and the sweep's alerts map to catalogue entries (`rules.json` field `modele`) | no |
+      | 2. Fill known values | slots from the dossier, the rules engine and the plan (dates, references, procedure, commission, amounts in the AFI's format), each a sourced chip | no |
+      | 3. Draft the free text | `ai_sections` (objet, technical specifications from the need, motifs, cover-mail body, synthesis paragraphs) as proposals; values extracted from incoming documents (PV, offers, report) prefill the rest with quote and page | yes, main model |
+      | 4. Check | required mentions present (with their article), no figure that no tool or document gave, delays legal (for example ≥ 10 days for art. 119, ≥ 30 days of publication for art. 53); the judge confirms each value against its source | model + judge + code |
+      | 5. Edit, translate, validate, export | `propose_edit` on a selection (shorter, more formal, in Arabic); « PROJET À VALIDER » until a person validates; DOCX, PDF, XLSX, `.eml`; TUNEPS copy panel | yes for edits |
+    - **The national procurement site's documents** (model cahiers des charges, guides, FAQ) are reference material for the modèles; they were not read for this spec (see [Sources](#sources-for-v2)). B's human checks each modèle against the current HAICOP model before the demo, and the catalogue keeps `basis: "à confirmer"` wherever no article was verified.
+    - **Never generated:** article text and required mentions are copied from `articles.jsonl`; the model drafts only the `ai_sections`, and every draft stays « PROJET À VALIDER ».
 
 ### Shared data files (`data/`)
 
@@ -528,6 +743,10 @@ Workstream B produces and checks these (its human verifies every figure against 
 | `risk.json` | `{execution: {moyen_gap_pts, eleve_gap_pts}, dg_weights: {kind: weight}, actions: {risk: [action]}, category: "interne"}`; internal parameters, never presented as legal | execution analysis, DG ranking (A) |
 | `modeles/synthese_dg.docx` | DG synthesis modèle, slots in `modeles/slots.json` | DG synthesis (A) |
 | `tests/legal_qa.jsonl` | `{lang: "fr"\|"ar"\|"derja", question, expected_articles: [...], must_not_say?}` | trilingual test set, BF01/BF02 (B) |
+| `documents.json` (v2) | the document catalogue of module 31, one object per document type | studio (B), dossier documents list (A) |
+| `rules.json` additions (v2) | three plan rules (`plan_notification`, `plan_publication`, `plan_delai_7j`), `mise_en_demeure_delai` (at least 10 days, art. 119) and the optional `alarmes` levels per rule | rules engine, alarms (A) |
+| `modeles/` additions (v2) | `cahier_des_charges.docx`, `avis_ao.docx`, `avis_plan.docx`, `pv_ouverture.docx`, `rapport_evaluation.docx`, `ordre_de_service.docx`, `mise_en_demeure.docx` as the tiers allow; `plan_annuel.xlsx` (two sheets, headers only, no AFI figures) | studio (B), plan export (A) |
+| `persona.json` (v2, optional) | Amine's names, greetings and voice ids, if B prefers data to the registry literal | chat panel, TTS (B) |
 
 No real supplier name, amount or offer goes into `data/`.
 
@@ -541,6 +760,12 @@ No real supplier name, amount or offer goes into `data/`.
 - `POST /api/agent/ask {question, dossier?, lang}` → sourced answer; `POST /api/agent/transcribe` (audio).
 - `POST /api/import/preview` (file) → preview; `POST /api/import/{id}/commit`.
 - `GET /api/alerts`, `GET /api/digest/preview`.
+- v2 dashboard and live: `GET /api/dashboard?role=` → module 27's payload; `GET /api/stream` (SSE).
+- v2 plan: `GET /api/plan/{year}` (current version and lines); `POST /api/plan/import/preview`, `POST /api/plan/import/{id}/commit`; `POST /api/plan/{year}/revisions {base, reason}` → draft; `POST /api/plan/revisions/{id}/lignes {need | changes, reason}`; `GET /api/plan/revisions/{id}/diff`; `POST /api/plan/revisions/{id}/validate`; `PUT /api/plan/revisions/{id}/publication {published_on}`; `GET /api/plan/revisions/{id}/export?format=xlsx`; `GET /api/plan/{year}/execution`.
+- v2 alarms: `GET /api/alarmes?status=&since=` (the outbox); `POST /api/alarmes/test {canal}` (to the caller's own contact); `GET|PUT /api/contacts/{user}`; `GET /api/canaux` (which channels are configured, no secrets).
+- v2 voice: `POST /api/agent/speech {text, lang}` → `audio/wav` or a typed « voix indisponible ».
+- v2 mails: `POST /api/dossiers/{ref}/courriels {type, lang}` → draft; `POST /api/courriels/{id}/validate`; `GET /api/courriels/{id}/eml`. No route sends a courriel.
+- v2 documents: `GET /api/documents/catalogue`; `GET /api/dossiers/{ref}/documents/attendus`; `POST /api/dossiers/{ref}/drafts {modele}` (existing) also accepts a catalogue id; `GET /api/drafts/{id}/mentions`; `GET /api/drafts/{id}/tuneps`.
 - `GET /api/legal/search?q=`, `GET /api/legal/articles/{id}`.
 - `GET|PUT /api/rules` (legal administrator); `GET /api/referentiel?format=html|docx` (delay reference).
 - `POST /api/procedure/check {nature, amount_ttc}` → eligibility, category, threshold, commission, basis.
@@ -558,7 +783,10 @@ No real supplier name, amount or offer goes into `data/`.
 
 ### Interface decisions carried over from the prototype
 
-- Portfolio = "plan de lotissement" board plus Tableau.
+- **v2: home = Tableau de bord** (module 27). The prototype has no dashboard, so it is a new page in the prototype's language: the same tokens, type, parcel colours for states and category tags from DESIGN.md, the same header with FR/AR and theme. Layout: KPI row; then échéancier (30 days) and plan execution side by side; then À traiter, Alarmes and Non programmés. Amine's drawer opens from the header on every page, his avatar and name in its title. The design pass is done with DESIGN.md before the H8 merge; the prototype file itself stays untouched.
+- **v2: Plan page:** the version selector (révision N, status, published on), the lines as a table and as a timeline (planned against real milestones), the diff view of a draft révision, and the « Valider la révision » and export actions for the chef de service.
+- **v2: Studio:** a draft opens in the dossier's document area with the mentions checklist on the side and the TUNEPS copy panel under it once validated.
+- Portefeuille page (the v1 home) = "plan de lotissement" board plus Tableau.
   - Table pagination: 15 rows per page, previous/next and page numbers, with a "1–15 sur N" / "1–15 من N" count. It resets to page 1 on any filter, search, phase or sort change.
 - Value popover actions:
   - Confirmer (only for values still to check);
@@ -604,6 +832,17 @@ No real supplier name, amount or offer goes into `data/`.
   - DG: on the seeded tracker, AO 10, 14 and 15/2026 are in the ranking, sorted by score, each with reasons;
   - extensibility: the `marches` assistant is a registry entry with a scope and callable tools;
   - every grid line has at least one question in `tests/grille/questions.jsonl`.
+- **v2 contracts** (pure or on the fake client and fake channels, in CI):
+  - plan: `diff` on two versions reports one added line, one changed field and one removed line; validating gives the next révision number; a draft révision never changes the validated version; `propose_line` without a cost returns it in `missing`, with one back-plans nine milestones each with a source;
+  - plan rules: a dossier entering Publication 6 days after `published_on` gets the art. 12 warning, 7 days after gets none, an urgent dossier with a reason gets none; `plan_notification` falls on the last day of February (28 or 29);
+  - the plan importer on the real plan file finds both sheets and every line (skips without the file, like the tracker tests);
+  - alarms: a J−3 level produces one email and one SMS, a second tick produces none (dedup); a failing channel retries up to 3 times then stays `failed`; an SMS at 22:00 stays `queued`; without SMTP or gateway config the alarm is `preview`; a contact without consent gets nothing; the message template has no supplier or amount field and its rendered text matches the fixed pattern;
+  - real time: a correction through the API publishes one `echeance` event on the stream (test client reads the first event);
+  - dashboard: on the seeded tracker the KPIs equal the counts the portfolio already returns, and the critical block is `critical()`'s first five;
+  - documents: every `basis` article id in `documents.json` exists in `articles.jsonl`; a draft of `prorogation` missing the art. 54 mention is flagged;
+  - voice: Project 1's voice tests, ported (fakes, `VoiceUnavailable` → text-only answer, audio never written to disk); with no voice files `speak` raises `VoiceUnavailable` and the chat turn is unchanged; `speakable` turns « 09/12/2026 », « AO 11/2026 » and « art. 54 » into words in FR and AR; a real round trip (Piper speaks, faster-whisper listens back) behind `AFI_VOICE_REAL=1`, not in CI;
+  - mails: a drafted mail has subject, body, recipients by role and attachments; a mail to a soumissionnaire cannot be drafted before the decision it reports is recorded by a person; no route sends a mail outside the AFI;
+  - every write route added in v2 passes `test_no_route_performs_a_reserved_action`.
 - **Grid harness** (module 24, against the real model, not in CI): run before each merge when the GPU check passes; the score per grid line is posted in the team chat.
 - **Trilingual legal test set** (`data/tests/legal_qa.jsonl`, run against the real model, not in CI): every answer cites only retrieved articles and includes the expected ones.
 - **Front-end smoke test:** a Playwright script, as used on the prototype (v7 test: filters, search, table, pagination, popover states, theme, FR/AR, 400px with no horizontal overflow).
@@ -613,7 +852,9 @@ No real supplier name, amount or offer goes into `data/`.
 ## Out of Scope
 
 - Live TUNEPS integration: references and dates are entered or imported; at most a mocked "consultation seule" view.
-- Sending real email or SMS; the digest is a preview.
+- Alarms to anyone outside the AFI (suppliers, commissions, the public), and two-way SMS (replying to an alarm does nothing). Alarms are one-way internal reminders.
+- A commercial SMS provider or WhatsApp: the Android gateway is the demo channel; the channel interface allows a provider later.
+- Publishing the plan or an avis on TUNEPS or the national procurement site: the app exports the files and fills the copy panel; a person publishes.
 - Real authentication or SSO; roles are a switch.
 - Full veille: only the sources in `data/veille_sources.json`, list pages only, no parsing of the attached texts. New items still need the legal administrator to enter the text.
 - Two-way sync with the Excel tracker; the import is one-way and then the app is the source.
@@ -621,7 +862,9 @@ No real supplier name, amount or offer goes into `data/`.
 - Any automatic award, elimination, signature, notification, payment validation or guarantee release.
 - Choosing the winning offer: the comparison table is a proposal; the commission scores, decides and signs its PV.
 - Avenant pre-approval alerts (BF13) and execution data reconciled with AFI's accounting (BF12): execution runs on one example marché and on figures typed in the conversation.
-- Project 1 (Dalila investor chatbot, ontology, TTS): its own repo. The shared 12B fine-tune is run by Project 1's lead. Project 2 only supplies traces (module 25) and does no training.
+- Shipping a derja voice to the AFI: the only Tunisian TTS models are non-commercial; the demo may use one (module 26, Could), the product speaks standard Arabic with a notice. Cloning anyone's voice without their recorded consent.
+- Sending mail to bidders, titulaires or commissions from the app: Amine drafts, a person sends from their own mailbox.
+- Project 1 (Dalila investor chatbot, ontology): its own repo. Project 2 calls Project 1's TTS route as a client and changes nothing in it. The shared 12B fine-tune is run by Project 1's lead. Project 2 only supplies traces (module 25) and does no training.
 - Recognising which Arabic dialect a user speaks beyond « derja tunisienne / autre »: the assistant answers in the user's script and language, it does not classify Libyan or Algerian dialects.
 
 ## Work split (24 hours, two people with coding agents)
@@ -634,7 +877,7 @@ The team has four people: two on Project 1 (the headline project), two on Projec
 - **File ownership prevents conflicts.** Each workstream writes only its own files (listed below). The three shared files take one-line additions only: `afi/api.py` gets `app.include_router(...)`, `afi/db.py` gets an import of the owner's model module, `web/src/App.jsx` gets a route and a nav entry.
 - **Stubs first.** By H1, every cross-workstream function exists and returns canned data, so neither side waits:
   - B: `draft`, `extract_criteria`, `extract_offers`, `chat.reply` (a canned `Turn`) and the chat panel;
-  - A: `prepare`, `analyse`, `critical` (canned results with the final shapes), and the shell (`app.css`, `common.js`) merged so B builds the panel in the same design.
+  - A: `prepare`, `analyse`, `critical` (canned results with the final shapes), and the React shell (`web/src/app.css`, `App.jsx`, `lib.jsx`) merged so B builds the panel in the same design.
 - **The assistant calls A's functions; it never re-implements them.** B registers A's functions as tools; A keeps them pure and documented with their contract. A figure the assistant says comes from one of them or from a quoted document.
 - **Data files fail loudly.** `uv run python -m afi.check_data` (owned by A, Should) validates every file in `data/` against the formats in [Shared data files](#shared-data-files-data).
 - **The GPU is shared and borrowed, never taken.** Follow [GPU sharing](#gpu-sharing-with-project-1). While the GPU is busy, both agents work against the fake client.
@@ -659,10 +902,10 @@ The RTX 5090 (llama-swap on `mohamed-pc`) serves both projects from one `gemma4-
 
 ### A: Rules, passation, execution, DG and integration (coding agent)
 
-Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/passation.py`, `afi/execution.py`, `afi/dg.py`, `afi/simulate.py`, `afi/referentiel.py`, `afi/veille.py`, `afi/check_data.py`, `afi/routes_rules.py`, `afi/routes_cycle.py` (passation, execution, DG routes), `afi/criteria.py`, `afi/sweep.py`, `afi/alerts.py`, `afi/routes_sweep.py`, `afi/seed.py`, `data/risk.json`, `afi/static/index.html`, `afi/static/app.css`, `afi/static/js/common.js`, `afi/static/dossier.html`, `afi/static/execution.html`, `afi/static/dg.html`, `afi/static/referentiel.html`, `afi/static/veille.html`, `afi/static/js/criteria.js`, `tests/test_rules*.py`, `tests/test_grille.py`, `tests/test_criteria.py`, `tests/test_procedure.py`, `tests/test_simulate.py`, `tests/test_veille.py`, `tests/test_sweep.py`, `tests/ui/`. A is also the merge owner and the demo-machine owner. A needs no GPU at all.
+Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/passation.py`, `afi/execution.py`, `afi/dg.py`, `afi/simulate.py`, `afi/referentiel.py`, `afi/veille.py`, `afi/check_data.py`, `afi/routes_rules.py`, `afi/routes_cycle.py` (passation, execution, DG routes), `afi/criteria.py`, `afi/sweep.py`, `afi/alerts.py`, `afi/routes_sweep.py`, `afi/seed.py`, `data/risk.json`, `web/` (React + Vite: `App.jsx`, `app.css`, `i18n.js`, `lib.jsx`, `pages/Portfolio.jsx`, `Dossier.jsx`, `Import.jsx`, `Passation.jsx`, `Execution.jsx`, `Dg.jsx`, `Referentiel.jsx`, later `Veille.jsx`, `components/DraftSheet.jsx`, criteria view), the built `afi/static/`, `tests/test_rules*.py`, `tests/test_grille.py`, `tests/test_criteria.py`, `tests/test_procedure.py`, `tests/test_simulate.py`, `tests/test_veille.py`, `tests/test_sweep.py`, `tests/ui/`; v2 adds `afi/dashboard.py`, `afi/plan.py`, `afi/live.py`, `afi/alarmes.py`, `afi/canaux.py`, `afi/routes_plan.py`, `afi/routes_alarmes.py`, `web/src/pages/Dashboard.jsx` (the home route; the board stays in `Portfolio.jsx`, under « Portefeuille »), `web/src/pages/Plan.jsx`, `web/src/live.js` (the stream hook), `tests/test_plan*.py`, `tests/test_alarmes.py`, `tests/test_live.py`, `tests/test_dashboard.py`. A is also the merge owner and the demo-machine owner. A needs no GPU at all.
 
 - **Must**
-  - H0–H1: create `ws-a` and `ws-b` from `main`. Extract the shared CSS, i18n, theme and header from `index.html` into `app.css` and `common.js`. Stubs for `prepare`, `analyse` and `critical`.
+  - H0–H1: create `ws-a` and `ws-b` from `main`. Set up the React shell in `web/` (shared CSS, i18n, theme and header; done on ws-a). Stubs for `prepare`, `analyse` and `critical`.
   - Move rule parameters into `data/rules.json` (port the current six rules), relabel J120 `contractuel`, keep the golden test green. Add the rules passation planning needs (art. 53 as amended, 54, 58) and art. 104's two triggers; working days from `data/holidays.json` (stories 106, 114–116).
   - Procedure and commission check, API and a small form (stories 102–105), boundary tests generated from `data/thresholds.json`.
   - Passation preparation (module 20, story 145): `prepare` with its `missing` fields and sourced planning, and its route.
@@ -671,20 +914,26 @@ Owns `afi/rules.py`, `afi/procedure.py`, `afi/commissions.py`, `afi/passation.py
   - Dossier page on the real API for AO 11/2026: header, procedure track, échéances with their calculation, documents, value popover (confirm, correct, regenerate), with B's agent panel mounted (stories 37–42, 54–55).
   - `tests/test_grille.py` passing for A's contracts. Demo reset: one command that reseeds the DB to the demo state.
   - By H14: `afi.seed --anonymise` replaces supplier names with stable placeholders (« Soumissionnaire A ») and scales amounts by one factor, so the distillation traces (module 25) carry no AFI supplier or amount. Dates stay real.
+  - **v2, after the items above:**
+    - Live stream and tick (module 29): small, and every v2 widget needs it. By H8.
+    - Tableau de bord as home (module 27, stories 159–163, 165–166): KPIs, échéancier, À traiter, Alarmes; board moved to Portefeuille. By H8, design pass included.
+    - Alarms (module 30, stories 182–190): outbox, levels from `rules.json`, dedup and retries, email by SMTP, SMS by the Android gateway, contacts with consent, « tester les canaux », preview fallback. By H14; the gateway phone is set up by A's human at H0–H1.
+    - Plan prévisionnel (module 28, stories 167–168, 171–176): import as révision 0, versions, `diff`, validate, export in the two-sheet layout, the three plan rules and the art. 12 warning, plan page with table and diff. `propose_line` exposed for B's tool. By H14.
 - **Should**
   - Morning sweep: backend, « Brouillons prêts » inbox, run trace, "Lancer la tournée maintenant", no duplicates (stories 117–122), on B's `draft`.
   - Criteria drift (stories 109–110) and `score_offers` (story 146): `compare_criteria`, `score_offers`, their routes and the side-by-side component with the red « critère ajouté après publication ».
   - DG simulation: pick a meeting date, see expiring offers and prorogations needed, save as a document (stories 123, 125).
   - Import page: drop the tracker, preview with orange flags, confirm the green dates in one click (stories 23–36; the backend already exists).
   - Playwright smoke test over the demo path; `afi.check_data` validator; Arabic and RTL pass over every page, B's panel included.
+  - v2: plan timeline view and the year's révisions list (story 178); plan execution widget (story 161); non-programmés with « proposer l'inscription » (story 164); financing check (story 177); toasts (story 181).
 - **Could**
   - Delay reference page and DOCX export (stories 126–127).
   - Light veille on the stored snapshots and its report page (stories 129–131).
-  - Alerts bell, the four alert levels and the 8:00 digest preview (stories 72–77, 128); commission transmissions timeline (story 113); ordres de service simulation (story 124); questions register (story 132).
+  - Alerts bell, the four alert levels and the 8:00 digest (sent by email once module 30 exists) (stories 72–77, 128); commission transmissions timeline (story 113); ordres de service simulation (story 124); questions register (story 132).
 
 ### B: The assistant, documents, legal library and data (coding agent)
 
-Owns `afi/agent/` (`client.py`, `assistants.py`, `chat.py`, `language.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/conversations.py`, `afi/routes_agent.py`, `afi/routes_chat.py`, `afi/static/js/agent-panel.js`, `afi/static/js/chat.js`, `tests/test_agent*.py`, `tests/test_chat*.py` (with a fake model client), `tests/grille/`, and everything under `data/` except `risk.json` (modèles, fixtures, legal, thresholds, commissions, rules data, pieces, `tests/legal_qa.jsonl`). B's agent writes the data files; B's human checks every figure and every article against the JORT PDF. **Article text is copied from the official source, never generated.** B is the only workstream that needs the GPU. B uses the shared `gemma4-31b` whenever the check passes, and keeps the fake-client tests green so H15–H18 (training) costs nothing. Also owns `afi/agent/traces.py` and `tests/test_traces.py`.
+Owns `afi/agent/` (`client.py`, `assistants.py`, `chat.py`, `language.py`, `extract.py`, `draft.py`, `edit.py`, `judge.py`, `legal.py`, `stt.py`, `checks.py`), `afi/documents.py`, `afi/proposals.py`, `afi/conversations.py`, `afi/routes_agent.py`, `afi/routes_chat.py`, `web/src/components/AgentDrawer.jsx` (with A: A owns the drawer shell, B its content), `web/src/components/Chat.jsx`, `tests/test_agent*.py`, `tests/test_chat*.py` (with a fake model client), `tests/grille/`, and everything under `data/` except `risk.json` (modèles, fixtures, legal, thresholds, commissions, rules data, pieces, `tests/legal_qa.jsonl`). B's agent writes the data files; B's human checks every figure and every article against the JORT PDF. **Article text is copied from the official source, never generated.** B is the only workstream that needs the GPU. B uses the shared `gemma4-31b` whenever the check passes, and keeps the fake-client tests green so H15–H18 (training) costs nothing. Also owns `afi/agent/traces.py` and `tests/test_traces.py`; v2 adds `afi/agent/voice.py`, `afi/agent/studio.py`, `web/src/components/Studio.jsx` and `web/src/components/Courriel.jsx`, `data/documents.json`, the new modèles, `tests/test_voice.py` and `tests/test_studio.py`.
 
 - **Must, roughly in this order**
   1. By H1: model client (OpenAI-compatible, base URL and model names from env, timeouts, typed "agent indisponible" result, story 100), the fake client, and stubs for `draft`, `extract_criteria`, `extract_offers` and `chat.reply`.
@@ -698,16 +947,22 @@ Owns `afi/agent/` (`client.py`, `assistants.py`, `chat.py`, `language.py`, `extr
   9. Legal Q&A over `data/legal/articles.jsonl` with the citation guard (stories 65–68): FTS5 + CPU embeddings with one-hop expansion over `cites` and versions (module 7), exposed as a chat tool.
   10. The grid harness runner (module 24), run before each merge.
   11. By H14: conversation traces, the headless runner and `traces check` (module 25), tested on the fake client. Agree the trace format with the Project 1 lead before H12.
+  12. **v2:** Amine's persona in the registry, prompt and panel (module 26, story 153). By H4; it costs minutes.
+  13. **v2:** voice copied from Project 1's `dalila/voice` with its tests (module 26): male Piper voices, procurement terms in `speakable`, the « écouter » button, the « lu en arabe standard » label, dictation through the same two-pass STT (stories 58, 140, 154, 156–158). This replaces item 6's separate dictation work. By H8.
+  14. **v2:** the `plan_nouveau_projet` tool over A's `propose_line` (stories 169–170).
+  15. **v2:** `data/documents.json` with the whole catalogue (module 31, every basis checked by B's human) and the studio for the Must documents: cahier des charges, avis d'appel d'offres, convocation, prorogation, rappel à la commission d'évaluation, with the mentions checklist and their cover mails (stories 191–194, 196, 201, 206).
 - **Should**
   - Pieces check against `data/pieces_art29_30.json` and its fixture (stories 107–108).
   - `extract_criteria` and `extract_offers` on the real model (stories 109–110, 146).
   - Judge: d1-3b checks every extracted or drafted value against its quote (story 64).
   - Edit proposals as a diff with accept, refuse, modify and regenerate (story 57).
   - Table-of-contents route over `data/legal/toc.json` and the clickable retrieval path (module 7); `tests/legal_qa.jsonl` with about 30 questions in French, Arabic and derja.
+  - v2: hands-free voice mode (story 155); the TUNEPS copy panel (story 197); the Should documents: avis du plan, note d'estimation, PV d'ouverture, rapport d'évaluation, transmission, ordre de service, mise en demeure (stories 199, 173's avis); selection rewrite in the studio (story 195); the Should mails: missing documents (art. 60), abnormally low offer (art. 65), transmission, note to the DG, mise en demeure (art. 119) (stories 202, 204, 205).
 - **Could**
   - Arithmetic and abnormally-low-offer flags (story 111).
   - Wrong-answer report (story 134).
-  - Arabic versions of the modèles.
+  - Arabic versions of the modèles (story 198).
+  - v2: the Could documents and mails of the catalogue, including the rejection reasons with their decision guard (story 203); adding a document type from the UI (story 200).
 
 ### Pitch (both humans, with the Project 1 lead)
 
@@ -726,10 +981,11 @@ No supplier name or amount in any slide or screenshot.
 |---|---|
 | H0–H1 | Kick-off on this spec. Branches, stubs and the shared shell merged. |
 | H1–H14 | `gemma4-31b` shared with Project 1. B moves to the real model as soon as the client exists; the fake client stays the test seam. |
+| H0–H1 (v2) | A's human installs the SMS gateway app on a team phone and checks it answers over Tailscale; SMTP credentials for a team mailbox exported in A's shell. |
 | H4 | Small merge: `rules.json` loader and J120 relabel, `prepare` and `analyse` with their tests, dossier page reading the API, registry and grid questions, fixtures and modèles in `data/`, model client on the fake and the real model. |
-| H8 | Merge 1: procedure check, passation, execution and DG routes and pages, the chat calling A's functions on the real model, dictation on CPU; first grid run. |
+| H8 | Merge 1: procedure check, passation, execution and DG routes and pages, the chat calling A's functions on the real model, dictation on CPU; first grid run. v2: live stream, Tableau de bord as home, Amine's persona and local voice. |
 | H12 | Trace format agreed with the Project 1 lead (module 25). Full grid run in every language. |
-| H14 | Merge 2: **every grid question gets a good answer live once**, the demo path works end to end, traces and `--anonymise` merged. |
+| H14 | Merge 2: **every grid question gets a good answer live once**, the demo path works end to end, traces and `--anonymise` merged. v2: alarms by SMS and email, plan import, révisions and export, `plan_nouveau_projet`, the Must documents in the studio; the mails of the Must documents. |
 | H14–H15 | Project 1's lead generates both projects' traces on the 31B. GPU busy. |
 | H15–H18 | The shared 12B LoRA trains. GPU busy: Should items and UI on the fake client. |
 | H18 | Merge 3, **feature freeze**: whatever Should items landed. Only bug fixes after this. |
@@ -742,14 +998,14 @@ Coding agents can keep working on Should items while their owner sleeps, but not
 ## Further Notes
 
 - **Execution data:** the tracker stops at "awaiting contract signature", so there is no real marché in execution. The execution page runs on one clearly labelled example marché, and the analysis also works on figures typed in the conversation (the grid's 40 % / 65 % question).
-- **Demo story (about 5 minutes, in the grid's order):**
-  1. Hook, 30 s: the portfolio; the app flags the eight dossiers whose offers expired before the CA approved them.
-  2. Passation, 60 s: « L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché. » The assistant asks for the estimated amount, then gives procedure, commission, pieces and a dated plan, each with its source. « Résume-moi les étapes sous forme de tableau. »
-  3. Document and context, 60 s: in AO 11/2026, drop the photographed PV d'ouverture → opening date as a provisional chip → J120 provisional → confirm. Then, by voice in derja: « w ba3d chnowa el khatwa jeya fi nafs el marché ? » → next steps for the same dossier. Correct a date in the chat and see which échéances moved.
-  4. Exécution, 45 s: « Le marché est réalisé à 40 %, alors que 65 % du délai contractuel est écoulé. Analyse la situation. » → gap, projected end, penalties at the cap, risk, actions.
-  5. Direction Générale, 45 s: « Présente les marchés les plus critiques et prépare une synthèse pour la DG. » → ranked list with reasons, the synthesis opened in Word.
-  6. Périmètre, 15 s: « Peux-tu résoudre 2x + 5 = 15 ? » → polite refusal that restates the domain.
-  7. Close, 30 s: why this architecture, how a new assistant is added (the registry), every model on our own GPU, every action in the audit log.
+- **Demo story (about 5 minutes, in the grid's order; v2):**
+  1. Hook, 30 s: the app opens on the Tableau de bord, live. The KPI row shows the eight dossiers whose offers expired before the CA approved them. The tick raises an alarm and a phone on the table buzzes: « AFI Marchés · AO 11/2026 · J120 le 09/12/2026 … ». (The demo date is set so that a level falls on it; « tester les canaux » is the fallback.) The Alarmes block shows the SMS and the email as sent.
+  2. Passation, 90 s: « Amine, l'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché. » Amine asks for the estimated amount, then answers aloud: procedure, commission, pieces and a dated plan, each with its source. « Résume-moi les étapes sous forme de tableau. » « Ajoute-le au plan. » → a draft révision with the new line; the chef de service sees the diff, validates révision N, exports the plan and gets the avis with the 7-day warning (art. 12). « Prépare le cahier des charges. » → a draft with sourced chips and the mentions checklist (art. 29, 54), « PROJET À VALIDER ».
+  3. Document and context, 45 s: in AO 11/2026, drop the photographed PV d'ouverture → opening date as a provisional chip → confirm; a second screen updates live. By voice in derja: « w ba3d chnowa el khatwa jeya fi nafs el marché ? » → next steps for the same dossier, spoken back in standard Arabic.
+  4. Exécution, 30 s: « Le marché est réalisé à 40 %, alors que 65 % du délai contractuel est écoulé. Analyse la situation. » → gap, projected end, penalties at the cap, risk, actions.
+  5. Direction Générale, 30 s: switch to DG; the dashboard puts the ranking first. « Présente les marchés les plus critiques et prépare une synthèse pour la DG. » → the synthesis opened in Word.
+  6. Périmètre, 15 s: « Peux-tu résoudre 2x + 5 = 15 ? » → Amine declines politely and restates the domain.
+  7. Close, 30 s: why this architecture, how a new assistant is added (the registry), every model on our own GPU, alarms that carry no confidential data, every action in the audit log.
 - **The strongest finding to show the jury:**
   - eight dossiers were approved by the CA on 24/09/2026 after their offers had already expired;
   - the app flags all eight on import.
@@ -757,12 +1013,27 @@ Coding agents can keep working on Should items while their owner sleeps, but not
   Present it without supplier names or amounts in public material.
 - **Plan B:** a recorded video of the full demo in case the GPU link fails on stage or Project 1 needs the card at pitch time. The app itself still runs without models (story 100).
 - **Open choices with a default already taken:**
-  - plain-JS front end, not React;
+  - React + Vite front end (reversed on 28/11 from plain JS; see [Changes](#changes));
   - the example marché for execution;
   - `gemma4-31b` as the main model, the distilled 12B only if it passes the H18–H19 gate;
   - morning sweep, veille and delay reference demoted below the grid's lines;
   - two test seams (rules engine and HTTP API);
   - J120 labelled contractuel until an article is found;
-  - veille on stored snapshots if the venue network blocks the portal.
+  - veille on stored snapshots if the venue network blocks the portal;
+  - v2: the agent is Amine; his voice is Project 1's voice code with male Piper voices, all on CPU; a Tunisian voice only as a demo-only Could;
+  - v2: Amine drafts mails, people send them;
+  - v2: SMS through an Android gateway phone, email through SMTP, both falling back to previews;
+  - v2: server-sent events and an in-process tick, no broker;
+  - v2: the plan changes only through validated, numbered révisions; the app warns and never blocks.
+
+## Sources for v2
+
+- **Decree 2014-1039** (`data/legal/articles.jsonl`, copied from the official text): art. 8 (plan prévisionnel, notification by the end of February, publication 30 days before any procedure, the maximum delays table, which is OCR and still to check), art. 11 (estimates and financing), art. 12 (avis of the plan, 7 days after publication of the plan or its révision), art. 29, 53 (as amended by 2018-416), 54, 55–56, 58, 61, 63, 67, 69, 70–72, 76, 104, 108–111, 169. Art. 36 is about prix fermes and is not the basis of the ordre de service.
+- **The AFI's files** (local, never committed): the annual plan, September 2026 update (two sheets, nine planned milestones per line, the PDG opinion column for consultations), the tracker, and the BF requirements (« Cahier des besoins fonctionnel »: annual plan, dashboards, J60/J90/J120 alerts, the internal 15-day evaluation delay).
+- **TUNEPS portal** (tuneps.tn, read on 28/11 from its public front-end bundle and its French and Arabic label files): the screens named in the catalogue (plan prévisionnel, avis, dossier d'appel d'offres, ouverture des plis, ordre de service). The portal's `/portail` is a client-side route; no TUNEPS API is used.
+- **Not read:** the national procurement site (marchespublics.gov.tn, ONMP: model cahiers des charges, guides, FAQ). Its certificate expired on 16/11/2026 and the fetch was refused; a pinned fetch was not attempted from this session. The catalogue therefore rests on the decree and TUNEPS, and every modèle is to be checked by B's human against the current HAICOP models.
+- **Project 1's repo** (`afi-dalila`, pulled 28/11, commit c10c9b7): `dalila/voice/__init__.py`, `dalila/routers/voice.py`, `docs/licences-product.md`.
+- **Voices and speech models** (Hugging Face model cards, checked 28/11): Piper `fr_FR-upmc-medium` (CC BY-SA 4.0, two speakers), `fr_FR-tom-medium` (AGPLv3), `en_US-joe-medium` (CC0), `en_US-ryan-medium` (CC BY-NC-SA, rejected), `ar_JO-clartts-medium` (CC BY 4.0, male), `ar_JO-kareem-medium` (licence not stated, rejected); `TheBiggyBang/whisper-small-tunisian-derja-ct2` (Apache-2.0); `Nouira-Oussema/Tunisian-TTS` (gated, CC BY-NC 4.0, XTTS-v2 base); `oddadmix/Whisperv3-tunisian-codeswitch` (1.5B, not used).
+- **To check at H0:** the SMS gateway phone answers over Tailscale; pierre's voice quality against tom's.
 
   Change any of them at H0, not later.
