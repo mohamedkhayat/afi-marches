@@ -101,3 +101,4 @@ def make_sessionmaker(url: str) -> sessionmaker:
 
 
 from .agent import models  # noqa: E402,F401 — register workstream B's tables
+from . import alarmes  # noqa: E402,F401 — register the alarm tables (module 30)

@@ -91,6 +91,12 @@ def seed(db_path, reset=False):
                 documents.upload(session, dossier, name, (FIXTURES / name).read_bytes(), ACTOR)
             for modele in modeles:
                 draft.save(session, dossier.id, draft.draft(modele, store.dossier_view(dossier, TODAY), today=TODAY), ACTOR)
+        from afi.alarmes import Contact  # module 30: fictional staff contacts, consent given, example.org addresses
+        from datetime import datetime
+        session.add_all([Contact(user="S. Ben Ali", role="charge", email="charge@example.org", phone="+21600000001",
+                                 canaux=["email", "sms"], consent_at=datetime(2026, 11, 1)),
+                         Contact(user="Chef du service des marchés", role="chef_service", email="chef@example.org",
+                                 phone="+21600000002", canaux=["email", "sms"], consent_at=datetime(2026, 11, 1))])
         session.add(Audit(actor=ACTOR, action="seed", target="demo",
                           after="Dossiers, montants et soumissionnaires entièrement fictifs"))
         session.commit()
