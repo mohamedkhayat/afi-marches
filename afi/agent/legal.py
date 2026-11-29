@@ -112,11 +112,32 @@ def remote_ranking(question, active, model_path, limit):
     return [article_id for _, article_id in sorted(scores, reverse=True)[:limit * 3]]
 
 
+@lru_cache(maxsize=1)
+def lexique():
+    """data/legal/lexique.json: the words people use → the decree's own words, to widen the lexical query only."""
+    rows = json.loads((DATA / "lexique.json").read_text(encoding="utf-8"))["entries"]
+    return [({t for word in row["when"] for t in terms(word)}, [t for word in row["add"] for t in terms(word)]) for row in rows]
+
+
+def query_terms(question):
+    """The question's words, then the decree's wording for the everyday words it contains (« validité » → « liés »)."""
+    tokens = [word for word in terms(question, query=True) if len(word) > 1]
+    present = set(tokens)
+    tokens += [word for when, add in lexique() if when & present for word in add]
+    return list(dict.fromkeys(tokens))[:40]
+
+
+def fts_query(tokens):
+    # a long Latin word also matches its family by prefix: « mandaté » finds « mandatement »
+    latin = re.compile(r"[a-zà-ÿ]{7,}")
+    return " OR ".join(f'"{word}"' + (f' OR "{word[:6]}"*' if latin.fullmatch(word) else "") for word in tokens)
+
+
 def search(question, at=None, limit=5):
     at = at or date.today()
     active = effective_rows(at)
-    tokens = list(dict.fromkeys(word for word in terms(question, query=True) if len(word) > 1))[:40]
-    query = " OR ".join(f'"{word}"' for word in tokens)
+    tokens = query_terms(question)
+    query = fts_query(tokens)
     if not query:
         return {"articles": [], "retrieved": [], "path": [], "embedding_status": "not_used"}
     corpus = lexical_corpus()

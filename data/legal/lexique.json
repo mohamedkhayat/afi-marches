@@ -1,0 +1,12 @@
+{
+  "_note": "Search aid only, hand-kept: the words people use → the words the decree uses. It widens the lexical query of afi.agent.legal.search; it is never shown and never cited. Every target word must occur in data/legal/articles.jsonl (checked by tests/test_legal_qa.py).",
+  "entries": [
+    {"when": ["validité", "valide", "valables", "صلوحية", "صالحة", "صالحين", "تقعد"], "add": ["liés", "offres", "يلتزم", "بعروضهم"]},
+    {"when": ["mandaté", "mandater", "مستحقات", "صرف"], "add": ["mandatement", "sommes", "dues", "الإذن", "بالدفع"]},
+    {"when": ["pénalités", "pénalité", "خطايا", "غرامات"], "add": ["pénalités", "retard", "التأخير"]},
+    {"when": ["composent", "contient", "contenu", "constitué", "pièces"], "add": ["comprennent", "documents", "cahiers", "clauses"]},
+    {"when": ["avis", "rend", "rendre"], "add": ["avis", "notifiés", "rapports"]},
+    {"when": ["facture", "factures", "تتخلص", "tetkhlas", "khlas"], "add": ["acomptes", "constatations", "solde"]},
+    {"when": ["nanchrou", "publier", "نشر", "ننشرو"], "add": ["publié", "concurrence", "réception"]}
+  ]
+}
