@@ -172,7 +172,9 @@ def search(question, at=None, limit=5):
     active = effective_rows(at)
     tokens = query_terms(question)
     query = fts_query(tokens)
-    if not query:
+    named = [active[key]["id"] for n in re.findall(r"\bart(?:icle)?s?\.?\s*(\d{1,3})\b|الفصل\s*(\d{1,3})", question, flags=re.IGNORECASE)
+             for key in [f"2014-1039/art{n[0] or n[1]}"] if key in active]
+    if not query and not named:
         return {"articles": [], "retrieved": [], "path": [], "embedding_status": "not_used"}
     corpus = lexical_corpus()
     with sqlite3.connect(":memory:") as connection:
@@ -182,7 +184,7 @@ def search(question, at=None, limit=5):
             [(row["id"], *corpus[row["id"]]) for row in active.values()])
         # The heading counts half as much as the article's own words: it is shared by the whole section.
         lexical = [row[0] for row in connection.execute(
-            "SELECT id FROM corpus WHERE corpus MATCH ? ORDER BY bm25(corpus, 0, 1.0, 0.5) LIMIT ?", (query, limit * 3))]
+            "SELECT id FROM corpus WHERE corpus MATCH ? ORDER BY bm25(corpus, 0, 1.0, 0.5) LIMIT ?", (query, limit * 3))] if query else []
     dense = []
     embedding_status = "unconfigured"
     model_path = embedding_model_path()
@@ -202,11 +204,11 @@ def search(question, at=None, limit=5):
             embedding_status = "unavailable"
     # Alternate the two routes, embeddings first, instead of fusing scores: a reciprocal-rank fusion let articles
     # found mid-list by both routes push out the one the embeddings ranked first (art. 54 for « validité des offres »).
-    seeds = []
+    seeds = list(dict.fromkeys(named))
     for article_id in (a for pair in zip_longest(dense, lexical) for a in pair if a):
         if article_id not in seeds:
             seeds.append(article_id)
-    seeds = seeds[:limit + 3 if dense else limit]  # two routes alternate: keep the first four of each
+    seeds = seeds[:(limit + 3 if dense else limit) + len(named)]  # two routes alternate: keep the first four of each
     retrieved, path = list(seeds), []
     for article_id in seeds:
         row = articles()[article_id]

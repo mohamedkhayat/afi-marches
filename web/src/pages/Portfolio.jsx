@@ -209,6 +209,7 @@ export default function Portfolio() {
           <label className="fsearch"><Icon name="search" /><span className="sr">{t('search_ph')}</span>
             <input ref={qref} id="q" type="search" placeholder={t('search_ph')} autoComplete="off" value={q} onChange={e => setQ(e.target.value)} /><kbd aria-hidden="true">/</kbd></label>
           {(state !== 'all' || phase !== 'all' || q) && <button type="button" className="btn sm ghost" onClick={clear}><Icon name="x" /><span>{t('clear')}</span></button>}
+          <a className="btn sm ghost" href="/api/portfolio.xlsx" download><Icon name="down" /><span>{t('pf_xlsx')}</span></a>
           <div className="legend" id="legend" role="group" aria-label="Filtrer par état">
             {STATES.map(s => (
               <button key={s} type="button" data-s={s} aria-pressed={state === s} onClick={() => setState(state === s ? 'all' : s)}>

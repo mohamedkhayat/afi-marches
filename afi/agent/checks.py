@@ -93,7 +93,22 @@ def compare_offers(cdc_id, offer_ids, *, session=None, client=None):
               **score_offers(criteria=criteria, offers=offers)}
     if unscored:  # no ranking while a weighted criterion has no mark: the commission applies the published method
         result["ranking"] = []
+    result["sections"] = sections(result)
     return {**result, "status": "proposition, la commission décide"}
+
+
+def sections(result):
+    """Story 112 (§VIII): the checks in the procedure's own order: administrative, technical, financial; flags only."""
+    table = result.get("table", [])
+    return {
+        "administrative": [{"supplier_label": o.get("supplier_label"), "note": "Pièces administratives : à vérifier par la "
+                            "commission d'ouverture (art. 29 et 30), la liste vient du PV d'ouverture"} for o in result.get("offers", [])],
+        "technique": [{"supplier_label": r["supplier_label"], "below_threshold": r.get("below_threshold", []),
+                       "missing": r.get("missing", [])} for r in table],
+        "financiere": {"prix": [{"supplier_label": r["supplier_label"], "price": r.get("price")} for r in table],
+                       "erreurs_arithmetiques": result.get("arithmetic", []),
+                       "offres_anormalement_basses": result.get("low_offers", [])},
+    }
 
 
 def check_criteria(cdc_id, report_id, *, session=None, client=None):
