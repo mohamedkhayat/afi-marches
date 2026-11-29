@@ -166,3 +166,23 @@ Full rules are in SPEC.md, "GPU sharing with Project 1". In short:
 ## When you finish a piece
 
 Run `uv run pytest`, commit on your branch with a message in the project's words, and tell your human what changed and what was not verified.
+
+## Dictée: routed speech to text (ported from Project 1, 29/11)
+
+`afi/agent/stt_routed.py` is Project 1's dictation (afi-dalila `dalila/voice`): language first, then the engine that fits. Tunisian
+derja and derja mixed with French go to LinTO (Linagora, Kaldi, Apache-2.0), Modern Standard Arabic to Whisper in Arabic, French,
+English, German and Turkish to Whisper. On real Tunisian speakers one Whisper pass heard derja everywhere; routed, French went from
+77 % to 16 % word errors and English from 90 % to 19 % (afi-dalila `docs/evaluations/stt.md`). `stt.transcribe` uses it by default
+(`AFI_STT_ROUTED=0` restores the single Whisper pass); the answer now carries `lang` (`tn` for derja) and `engine`.
+The SSH remote worker (`AFI_REMOTE_SSH`) still runs the single pass.
+
+Setup (once): `uv pip install faster-whisper vosk`, then the LinTO model:
+
+```bash
+mkdir -p models && curl -L -o /tmp/linto.zip https://huggingface.co/linagora/linto-asr-ar-tn-0.1/resolve/main/vosk-model.zip
+unzip -q /tmp/linto.zip -d /tmp/linto && mv /tmp/linto/vosk-model models/linto-asr-ar-tn   # or AFI_STT_LINTO_MODEL=<path>
+```
+
+`AFI_STT_MODEL` stays the Whisper model (name or local path; `small` on CPU, `large-v3-turbo` with `AFI_STT_DEVICE=cuda`).
+`calibrate(samples)` in `stt_routed.py` gives one speaker's thresholds (Project 1's « Ma voix »); `stt.transcribe(content, suffix, cal)`
+takes them. No route or UI for calibration here yet. Tests: `tests/test_stt_routed.py` (routing with fake engines, no model).
