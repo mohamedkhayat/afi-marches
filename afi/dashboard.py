@@ -9,6 +9,20 @@ MODELES_FR = {"prorogation": "Demande de prorogation", "convocation": "Convocati
               "relance_evaluation": "Rappel à la commission d'évaluation", "synthese_dg": "Synthèse pour la DG"}
 
 
+def draft_labels(modele):
+    """The draft's name as the catalogue (data/documents.json) gives it, in French and Arabic; never the modèle's id."""
+    row = next((d for d in catalogue_rows() if d.get("modele") == modele or d["id"] == modele), None)
+    fr = MODELES_FR.get(modele) or (row or {}).get("label_fr") or modele.replace("_", " ").capitalize()
+    return {"label": fr, "label_ar": (row or {}).get("label_ar") or fr}
+
+
+def catalogue_rows():
+    import json
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "documents.json"
+    return json.loads(path.read_text(encoding="utf-8"))["documents"] if path.exists() else []
+
+
 def week_start(day):
     return day - timedelta(days=day.weekday())
 
@@ -61,8 +75,7 @@ def dashboard(views, ranking, plan_rows, outbox, drafts, role, user, today, sinc
         "echeancier": [{"semaine": start, "items": items} for start, items in sorted(weeks.items())],
         "plan_execution": {"mois": [months[key] for key in sorted(months)],
                            "lignes": sorted(plan_rows, key=lambda row: -(row["slippage_days"] or 0))},
-        "a_traiter": {"critiques": ranking[:5], "brouillons": [{**row, "label": MODELES_FR.get(row["modele"], row["modele"])}
-                                                              for row in drafts[:8]]},
+        "a_traiter": {"critiques": ranking[:5], "brouillons": [{**row, **draft_labels(row["modele"])} for row in drafts[:8]]},
         "alarmes": {"counts": {status: sum(row["status"] == status for row in today_alarms)
                                for status in ("sent", "queued", "failed", "preview")},
                     "items": today_alarms[:10]},

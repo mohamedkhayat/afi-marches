@@ -69,7 +69,7 @@ function Preparer({ prefillRef }) {
         {!res && !error && <div className="panel empty-state"><Icon name="edit" /><div><b>{t('pr_empty_t')}</b><p>{t('pa_empty')}</p></div></div>}
         {res && missing.length > 0 && <div className="disc"><Icon name="info" /><span>{t('pl_missing', { f: missing.map(m => t(`plf_${m}`)).join(', ') })}</span></div>}
         {p && <>
-          <div className="cart">
+          <div className="cart prep-cart">
             <div><h2 className="prep-obj" dir="auto">{res.prep.object}</h2><div className="sub">{ar ? p.label_ar : p.label_fr}</div></div>
             <div><small>{t('pa_proc')}</small><span className="v">{ar ? p.procedure_ar : p.procedure}</span></div>
             <div><small>{t('pa_comm')}</small><span className="v">{(ar ? p.commission_ar : p.commission_fr) || t('pa_none')}<em>{p.commission_article}</em></span></div>

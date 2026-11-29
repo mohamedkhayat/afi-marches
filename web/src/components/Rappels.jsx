@@ -24,7 +24,18 @@ export default function Rappels({ id }) {
       {error && <p className="pad st late" role="alert">{error}</p>}
       {data && (!data.channels.email || !data.channels.sms) && <p className="pad-t muted">
         {t('rp_unconf', { c: [!data.channels.email && t('db_email'), !data.channels.sms && 'SMS'].filter(Boolean).join(', ') })}</p>}
-      {!data ? <p className="pad muted">{t('loading')}</p> : !data.echeances.length ? <p className="pad muted">{t('rp_none')}</p> : (
+      {!data ? <p className="pad muted">{t('loading')}</p> : !data.echeances.length ? <p className="pad muted">{t('rp_none')}</p> : <>
+        <ul className="dls">{data.echeances.map(e => {
+          // one line per échéance: the last reminder reached (and what the outbox did with it), or the next one planned
+          const reached = e.levels.filter(x => x.reached), last = reached[reached.length - 1], next = e.levels.find(x => !x.reached);
+          const out = last?.outbox || [];
+          return <li key={e.rule_id}><span className={`sw ${e.state === 'done' ? 'ok' : e.state}`} />
+            <span><b>{lang === 'ar' ? e.label_ar : e.label_fr}</b>
+              <small>{dmy(e.due)} · {relD(e.days)}{next ? ` · ${t('rp_next', { l: next.level, d: dmy(next.on) })}` : ''}</small></span>
+            <span className="st">{last ? <>{last.level} · {out.length ? out.map((o, i) => <span key={i} className={`tag ${TONE[o.status] || ''}`}>{o.canal === 'sms' ? 'SMS' : t('db_email')} · {t(`al_${o.status}`)}</span>)
+              : <span className="muted">{t('rp_due')}</span>}</> : <span className="muted">{t('rp_planned')}</span>}</span></li>;
+        })}</ul>
+        <details className="pad"><summary className="muted">{t('rp_details')}</summary>
         <ul className="rp-list">{data.echeances.map(e => (
           <li key={e.rule_id}>
             <div className="rp-h"><b>{lang === 'ar' ? e.label_ar : e.label_fr}</b>
@@ -41,7 +52,7 @@ export default function Rappels({ id }) {
                   : <span className="muted">{t(!lv.reached ? 'rp_planned' : latest ? 'rp_due' : 'rp_skipped')}</span>}</span>
               </li>;
             })}</ol>
-          </li>))}</ul>)}
+          </li>))}</ul></details></>}
       <p className="pad muted note">{t('db_alarms_note')}</p>
     </section>);
 }

@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon, api, ddmm, dmy, useApp } from '../lib.jsx';
 import { onLive } from '../live.js';
-import SweepInbox from '../components/SweepInbox.jsx';
 
 const STATE = { late: 'late', soon: 'soon', ok: 'ok', done: 'ok' };
 const KINDS = ['j120_expiree', 'j120_45', 'evaluation_retard', 'pv_attendu'];
@@ -20,68 +19,118 @@ function Kpis({ board }) {
     </div>);
 }
 
-/** The chargé's one task list: deadlines of the next 30 days, critical dossiers, drafts to validate, dossiers outside the plan. */
+/** The chargé's one task list: critical dossiers, deadlines of the next 30 days, drafts to review (Amine's morning sweep
+ * included, with Retenir / Écarter on the row), dossiers outside the plan. The reminders sent today are one line below. */
 function Tasks({ board }) {
   const { t, lang, relD } = useApp();
   const [only, setOnly] = useState('all');
+  const [sweep, setSweep] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [dismissing, setDismissing] = useState(null);
+  const [reason, setReason] = useState('');
+  const loadSweep = useCallback(() => api('/api/sweep/latest').then(setSweep).catch(() => setSweep({ run: null, inbox: [] })), []);
+  useEffect(() => { loadSweep(); }, [loadSweep]);
+  useEffect(() => onLive(loadSweep), [loadSweep]);
+  const act = async fn => { setBusy(true); setError(null); try { await fn(); await loadSweep(); } catch (e) { setError(e.message); } finally { setBusy(false); } };
   const label = x => (lang === 'ar' ? x.label_ar : x.label_fr);
-  const items = useMemo(() => [
-    ...board.a_traiter.critiques.map(x => ({ key: `c${x.id}`, kind: 'crit', ref: x.ref, href: `#dossier/${x.id}`, text: x.reasons[0]?.detail,
-      days: x.reasons[0]?.days ?? 0, state: 'late', side: t('db_score', { n: x.score }) })),
-    ...board.echeancier.flatMap(w => w.items).map(x => ({ key: `e${x.dossier_id}-${x.rule_id}`, kind: 'ech', ref: x.ref, href: `#dossier/${x.dossier_id}`,
-      text: label(x), days: x.days, due: x.due, state: STATE[x.state] || '', cat: x.category })),
-    ...board.a_traiter.brouillons.map(d => ({ key: `d${d.id}`, kind: 'draft', ref: d.ref, href: `#dossier/${d.dossier_id}/documents`, text: d.label,
-      state: 'soon', side: t('db_draft_open') })),
-    ...board.non_programmes.map(x => ({ key: `n${x.ref}`, kind: 'np', ref: x.ref, href: `#planification/preparer/${encodeURIComponent(x.ref)}`, text: x.objet,
-      state: 'soon', side: t('db_np_act') })),
-  ].sort((a, b) => (a.days ?? 999) - (b.days ?? 999)), [board, lang]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const filters = [['all', 'tk_all', () => true], ['late', 'tk_late', x => x.state === 'late'], ['week', 'tk_week', x => x.kind === 'ech' && x.days >= 0 && x.days <= 7],
-    ['draft', 'tk_drafts', x => x.kind === 'draft'], ['np', 'tk_np', x => x.kind === 'np']];
-  const match = filters.find(([k]) => k === only)[2];
-  const shown = items.filter(match);
+  const draftName = d => (lang === 'ar' ? d.label_ar || d.label : d.label) || d.modele;
+  const day0 = new Date(`${board.updated_at.slice(0, 10)}T00:00:00`);
+
+  const items = useMemo(() => {
+    const seen = new Set(), out = [];
+    const add = x => { const k = x.kind === 'draft' ? `d${x.draftId}` : `${x.ref}|${x.text}`; if (!seen.has(k)) { seen.add(k); out.push(x); } };
+    board.a_traiter.critiques.forEach(x => add({ key: `c${x.id}`, kind: 'crit', ref: x.ref, href: `#dossier/${x.id}`, text: x.reasons[0]?.detail,
+      days: x.reasons[0]?.days ?? 0, state: 'late', side: t('db_score', { n: x.score }) }));
+    board.echeancier.flatMap(w => w.items).forEach(x => add({ key: `e${x.dossier_id}-${x.rule_id}`, kind: 'ech', ref: x.ref, href: `#dossier/${x.dossier_id}`,
+      text: label(x), days: x.days, due: x.due, state: STATE[x.state] || '', cat: x.category }));
+    (sweep?.inbox || []).forEach(s => add({ key: `s${s.draft_id}`, kind: 'draft', draftId: s.draft_id, sweep: true, ref: s.ref,
+      href: `#dossier/${s.dossier_id}/documents`, text: draftName(s), sub: [s.alert, s.left ? t('tk_left', { n: s.left }) : ''].filter(Boolean).join(' · '), due: s.due,
+      days: Math.round((new Date(`${s.due}T00:00:00`) - day0) / 864e5), state: 'soon' }));
+    board.a_traiter.brouillons.forEach(d => add({ key: `d${d.id}`, kind: 'draft', draftId: d.id, ref: d.ref, href: `#dossier/${d.dossier_id}/documents`,
+      text: draftName(d), state: 'soon' }));
+    board.non_programmes.forEach(x => add({ key: `n${x.ref}`, kind: 'np', ref: x.ref, href: `#planification/preparer/${encodeURIComponent(x.ref)}`,
+      text: x.objet, state: 'soon', side: t('db_np_act') }));
+    return out.sort((a, b) => (a.days ?? 999) - (b.days ?? 999));
+  }, [board, sweep, lang]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filters = [['all', 'tk_all', () => true], ['late', 'tk_late', x => x.state === 'late' || (x.days ?? 1) < 0],
+    ['week', 'tk_week', x => x.kind === 'ech' && x.days >= 0 && x.days <= 7], ['draft', 'tk_drafts', x => x.kind === 'draft'], ['np', 'tk_np', x => x.kind === 'np']];
+  const shown = items.filter(filters.find(([k]) => k === only)[2]);
+  const last = sweep?.run;
   return (
     <section className="panel" aria-labelledby="db-tasks">
-      <div className="panel-h"><h2 id="db-tasks">{t('tk_title')}</h2><span className="muted">{t('db_ech_sub')}</span></div>
+      <div className="panel-h"><h2 id="db-tasks">{t('tk_title')}</h2>
+        <button type="button" className="btn sm" style={{ marginInlineStart: 'auto' }} disabled={busy}
+          onClick={() => act(() => api('/api/sweep/run', {}))}><Icon name="redo" />{busy ? t('tk_running') : t('tk_run')}</button></div>
       <div className="chips" role="group" aria-label={t('tk_filter')}>
         {filters.map(([k, lab, fn]) => <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(k)}>
           {t(lab)}<b className="ct">{items.filter(fn).length}</b></button>)}
       </div>
+      {error && <p className="pad-t st late" role="alert">{error}</p>}
       {!shown.length ? <p className="muted pad">{t(only === 'all' ? 'db_todo_none' : 'tk_none')}</p> : (
-        <ul className="rows">{shown.map(x => (
-          <li key={x.key}><a href={x.href}>
-            <span className={`sw ${x.state}`} /><span className="ref">{x.ref}</span>
-            <span className="obj" dir="auto">{x.text}</span>
-            <span className="d">{x.days != null && <span className={`st ${x.state}`}>{relD(x.days)}</span>}
-              {x.due && <small className="muted" style={{ display: 'block' }}>{ddmm(x.due)}</small>}</span>
-            <span className="act">{x.cat ? <span className={`tag ${x.cat === 'interne' ? 'int' : 'legal'}`}>{t(`cat_${x.cat}`)}</span> : x.side}</span></a></li>))}</ul>)}
+        <ul className="tasks">{shown.map(x => (
+          <li key={x.key} className={`k-${x.kind}`}>
+            <span className={`sw ${x.state}`} aria-hidden="true" />
+            <a href={x.href} className="tk-main">
+              <span className="ref">{x.ref}</span>
+              <span className="tk-kind">{t(`tk_kind_${x.kind}`)}</span>
+              <span className="obj" dir="auto"><span className="tk-text">{x.text}</span>{x.sweep && <span className="tag ai">{t('tk_prepared')}</span>}
+                {x.sub && <small className="muted tk-sub">{x.sub}</small>}</span>
+            </a>
+            <span className="tk-when">{x.days != null && <span className={`st ${x.days < 0 ? 'late' : x.state}`}>{relD(x.days)}</span>}
+              {x.due && <small className="muted">{ddmm(x.due)}</small>}
+              {x.cat && <span className={`tag ${x.cat === 'interne' ? 'int' : 'legal'}`}>{t(`cat_${x.cat}`)}</span>}
+              {!x.due && !x.cat && x.side && <small className="muted">{x.side}</small>}</span>
+            {x.sweep && <span className="tk-acts">
+              {dismissing === x.draftId ? <>
+                <input className="input" style={{ height: 30 }} placeholder={t('tk_reason')} aria-label={t('tk_reason')} value={reason} onChange={e => setReason(e.target.value)} />
+                <button type="button" className="btn sm" disabled={busy}
+                  onClick={() => act(async () => { await api(`/api/drafts/${x.draftId}/dismiss`, { reason: reason || null }); setDismissing(null); setReason(''); })}>{t('tk_confirm')}</button>
+                <button type="button" className="btn sm ghost" onClick={() => setDismissing(null)}>{t('tk_cancel')}</button></>
+                : <>
+                <button type="button" className="btn sm primary" disabled={busy} onClick={() => act(() => api(`/api/drafts/${x.draftId}/approve`, {}))}><Icon name="check" />{t('tk_retain')}</button>
+                <button type="button" className="btn sm ghost" disabled={busy} onClick={() => setDismissing(x.draftId)}>{t('tk_dismiss')}</button></>}
+            </span>}
+          </li>))}</ul>)}
+      {last && <details className="pad tk-trace">
+        <summary className="muted">{t('tk_trace')} · {t('tk_last', { d: dmy(last.today), h: last.started_at.slice(11, 16), n: last.drafts.length })}</summary>
+        <ol>{last.steps.map((step, i) => (
+          <li key={i}><span className={`tag ${step.kind === 'brouillon' ? 'legal' : step.kind === 'manuel' ? 'int' : ''}`}>{step.kind}</span>{' '}
+            {step.dossier && <b>{step.dossier} · </b>}<span dir="auto">{step.detail}</span></li>))}</ol>
+      </details>}
+      <Reminders board={board} />
+      <p className="muted pad note">{t('tk_human')}</p>
     </section>);
 }
 
-function Alarms({ board }) {
+/** The reminders sent today in one line; their list and « Tester les canaux » open on demand. */
+function Reminders({ board }) {
   const { t } = useApp();
   const [test, setTest] = useState(null);
+  const c = board.alarmes.counts;
   const testChannels = () => api('/api/canaux/test', { user: 'S. Ben Ali' })
     .then(r => setTest(t('db_test_ok', { n: r.delivered.length, s: r.delivered.map(d => `${d.canal} : ${t(`al_${d.status}`)}`).join(', ') })))
     .catch(e => setTest(e.message));
   return (
-    <section className="panel" aria-labelledby="db-al">
-      <div className="panel-h"><h2 id="db-al">{t('db_alarms')}</h2>
-        <button type="button" className="btn sm" style={{ marginInlineStart: 'auto' }} onClick={testChannels}><Icon name="info" />{t('db_test')}</button></div>
-      <p className="muted pad-t">{['sent', 'queued', 'failed', 'preview'].map(s => `${t(`al_${s}`)} ${board.alarmes.counts[s]}`).join(' · ')}</p>
-      {test && <p className="pad-t" role="status">{test}</p>}
-      {!board.alarmes.items.length ? <p className="muted pad">{t('db_alarms_none')}</p>
+    <details className="pad tk-rem">
+      <summary className="muted">{t('tk_reminders', { q: c.queued, s: c.sent, f: c.failed, p: c.preview })}</summary>
+      <div className="tk-rem-b">
+        <button type="button" className="btn sm" onClick={testChannels}><Icon name="info" />{t('db_test')}</button>
+        {test && <span role="status">{test}</span>}
+      </div>
+      {!board.alarmes.items.length ? <p className="muted">{t('db_alarms_none')}</p>
         : <ul className="dls">{board.alarmes.items.map(a => (
           <li key={a.id}><span className={`sw ${a.status === 'failed' ? 'late' : a.status === 'sent' ? 'ok' : 'soon'}`} />
             <span><b>{a.canal === 'sms' ? 'SMS' : t('db_email')} · {a.level}</b><small dir="auto">{a.subject}</small></span>
             <span className="st">{t(`al_${a.status}`)} · {t(`own_${a.role}`)}</span></li>))}</ul>}
-      <p className="muted pad note">{t('db_alarms_note')}</p>
-    </section>);
+      <p className="muted note">{t('db_alarms_note')}</p>
+    </details>);
 }
 
 /** Planned openings against launched procedures, per month (the plan's execution). One axis, two series, a legend. */
-function PlanChart({ months, lignes }) {
-  const { t, pf } = useApp();
-  const idOf = ref => pf?.items.find(i => i.ref === ref)?.id;
+function PlanChart({ months }) {
+  const { t } = useApp();
   const [tip, setTip] = useState(null);
   if (!months.length) return <section className="panel"><div className="panel-h"><h2>{t('db_plan_title')}</h2></div><p className="muted pad">{t('db_plan_none')}</p></section>;
   const max = Math.max(1, ...months.map(m => Math.max(m.prevues, m.lancees)));
@@ -112,14 +161,6 @@ function PlanChart({ months, lignes }) {
         <table className="data"><thead><tr><th>{t('ch_month')}</th><th className="num">{t('ch_planned')}</th><th className="num">{t('ch_launched')}</th></tr></thead>
           <tbody>{months.map(m => <tr key={m.mois}><td>{m.mois.slice(5)}/{m.mois.slice(0, 4)}</td><td className="num">{m.prevues}</td><td className="num">{m.lancees}</td></tr>)}</tbody></table>
       </details>
-      {lignes.some(l => l.slippage_days > 0) && <>
-        <h3 className="sub-h">{t('ch_slips')}</h3>
-        <ul className="rows">{lignes.filter(l => l.slippage_days > 0).slice(0, 5).map(l => (
-          <li key={l.numero}><a href={idOf(l.dossier_ref) ? `#dossier/${idOf(l.dossier_ref)}` : '#planification/plan'}>
-            <span className={`sw ${l.slippage_days > 30 ? 'late' : 'soon'}`} /><span className="ref">{l.dossier_ref || `L${l.numero}`}</span>
-            <span className="obj" dir="auto">{l.objet}</span>
-            <span className="d"><span className={`st ${l.slippage_days > 30 ? 'late' : 'soon'}`}>{t('db_slip', { n: l.slippage_days })}</span></span>
-            <span className="act">{t(l.launched ? 'db_launched' : 'db_not_launched')}</span></a></li>))}</ul></>}
     </section>);
 }
 
@@ -207,12 +248,9 @@ export default function Dashboard() {
       {dg ? (
         <div className="twocol">
           <div className="stackcol"><Priorities /></div>
-          <div className="stackcol"><PlanChart months={board.plan_execution.mois} lignes={board.plan_execution.lignes} /><Simulation /></div>
+          <div className="stackcol"><PlanChart months={board.plan_execution.mois} /><Simulation /></div>
         </div>
       ) : (
-        <div className="twocol">
-          <div className="stackcol"><Tasks board={board} /></div>
-          <div className="stackcol"><SweepInbox /><Alarms board={board} /></div>
-        </div>)}
+        <div className="single"><Tasks board={board} /></div>)}
     </div>);
 }

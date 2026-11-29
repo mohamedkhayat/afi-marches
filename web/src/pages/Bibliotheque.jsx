@@ -19,6 +19,33 @@ const TEXT = {
     kinds: { circulaire: 'منشور', ccag: 'كراس الشروط الإدارية العامة', note_interne: 'مذكرة داخلية', decret: 'أمر', autre: 'آخر' } },
 };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+const BROWSE = { fr: { browse: 'Parcourir le décret', browseSub: 'titres, chapitres et sections du décret ; ouvrez un article pour le lire',
+  addOpen: 'Ajouter un texte (administrateur juridique)', results: 'Résultats pour « {q} »', back: 'Revenir au sommaire' },
+  ar: { browse: 'تصفح الأمر', browseSub: 'عناوين الأمر وأبوابه وأقسامه؛ افتح فصلا لقراءته', addOpen: 'إضافة نص (المسؤول القانوني)',
+    results: 'نتائج «{q}»', back: 'العودة إلى الفهرس' } };
+
+/** The decree's own table of contents (data/legal/toc.json): titres › chapitres › sections, then the articles. */
+function TocNode({ node, x, lang, depth }) {
+  const [article, setArticle] = useState(null);
+  const [error, setError] = useState(null);
+  if (node.article) {
+    const n = node.article.split('/art')[1];
+    const open = () => (article ? setArticle(null) : api(`/api/legal/articles/${node.article}`).then(setArticle).catch(e => setError(e.message)));
+    return (
+      <li className="toc-art">
+        <button type="button" className="toc-a" aria-expanded={!!article} onClick={open}>
+          <b>{lang === 'ar' ? `الفصل ${n}` : `Art. ${n}`}</b><span className="muted" dir="auto">{lang === 'ar' ? node.start_ar || node.start_fr : node.start_fr}</span></button>
+        {error && <small className="st late">{error}</small>}
+        {article && <ul className="dls toc-read"><Article a={article} x={x} lang={lang} /></ul>}
+      </li>);
+  }
+  return (
+    <li className="toc-node"><details open={depth === 0 && false}>
+      <summary dir="auto">{lang === 'ar' ? node.title_ar || node.title_fr : node.title_fr}<small className="muted"> · {count(node)}</small></summary>
+      <ul>{(node.children || []).map((c, i) => <TocNode key={c.id || c.article || i} node={c} x={x} lang={lang} depth={depth + 1} />)}</ul>
+    </details></li>);
+}
+const count = n => (n.article ? 1 : (n.children || []).reduce((s, c) => s + count(c), 0));
 
 function Article({ a, x, lang }) {
   const [open, setOpen] = useState(false);
@@ -49,6 +76,10 @@ export default function Bibliotheque() {
   const [res, setRes] = useState(null);
   const [error, setError] = useState(null);
   const [form, setForm] = useState({ kind: 'circulaire', title: '', reference: '', date_effet: '', url: '', text: '' });
+  const [toc, setToc] = useState(null);
+  const [asked, setAsked] = useState('');
+  const b = BROWSE[lang] || BROWSE.fr;
+  useEffect(() => { api('/api/legal/toc').then(setToc).catch(e => setError(e.message)); }, []);
   const search = useCallback(query => api(`/api/library?q=${encodeURIComponent(query)}`).then(setRes).catch(e => setError(e.message)), []);
   useEffect(() => { search(''); }, [search]);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
@@ -61,23 +92,28 @@ export default function Bibliotheque() {
     <div className="dz">
       <Crumb>{[<span key="b">{x.title}</span>]}</Crumb>
       <div className="pagehead"><h1>{x.title}</h1><p>{x.sub}</p></div>
-      <form onSubmit={e => { e.preventDefault(); search(q); }} style={{ display: 'flex', gap: 8, maxWidth: 640, marginBottom: 14 }}>
+      <form onSubmit={e => { e.preventDefault(); search(q); setAsked(q); }} style={{ display: 'flex', gap: 8, maxWidth: 640, marginBottom: 14 }}>
         <label className="fsearch" style={{ flex: 1 }}><Icon name="search" /><span className="sr">{x.ph}</span>
           <input type="search" dir="auto" placeholder={x.ph} value={q} onChange={e => setQ(e.target.value)} /></label>
         <button type="submit" className="btn primary">{x.go}</button>
       </form>
       {error && <div className="disc"><Icon name="info" /><span>{error}</span></div>}
       <div className="stackcol">
-        {res && q && <section className="panel"><div className="panel-h"><h2>{x.arts}</h2><span className="ct">{res.articles.length}</span></div>
+        {res && asked && <section className="panel"><div className="panel-h"><h2>{fill(b.results, { q: asked })}</h2><span className="ct">{res.articles.length}</span>
+          <button type="button" className="btn sm ghost" style={{ marginInlineStart: 'auto' }} onClick={() => { setQ(''); setAsked(''); search(''); }}>{b.back}</button></div>
           {!res.articles.length ? <p className="muted" style={{ padding: '0 16px 14px' }}>{x.none}</p>
             : <ul className="dls" style={{ padding: '0 16px' }}>{res.articles.map(a => <Article key={a.id} a={a} x={x} lang={lang} />)}</ul>}</section>}
+        {!asked && <section className="panel" aria-labelledby="toc-h"><div className="panel-h"><h2 id="toc-h">{b.browse}</h2><span className="muted">{b.browseSub}</span></div>
+          {!toc ? <p className="muted pad">…</p> : <ul className="toc">{toc.children.map(c => <TocNode key={c.id} node={c} x={x} lang={lang} depth={0} />)}</ul>}
+        </section>}
         <section className="panel"><div className="panel-h"><h2>{x.texts}</h2><span className="ct">{res?.texts.length ?? 0}</span></div>
           <ul className="dls" style={{ padding: '0 16px' }}>{(res?.texts || []).map(t => (
             <li key={t.id} style={{ display: 'block', padding: '8px 0' }}><b dir="auto">{x.kinds[t.kind]} · {t.title}</b>
               <small className="muted" style={{ display: 'block' }}>{t.reference ? `${t.reference} · ` : ''}{t.date_effet ? `${fill(x.since, { d: dmy(t.date_effet) })} · ` : ''}{fill(x.added, { a: t.added_by, d: dmy(t.added_at.slice(0, 10)) })}
                 {t.url && <> · <a href={t.url} target="_blank" rel="noopener noreferrer">{x.src}</a></>}</small>
               <p dir="auto" style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}>{t.text.slice(0, 600)}{t.text.length > 600 ? '…' : ''}</p></li>))}</ul>
-          <form onSubmit={add} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 8, padding: '10px 16px 14px' }}>
+          <details className="pad"><summary className="btn sm">{b.addOpen}</summary>
+          <form onSubmit={add} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 8, paddingTop: 12 }}>
             <label className="field"><span>{x.kind}</span><select className="input" value={form.kind} onChange={set('kind')}>
               {Object.entries(x.kinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label className="field" style={{ gridColumn: 'span 2' }}><span>{x.ttl}</span><input className="input" dir="auto" required minLength={3} value={form.title} onChange={set('title')} /></label>
@@ -86,7 +122,7 @@ export default function Bibliotheque() {
             <label className="field"><span>{x.url}</span><input className="input" type="url" value={form.url} onChange={set('url')} /></label>
             <label className="field" style={{ gridColumn: '1/-1' }}><span>{x.body}</span><textarea className="input" dir="auto" rows={4} required minLength={10} value={form.text} onChange={set('text')} /></label>
             <button type="submit" className="btn sm primary" style={{ justifySelf: 'start' }}>{x.add}</button>
-          </form>
+          </form></details>
         </section>
       </div>
     </div>);

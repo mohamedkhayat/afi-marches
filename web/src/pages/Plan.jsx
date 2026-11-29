@@ -13,6 +13,7 @@ export default function PlanAnnuel() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [year, setYear] = useState(null);  // null: the app's year
+  const [view, setView] = useState('tl');  // the lines as a timeline (default) or a table
   const load = useCallback(() => api(`/api/plan${year ? `?year=${year}` : ''}`).then(d => { setData(d); setError(null); }).catch(e => setError(e.message)), [year]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => onLive(ev => { if (ev.type === 'plan' || ev.type === 'dossier') load(); }), [load]);
@@ -24,23 +25,25 @@ export default function PlanAnnuel() {
   const slip = Object.fromEntries(data.execution.map(r => [r.numero, r]));
   return (
     <>
-      <div className="cart">
-        <div><h2 className="cart-h">{t('pl_title', { y: data.year })}</h2>
-          <div className="seg" role="group" aria-label={t('pl_year')} style={{ margin: '6px 0' }}>
-            {[Number(todayIso.slice(0, 4)), Number(todayIso.slice(0, 4)) + 1].map(y => (
-              <button key={y} type="button" aria-pressed={data.year === y} onClick={() => setYear(y)}>{y}</button>))}
-          </div>
-          <div className="sub">{current ? t('pl_current', { r: current.revision, v: dmy(current.validated_on), p: current.published_on ? dmy(current.published_on) : t('pl_unpub') }) : t('pl_none')}</div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-            {current && <a className="btn sm" href={`/api/plan/versions/${current.id}/export`} download><Icon name="down" />{t('pl_export')}</a>}
-            {!draft && <button type="button" className="btn sm" onClick={() => act(api('/api/plan/revisions', { year: data.year, reason: t('pl_reason_default') }))}><Icon name="edit" />{t('pl_open')}</button>}
-            <ImportPlan t={t} year={data.year} act={act} />
-          </div></div>
-        {data.echeances.map(e => (
-          <div key={e.rule_id}><div className="k"><small>{e.label_fr}</small>
-            <span className={`n ${e.state === 'late' ? 'late' : e.state === 'done' ? '' : 'soon'}`} style={{ fontSize: 18 }}>{dmy(e.due)}</span>
-            <small className="muted">{e.source}</small></div></div>))}
-      </div>
+      <section className="panel plan-head" aria-labelledby="pl-head">
+        <div className="ph-main">
+          <div className="ph-title"><h2 id="pl-head">{t('pl_title', { y: data.year })}</h2>
+            <div className="seg" role="group" aria-label={t('pl_year')}>
+              {[Number(todayIso.slice(0, 4)), Number(todayIso.slice(0, 4)) + 1].map(y => (
+                <button key={y} type="button" aria-pressed={data.year === y} onClick={() => setYear(y)}>{y}</button>))}
+            </div></div>
+          <p className="muted">{current ? t('pl_current', { r: current.revision, v: dmy(current.validated_on), p: current.published_on ? dmy(current.published_on) : t('pl_unpub') }) : t('pl_none')}</p>
+        </div>
+        <div className="ph-acts" role="group" aria-label={t('pl_actions')}>
+          {current && <a className="btn sm" href={`/api/plan/versions/${current.id}/export`} download><Icon name="down" />{t('pl_export')}</a>}
+          {!draft && <button type="button" className="btn sm" onClick={() => act(api('/api/plan/revisions', { year: data.year, reason: t('pl_reason_default') }))}><Icon name="edit" />{t('pl_open')}</button>}
+          <ImportPlan t={t} year={data.year} act={act} />
+        </div>
+        {data.echeances.length > 0 && <ul className="ph-dates">{data.echeances.map(e => (
+          <li key={e.rule_id}><small>{e.label_fr}</small>
+            <b className={`st ${e.state === 'late' ? 'late' : e.state === 'done' ? 'ok' : 'soon'}`}>{dmy(e.due)}</b>
+            <small className="muted">{e.source}</small></li>))}</ul>}
+      </section>
       {error && <div className="disc" style={{ marginTop: 14 }}><Icon name="info" /><span>{error}</span></div>}
       {!!data.warnings.length && <details className="disc warns" style={{ marginTop: 14 }}>
         <summary><Icon name="info" /><b>{t('pl_warns', { n: data.warnings.length })}</b></summary>
@@ -48,8 +51,12 @@ export default function PlanAnnuel() {
       <div className="stackcol plan-col">
           {draft && <DraftPanel t={t} data={data} draft={draft} diff={diff} act={act} role={role} />}
           <section className="panel" aria-labelledby="pl-lines">
-            <div className="panel-h"><h2 id="pl-lines">{t(draft ? 'pl_lines_draft' : 'pl_lines', { r: (draft || current)?.revision ?? 0 })}</h2>
-              <span className="muted">{lines.length}</span></div>
+            <div className="panel-h"><h2 id="pl-lines">{t(draft ? 'pl_lines_draft' : 'pl_lines', { r: (draft || current)?.revision ?? 0 })} <span className="muted">· {lines.length}</span></h2>
+              <div className="seg" role="group" aria-label={t('pl_view')} style={{ marginInlineStart: 'auto' }}>
+                {[['tl', 'pl_v_tl'], ['tab', 'pl_v_tab']].map(([k, label]) => (
+                  <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>{t(label)}</button>))}
+              </div></div>
+            {view === 'tl' ? <Timeline t={t} rows={data.execution} todayIso={todayIso} /> : (
             <div style={{ overflowX: 'auto' }}>
               <table className="data"><thead><tr><th>N°</th><th>{t('pl_objet')}</th><th>{t('pl_type')}</th><th>{t('pl_cost')}</th>
                 <th>{t('pl_fin')}</th><th>{t('pl_pub')}</th><th>{t('pl_open_d')}</th><th>{t('pl_dossier')}</th><th>{t('pl_slip')}</th></tr></thead>
@@ -61,7 +68,7 @@ export default function PlanAnnuel() {
                       <button type="button" className="btn sm" onClick={() => api(`/api/plan/lignes/${l.id}/dossier`, {}).then(load)}>{t('pl_link_ok')}</button></>}</td>
                     <td>{slip[l.numero]?.slippage_days > 0 ? <span className={`st ${slip[l.numero].slippage_days > 30 ? 'late' : 'soon'}`}>
                       {t('db_slip', { n: slip[l.numero].slippage_days })}</span> : '—'}</td></tr>))}</tbody></table>
-            </div>
+            </div>)}
           </section>
           <section className="panel" aria-labelledby="pl-revs">
             <div className="panel-h"><h2 id="pl-revs">{t('pl_revs')}</h2></div>
@@ -75,7 +82,6 @@ export default function PlanAnnuel() {
                 {v.status === 'validé' && !v.published_on && <PublishForm t={t} version={v} act={act} min={v.validated_on} max={todayIso} />}
               </li>))}</ul>
           </section>
-          <Timeline t={t} rows={data.execution} todayIso={todayIso} />
       </div>
     </>);
 }
@@ -122,8 +128,8 @@ function Timeline({ t, rows, todayIso }) {
     setTip({ left: e.clientX - box.left, top: e.clientY - box.top, row, m });
   };
   return (
-    <section className="panel" aria-labelledby="pl-tl">
-      <div className="panel-h"><h2 id="pl-tl">{t('pl_tl')}</h2>
+    <>
+      <div className="tl-bar">
         <span className="tl-filters">
           <select className="input" aria-label={t('pl_type')} value={type} onChange={e => setType(e.target.value)}>
             <option value="">{t('pl_type')} : {t('pl_tl_all')}</option>{types.map(v => <option key={v}>{v}</option>)}</select>
@@ -181,7 +187,7 @@ function Timeline({ t, rows, todayIso }) {
             {MILESTONES.map(m => <td key={m}>{dmy(r.jalons?.[m])}{r.reels?.[m] && <small className="muted" style={{ display: 'block' }}>{t('tl_real')} {dmy(r.reels[m])}</small>}</td>)}</tr>)}</tbody>
         </table></div>
       </details>
-    </section>);
+    </>);
 }
 
 

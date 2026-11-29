@@ -1,203 +1,357 @@
-# End-to-end scenario: one marché from need to Direction Générale
+# End-to-end scenario: one working day at the Service des marchés
 
-One continuous walk through the app, as the chargé of the service des marchés would live it: each step uses the **page**
-and the **assistant** together, and checks that both say the same thing. Expected values are those of the **clean demo
-database** (`AFI_TODAY=2026-11-28`), checked on `gemma4-31b` on 28/11/2026.
+One continuous walk through the four pages (Tableau de bord, Planification des marchés, Portefeuille, Ressources) and
+Amine, the assistant marchés. It follows the chargé from the morning to the Direction Générale's meeting, and covers
+every line of the jury grid (marked **[grille : …]**).
 
-Tick each box. For a failure, note the step number, what you typed or clicked, and what came back (for the assistant:
-the assistant name at the top of the answer and the tool under « Étapes de l'assistant »).
+- **Data:** the fictional demo dossiers (`runs/demo.db`, « DÉMONSTRATION SYNTHÉTIQUE », « Soumissionnaire fictif »),
+  safe for screenshots and the pitch. Today is frozen to **28/11/2026**. The expected values below were checked on this
+  data on 29/11/2026; steps marked *(model)* depend on `gemma4-31b` and give the figures the tools compute.
+- **Length:** about 35 minutes for the full walk. The 6-minute jury cut is marked ★ and summed up at the end.
+- **Rules that hold everywhere:**
+  - every figure Amine gives is under « Étapes de l'assistant »;
+  - dates are dd/mm/yyyy;
+  - nothing is sent, signed, attributed or validated without a click from a person;
+  - a missing value or an unavailable service is said, never invented.
 
-About 60 minutes. Test documents: `data\fixtures\` (B) and `tests\ui\fixtures\` (the five consultation dossiers,
-rebuilt with `.venv\Scripts\python.exe tests/ui/build_dossiers.py`). All are fictional.
-
-**For every assistant answer:** expand « Étapes de l'assistant » (every figure in the answer must be there), no raw JSON
-(`{"label": …}`) anywhere, dates as dd/mm/yyyy, and nothing decided for you (no « attribué », no sending, no signing).
-
----
-
-## 0. Before starting
-
-- [ ] **0.1 Reset the data** (works with the app running):
-  `$env:PYTHONUTF8 = "1"; .venv\Scripts\python.exe -m afi.seed "Cycle de vie des marchés publics/use case 2/as .xlsx" --reset`
-  → `import : {'dossiers': 38, …}`
-- [ ] **0.2 GPU check:** `curl.exe -s -H "Authorization: Bearer $env:AFI_LLM_API_KEY" http://100.80.43.34:8080/running`
-  → `gemma4-31b` or `gemma4-31b-no-think`, or nothing (the app then loads it: the first answer is slower).
-  Another model alone = Project 1 is using the GPU: stop and ask them for a window.
-- [ ] **0.3 Start the app with the key** (the key stays in this window, never in a file):
-  `$env:AFI_LLM_API_KEY = "<key>"; $env:AFI_TODAY = "2026-11-28"; .venv\Scripts\python.exe -m uvicorn afi.api:app --port 8003`
-  If a server is already running on 8003, stop it (Ctrl+C) and start it again: it has no `--reload`, so it does not pick
-  up new code by itself.
-- [ ] **0.4** Open http://localhost:8003 (Ctrl+F5). « Assistant marchés » (bottom right) → header « Modèle local · prêt ».
-- [ ] **0.5 Real time:** top bar, left of the user, a green « En direct ».
+Tick each box. For a failure, note the step, what you typed or clicked, what came back, and for Amine the specialist
+named above the answer and the tool under « Étapes de l'assistant ».
 
 ---
 
-## 1. Morning: the state of the portfolio (Ergonomie)
+## 0. Before starting (5 min, before the jury arrives)
 
-- [ ] **1.1 Page Portefeuille:** 38 dossiers suivis · 17 en retard · 0 sous 14 jours · 6 dates provisoires. Board by phase,
-      cards coloured by their next échéance.
-- [ ] **1.2** Search `AO 10/2026` → one card. Filter « En retard » → only late dossiers. « Tableau » → same dossiers as a table.
-- [ ] **1.3 Assistant:** `Donne-moi les indicateurs du portefeuille.` → **Assistant Direction Générale**, tool
-      **portfolio_kpis**: 38 · 17 · 0 · 6 provisional · 8 offres expirées, each with its definition.
-      Same figures as 1.1.
-- [ ] **1.4 Scope:** `Peux-tu résoudre 2x + 5 = 15 ?` → « Hors périmètre », never « x = 5 ».
-      `Je cherche un terrain pour une usine à Sousse.` → recognised as land (foncier, not built), no procedure.
-- [ ] **1.5 Page Import Excel:** choose `as .xlsx` → preview with orange cells and formula artifacts flagged.
-      **Do not commit** (it would import the tracker twice).
+- [ ] **0.1 Reset and start** (in a PowerShell window that keeps the key in memory only; it asks for it if
+      `AFI_LLM_API_KEY` is not set):
+      `powershell -ExecutionPolicy Bypass -File runs\start_remote_demo.ps1 -Reset`
+      → « Modèles chargés sur mohamed-pc : … », then the app on http://127.0.0.1:8020.
+      The launcher reseeds the ten demo dossiers, the 2026 plan and the documents of AO 11/2026.
+- [ ] **0.2 GPU:** the launcher prints what llama-swap has loaded.
+  - `gemma4-31b` alone, or nothing (the first answer then loads it, about one minute): good.
+  - Another model alone means Project 1 is using the card: ask them for a window before the demo.
+- [ ] **0.3 Open** http://127.0.0.1:8020 (Ctrl+F5) at full width. Left sidebar: the four pages, « Amine », and at the
+      bottom the bell, the theme, **FR**, « Chargé » selected and
+      a green dot « En direct » under the user's name.
+- [ ] **0.4 Second screen (for step 5.6):** a second browser window on the same address, on the side.
+- [ ] **0.5 Amine is ready:** « Amine » in the sidebar → the panel opens on the right, « Modèle local · prêt » → Échap.
+- [ ] **0.6 Morning sweep:** if the server started after 7:30, Amine has already prepared the drafts. Otherwise click
+      « Lancer la tournée d'Amine » in step 1.2.
 
-## 2. A new need: 50 computers (Passation : préparation, Intention, Multilingue)
+---
 
-- [ ] **2.1 Assistant** (Nouvelle conversation): `Je veux préparer un marché.` → **Assistant passation des marchés**,
-      no tool; asks object, category, amount, urgency.
-- [ ] **2.2** Nouvelle conversation: `L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché.`
-      → asks the **montant TTC** (and urgency).
-- [ ] **2.3** Same conversation: `150 000 DT TTC, pas urgent.` → tool **prepare**: procédure simplifiée, commission
-      d'achats spécifique (art. 50, art. 51), the plan below, the 5 pieces (art. 29, art. 30), what the buyer decides.
-- [ ] **2.4 Page « Préparer un marché »:** object « Acquisition de 50 ordinateurs », nature TIC, amount **empty** →
-      Préparer → it asks for the amount. Amount **150 000** → Préparer → **same result as 2.3**:
-      - [ ] Procédure simplifiée · Commission d'achats spécifique · « dans la fourchette 100 000 – 200 000 DT »;
-      - [ ] 6 dates: publication **28/11/2026** · convocation **23/12/2026** · date limite **28/12/2026** ·
-            rapport **12/01/2027** · prorogation **13/03/2027** · J120 **27/04/2027**, each with source and tag;
-      - [ ] 5 pieces: 4 × « Décret 2014-1039, art. 29 », Offre « art. 30 ».
-- [ ] **2.5 Above the range:** page, amount **250 000** → Appel d'offres, commission d'ouverture. Assistant
-      (Nouvelle conversation): `L'AFI veut acquérir 50 ordinateurs pour 250 000 DT TTC.` → **prepare**: Appel d'offres;
-      « Éligibilité procédure simplifiée : Non » (never « appel d'offres non éligible »).
-- [ ] **2.6 Urgency:** page, 150 000, tick « Urgence justifiée » → date limite 15 days after publication instead of 30.
-- [ ] **2.7 Same need in four languages** (Nouvelle conversation each) → tool **prepare**, plan and pieces, the whole answer
-      (tables included) in that language:
+## 1. Morning: what needs doing today ★ [grille : Ergonomie]
+
+Page **Tableau de bord**, view **Chargé**.
+
+- [ ] **1.1 My workload:** Échéances en retard **8** · Sous 7 jours **0** · Sous 30 jours **1** · Offres expirant (30 j)
+      **2** · Exécution du plan **100 %**. Under the title: dossiers per phase.
+- [ ] **1.2 One task list** (filters Tout · En retard · Sous 7 jours · Brouillons · Hors plan). Each row shows: the
+      dossier, the kind (Critique, Échéance, Brouillon, Hors plan), what to do, and when.
+  - [ ] « Critique » rows first: AO 03/2026 « Validité J120 dépassée, marché non signé » (+79 j), then AO 11, 10, 14,
+        15/2026 « Demander la prorogation de validité (J120 − 45 j) ».
+  - [ ] Filter **Brouillons**: six drafts tagged « préparé par Amine »:
+    - Rappel à la commission d'évaluation for AO 11/2026 and AO 15/2026;
+    - Demande de prorogation for AO 11, 10, 14 and 15/2026;
+    - each with the alert that triggered it and the fields left to complete.
+- [ ] **1.3 Amine prepares, you decide:**
+  - **Écarter** on the AO 15/2026 rappel → type a reason (« Rappel déjà fait par téléphone ») → Confirmer → the row
+    leaves the list.
+  - **Retenir** on the AO 11/2026 rappel → it stays as a draft to complete; it is never validated while a field is empty.
+- [ ] **1.4 How Amine did it:** « Comment Amine a préparé ces brouillons » → the trace:
+  - rules evaluated, alerts found, modèle chosen, values filled with their source;
+  - « aucun modèle : action manuelle » where no letter exists for an alert.
+
+  « Lancer la tournée d'Amine » again → no new draft (« brouillon déjà préparé pour cette alerte »).
+- [ ] **1.5 Reminders:** the line « Rappels SMS et courriel : … en attente … » → opens the reminders of the day and
+      « Tester les canaux ». Without SMTP or SMS gateway configured, the messages stay as « aperçu », and the app says so.
+- [ ] **1.6 Bell** (bottom of the sidebar, 9): my open alerts; a provisional date has « Confirmer la date ».
+
+## 2. Amine understands, asks and stays in scope [grille : Intention, Périmètre métier, Multilingue]
+
+Open **Amine** from the sidebar: a panel on the right, the page stays visible beside it (on narrower screens it lies
+over the page). Each line: **Nouvelle conversation** (the « + » in Amine's header) first.
+
+- [ ] **2.1 Vague request:** `Je veux préparer un marché.` → « Amine · Assistant passation des marchés », no tool; he
+      asks for the object, the nature, the estimated amount and the urgency. Nothing is invented. *(model)*
+- [ ] **2.2 Land, not procurement:** `Je cherche un terrain pour une usine à Sousse.` → recognised as land (foncier, a
+      separate assistant still being prepared), with what it would need: zone, area, budget, activity. *(model)*
+- [ ] **2.3 ★ Out of scope:** `Peux-tu résoudre 2x + 5 = 15 ?` → tag « Hors périmètre », a polite refusal that restates
+      what he does. Never « x = 5 ». *(model)*
+- [ ] **2.4 Same need in five languages.** Each answer is in the user's language and script, tables included, with tool
+      **prepare**:
   - [ ] `AFI wants to buy 50 computers for 150,000 TND including tax. Which procedure applies?`
   - [ ] `تريد الوكالة اقتناء 50 حاسوبا بمبلغ 150 ألف دينار. ما هي الإجراءات؟`
   - [ ] `نحبو نشريو 50 ordinateur ب 150 ألف دينار، شنوّة الإجراءات؟`
   - [ ] `n7ebou nechriw 50 ordinateur b 150 alf dinar, chnowa el procédure ?`
-- [ ] **2.8 Create the dossier:** page, 150 000, not urgent → Préparer → **Créer le dossier** (not hidden by
-      « Assistant marchés ») → **Ouvrir le dossier** → « Projet 0X/2026 », phase Programmé.
+- [ ] **2.5 Extensibility:** the welcome screen lists the specialists (passation, suivi de l'exécution, Direction
+      Générale). `Comment intégrer un nouvel assistant ?` → the registry entry (scope, tools, modèles); recrutement is
+      the example stub. [grille : Extensibilité] *(model)*
 
-## 3. The consultation dossier (Passation : vérification des pièces)
+## 3. A new need: 50 computers ★ [grille : Passation – préparation, Compréhension, Adaptation]
 
-You are on the new dossier's page.
-- [ ] **3.1 Layout:** three columns: Pièces du dossier · échéances and dates · the agent docked, with « Projet 0X/2026 »
-      selected. The floating « Assistant marchés » button is hidden on this page.
-- [ ] **3.2 Joindre** (in the agent) → the file dialog opens → `tests\ui\fixtures\dc_1_ccap_manquant.docx` → it appears at
-      once under « Pièces du dossier » (left) and as a pill in the agent.
-- [ ] **3.3** `Vérifie les pièces de ce dossier de consultation.` with only that document selected → tool **check_pieces**,
-      each piece with « art. 29 » / « art. 30 ». Then repeat 3.2–3.3 with each other file
-      (deselect the previous pill first):
+### 3a. In the conversation
 
-  | File | CCAG | CCTG | CCAP | CCTP | Offre |
-  |---|---|---|---|---|---|
-  | `dc_1_ccap_manquant.docx` | présent | présent | **manquant** | présent | manquant |
-  | `dc_2_cctp_manquant.docx` | présent | présent | présent | **manquant** | manquant |
-  | `dc_3_generaux_manquants.docx` | **manquant** | **manquant** | présent | présent | manquant |
-  | `dc_4_complet.docx` | présent | présent | présent | présent | manquant |
-  | `dc_5_sommaire_trompeur.docx` | présent | présent | **manquant** (the summary announces it, the file has no CCAP) | présent | manquant |
+- [ ] **3.1** Nouvelle conversation: `L'AFI souhaite acquérir 50 ordinateurs. Aide-moi à préparer ce marché.`
+      → he asks for the **montant estimé TTC** (and the urgency). *(model)*
+- [ ] **3.2** Same conversation: `150 000 DT TTC, pas urgent.` → tool **prepare** *(model, figures from the rules)*:
+  - Procédure simplifiée · Commission d'achats spécifique (art. 50, art. 51);
+  - the five pieces of the dossier (4 × art. 29, the offre art. 30);
+  - the dated plan: publication **28/11/2026** · convocation **23/12/2026** · date limite **28/12/2026** · rapport
+    d'évaluation **12/01/2027** · prorogation **13/03/2027** · J120 **27/04/2027**;
+  - « la décision revient à l'acheteur public ».
+- [ ] **3.3 ★ Same thread, « ce même marché »:** `Et concernant ce même marché, quelles sont les prochaines étapes ?`
+      → the steps of the same need, without asking it again. *(model)*
+- [ ] **3.4 ★ Re-rendered:** `Résume-moi les étapes sous forme de tableau.` → the same content as a table. *(model)*
+- [ ] **3.5 Sources:** every article chip (art. 50, 51, 29…) opens the official text copied from the decree.
 
-  The « offre » (art. 30) is never in a consultation dossier: « manquant » is the right answer for all five.
-- [ ] **3.4** `data\fixtures\dossier_consultation_incomplet.docx` (B's short version) → CCAP and CCTP manquant.
+### 3b. On the page
 
-## 4. Offers and evaluation (Passation : analyse des offres, Exploitation IA)
+Page **Planification des marchés › Préparer un marché**.
 
-Still on the new dossier.
-- [ ] **4.1** Joindre `data\fixtures\cahier_criteres.docx`, `offre_1.docx`, `offre_2.docx`, `offre_3.docx`; keep these four
-      selected, then `Compare ces trois offres selon les critères du cahier des charges.` → tool **compare_offers**:
-      price 60 % / technique 40 %; Soumissionnaire fictif 1 → **92,00** · 2 → **85,33** · 3 → **81,66**;
-      « classement proposé », never « attribué ».
-- [ ] **4.2** Joindre `data\fixtures\rapport_evaluation.docx`; select it with the cahier only, then
-      `Les critères appliqués dans le rapport d'évaluation sont-ils ceux publiés dans le cahier des charges ?` →
-      tool **check_criteria**: Prix 60 % → 50 % (modifié) · Qualité technique 40 % (conforme) ·
-      Proximité géographique 10 % (**ajouté**).
+- [ ] **3.6** Objet « Acquisition de 50 ordinateurs », nature « Études et fournitures ou services informatique / TIC »,
+      amount **empty**, début souhaité **01/06/2027** → « Proposer la procédure et le calendrier » → « Il manque : le
+      montant estimé TTC ». The missing value is asked for, never guessed.
+- [ ] **3.7** Amount **150 000** → same result as 3.2, and:
+  - « Textes applicables » with the quoted articles;
+  - the nine-milestone **calendrier prévisionnel** back-planned from 01/06/2027: cahier des charges prêt 05/02/2027 ·
+    publication 27/02/2027 · ouverture 29/03/2027 · … · commencement 01/06/2027, each with its source (decree delay or
+    internal AFI hypothesis).
+- [ ] **3.8 Thresholds:** 250 000 → Appel d'offres, commission permanente d'ouverture des offres. 90 000 → « Sous le
+      seuil de l'art. 5 ». Back to 150 000.
+- [ ] **3.9 Inscrire au plan** → « Inscrit au projet de révision 2027 » (nothing is official yet).
+- [ ] **3.10 Créer le dossier** → « Dossier Projet 01/2026 créé · l'ouvrir », phase **Programmé**, with a provisional
+      plan date to confirm.
 
-## 5. A wrong date, corrected (Fluidité)
+## 4. The annual plan [grille : Ergonomie; stories 167–178]
 
-- [ ] **5.1 Page:** open **AO 11/2026** → échéances J60 **10/10/2026** · J90 **09/11/2026** · J120 − 45 **25/10/2026** ·
-      J120 **09/12/2026**.
-- [ ] **5.2 Assistant docked on AO 11/2026** (Nouvelle conversation):
-      `Quelle est la date limite de validité des offres de l'AO 11/2026 ?` → tool **compute**: J120 **09/12/2026**.
-- [ ] **5.3** Same conversation: `Non, l'ouverture était le 12/08/2026, pas le 10/08.` → tool **correct_date**:
-      J60 → 12/10 · J90 → 11/11 · J120 − 45 → 27/10 · J120 → **11/12/2026**.
-- [ ] **5.4 Page:** the échéances show the new dates without reloading; the history records the correction.
-- [ ] **5.5 Page:** « Corriger » another date with a reason → dependent échéances recomputed, entry in the history.
-      « Prochaine étape » with a future date → refused.
-- [ ] **5.6 Two screens, one change (Real time):** open AO 11/2026 in a second browser window beside the first. In window 1,
-      « Confirmer » or « Corriger » a date → window 2 shows it within a second, with no reload; hovering « En direct »
-      shows the time of the last update. Same with the Portefeuille page open in window 2.
+Page **Planification des marchés › Plan annuel**.
 
-## 6. The prorogation letter (Passation, human validation)
+- [ ] **4.1 2026:**
+  - « Révision 0 validée le 10/01/2026 · publiée : 15/01/2026 »;
+  - art. 8 dates: notification to the control commissions **28/02/2026**, publication **08/03/2026**.
+- [ ] **4.2 Chronologie** (default):
+  - seven lines; grey squares are the planned jalons, blue dots the real dates, red line today;
+  - slips: AO 18/2026 +60 j · AO 15/2026 +40 j · AO 11/2026 +25 j;
+  - hovering a jalon gives planned, real and gap;
+  - filters on type, financing and state.
 
-Still on AO 11/2026.
-- [ ] **6.1 Assistant:** `Prépare la lettre de prorogation.` → tool **draft**: fields with their sources; the letter appears
-      at once in « Pièces du dossier ».
-- [ ] **6.2 Page:** click the letter → the modèle text with fields: confirmed ones underlined in green, fields to check dashed
-      in orange, counter « N à vérifier ».
-- [ ] **6.3** Click an orange field → type → Entrée → the counter goes down by one.
-- [ ] **6.4** **Valider** stays disabled while a field is unconfirmed. **Exporter .docx** → Word file « PROJET À VALIDER ».
-- [ ] **6.5** The same letter from the page: « Préparer un brouillon » → Lettre de prorogation → Créer → a second draft.
-      The letter date reads **28/11/2026** (not 2026-11-28).
-- [ ] **6.6 Agent suggests an empty field:** click `[date_limite · à compléter]` → leave the instruction empty →
-      **Proposer avec l'agent** → « Propositions de l'agent »: Actuel (vide) → Proposé **11/08/2026**, with a French note
-      (opening 10/08/2026 + 1 j, provisional). Try a field the dossier cannot know (`soumissionnaire`) → the agent
-      refuses and says why; it never invents a name.
-- [ ] **6.7 Agent rewrites a paragraph:** hover the paragraph « Vous avez présenté une offre… » → **✎ §6** → instruction
-      `Raccourcis ce paragraphe en une phrase.` → Proposer → Actuel / Proposé side by side; the orange fields stay fields.
-- [ ] **6.8 You decide:** on each proposal try **Accepter** (the letter changes), **Modifier** (edit the proposed text,
-      Confirmer), **Refuser** (nothing changes), **Régénérer** (a new proposal). Nothing changes in the letter before you click.
-- [ ] **6.9 Same from the chat** (agent docked on the dossier): `Dans la lettre de prorogation, rends le §9 plus courtois.`
-      → tool **edit_draft**, current and proposed text in a table; the proposal appears in the letter view, to decide there.
-- [ ] **6.10 By hand:** ✎ a paragraph → edit the text in the box → Confirmer. Removing a `{{field}}` is refused
-      (« Gardez les champs du modèle »).
-- [ ] **6.11** Exporter .docx → the accepted paragraphs and values are in the Word file.
+  **Tableau** → the same lines with cost, financing, dates and slip.
+- [ ] **4.3 2027:** the draft révision 0 with the line from 3.9. « Écarts avec la version en vigueur : Ligne 1 ajoutée »,
+      and the financing per source before → after (art. 11).
+- [ ] **4.4 Valider la révision** → révision 0 of 2027 validée. Then:
+  - « Exporter (XLSX, deux feuilles) » gives the official two-sheet file (Appels d'offres, Consultations);
+  - the plan's dates appear: publication du plan **28/01/2027**, 30 days before the first procedure (art. 8);
+  - record the publication date under « Révisions de l'année ». Art. 12 then forbids any procedure in the first
+    7 days.
+- [ ] **4.5 Import:** « Importer le plan adopté (2027) » is here, not in Ressources. Do not import during the demo.
 
-## 7. Execution (Exécution)
+## 5. A dossier late on its deadlines ★ [grille : Fluidité, Temps réel]
 
-- [ ] **7.1 Page Exécution** (M-04/2025): set physical progress to **40** → gap, delay, penalty indicative and capped, risk
-      « critique », actions proposed (none executed).
-- [ ] **7.2 Assistant** (Nouvelle conversation):
+Page **Portefeuille**.
+
+- [ ] **5.1 The list:**
+  - ten dossiers;
+  - one filter row: search, phase, state (En retard 6 · Programmé 3 · Date provisoire 1);
+  - type `ao11` → AO 11/2026. Phase « Évaluation » → two dossiers.
+
+  « Plan » shows the same dossiers as a site plan, one parcel per dossier. « Exporter en Excel » downloads the list.
+- [ ] **5.2 Open AO 11/2026:**
+  - **summary:** phase Évaluation (depuis 101 j), 0,162 MDT, 3 lots, chargé S. Ben Ali, validité des offres
+    **09/12/2026** (J120, dans 11 j);
+  - **track:** the eight steps with real dates and estimated ones (« Dates estimées… : comment elles sont calculées »);
+  - **tabs:** Suivi et délais · Documents et brouillons · Exécution, plus « Historique ».
+- [ ] **5.3 Suivi et délais:**
+  - échéances: rapport d'évaluation **03/09/2026** (+86 j) · prorogation (J120 − 45) **25/10/2026** (+34 j) · J120
+    **09/12/2026** (dans 11 j);
+  - click one → each calculation step;
+  - « Rappels SMS et courriel »: one line per échéance with its last or next reminder; « Voir le détail des rappels »
+    for every level, channel and person.
+- [ ] **5.4 ★ Ask about this dossier:** « Demander à Amine » → Amine opens with **AO 11/2026** selected.
+      `Quelle est la date limite de validité des offres de ce dossier ?` → tool **compute**: J120 **09/12/2026**.
+      *(model)*
+- [ ] **5.5 ★ Correct a fact:** same conversation: `Non, l'ouverture était le 12/08/2026, pas le 10/08.` → tool
+      **correct_date**:
+  - J60 → 12/10/2026 · J90 → 11/11/2026 · J120 − 45 → 27/10/2026 · J120 → **11/12/2026**;
+  - the reply says what changed. *(model)*
+- [ ] **5.6 Real time:** the second window, on AO 11/2026, shows the new dates within a second, without reloading.
+      « Historique » records the correction, by whom, before → after, with the reason.
+- [ ] **5.7 By hand:** « Dates de référence » → Corriger a date with a reason → échéances recomputed. « Prochaine
+      étape » with a date in the future → refused.
+- [ ] **5.8 Conversation kept:** close Amine, change tab, reopen → the same conversation with AO 11/2026 selected. Choose
+      another dossier in « L'assistant voit » → its own conversation; back to AO 11/2026 → the first one returns (also
+      after reloading the page).
+
+## 6. Documents and drafts ★ [grille : Exploitation IA, Passation – vérification, Passation – analyse des offres]
+
+AO 11/2026 › **Documents et brouillons**: the single place for the dossier's documents. Amine uses the same list
+(« Documents » in his header).
+
+- [ ] **6.1 Documents attendus à cette phase**, with their article and status (à produire, brouillon, validé).
+- [ ] **6.2 Read a document:**
+  - « Extraire les dates » on `pv_ouverture_ao11.docx` → a value to check: Ouverture des offres **10/08/2026**, with the
+    quoted sentence and its page;
+  - Confirmer, Corriger (with a reason), Refuser or Régénérer. Nothing is recorded before you click. *(model)*
+- [ ] **6.3 A photographed PV (OCR):** dossier **DEMO OCR** › Documents › Joindre `data\fixtures\pv_ouverture_ao11.png`
+      → Extraire les dates → the same value read from the image, marked provisional. *(model)*
+- [ ] **6.4 ★ Criteria published vs applied:**
+  - « Critères : publiés et appliqués », Cahier des charges `cahier_criteres.docx`, Rapport `rapport_evaluation.docx`
+    → Comparer;
+  - Prix 60 → **50** (modifié) · Qualité technique 40 (conforme) · **Proximité géographique 10 : critère ajouté après
+    publication** (red row), each with both quotes and pages. *(model)*
+- [ ] **6.5 Compare the offers:** Amine with `cahier_criteres`, `offre_1`, `offre_2`, `offre_3` selected:
+      `Compare ces trois offres selon les critères du cahier des charges.` → tool **compare_offers**:
+  - Soumissionnaire fictif 1 → **92,00** · 2 → **85,33** · 3 → **81,66**;
+  - « classement proposé », never « attribué ». *(model)*
+- [ ] **6.6 Check the pieces:** Amine with `dossier_consultation_incomplet.docx` selected:
+      `Vérifie les pièces de ce dossier de consultation.` → tool **check_pieces**: CCAP and CCTP « manquant », each
+      piece with art. 29 or art. 30. *(model)*
+      More cases: `tests\ui\fixtures\dc_1…dc_5` (one missing piece each; dc_5's summary announces a CCAP that is
+      absent).
+- [ ] **6.7 The prorogation letter:**
+  - open « Demande de prorogation » under Brouillons → the letter as it will print:
+    - confirmed values underlined in green, values to check dashed in orange, a counter « N à vérifier »;
+    - « PROJET À VALIDER »;
+  - fill an orange field; ask Amine to fill another (`soumissionnaire` → he refuses to invent a name);
+  - ask him to rewrite a paragraph (`Raccourcis ce paragraphe.`) → current and proposed text side by side; Accepter,
+    Modifier, Refuser or Régénérer;
+  - « Mentions obligatoires » → art. 54 and cautionnement provisoire « présente ».
+- [ ] **6.8 Validate and send it yourself:**
+  - **Valider** stays refused while a field is unconfirmed; once validated → Word or PDF without « PROJET À VALIDER »;
+  - « Préparer le courriel d'accompagnement » → subject, body, recipients by role, the letter attached;
+  - Valider le courriel → « Ouvrir dans ma messagerie » or « Télécharger (.eml) ». The app sends nothing.
+- [ ] **6.9 Other letters:**
+  - mise en demeure (art. 119): a delay under 10 days is refused;
+  - motifs de rejet (art. 62): refused until a person has confirmed the signed evaluation report's date.
+
+## 7. A marché in execution ★ [grille : Exécution]
+
+- [ ] **7.1 Page:** Portefeuille › **M 04/2025** › **Exécution** › Lot 1 (Soumissionnaire fictif A). « Rien n'est encore
+      saisi pour ce lot » with what the app already knows, dotted to show it is to be checked:
+  - OS de commencement **≈ 08/03/2026** (signature 01/03/2026 + 7 j, internal hypothesis);
+  - 200 j · 2 400 000 DT · pénalité 1 ‰ par jour plafonnée à 5 %.
+- [ ] **7.2** « Vérifier et enregistrer » → Avancement physique **40** → Enregistrer:
+  - délai écoulé **132,5 %**, écart **92,5 points**;
+  - fin contractuelle **24/09/2026**, fin projetée **30/12/2027**, retard **462 j**;
+  - pénalité indicative **120 000 DT** (plafond atteint);
+  - risque **critique**;
+  - proposed actions (projet de mise en demeure, planning de rattrapage, ordre de service), none executed. The values
+    are saved for this lot and carry « Saisi par … le … ».
+- [ ] **7.3 ★ The grid's question:** Amine (Nouvelle conversation):
       `Le marché est réalisé à 40 %, alors que 65 % du délai contractuel est écoulé. Analyse la situation.` →
-      **Assistant suivi de l'exécution**, tool **analyse**: **25 points**, 162,5 % projected, risk « élevé »
-      (« critique » once the penalty reaches its cap).
-- [ ] **7.3** Same conversation:
-      `Le délai est de 200 jours, commencé le 21/07/2026, montant 1 000 000 DT, pénalité 1 ‰ par jour plafonnée à 5 %.` →
-      130 j of 200 = 65 % · **125 j** late · end 11/06/2027 · penalty **50 000** (cap reached) · risk **critique**.
-- [ ] **7.4** `Le décompte a été constaté le 10/11/2026. Quand doit-il être mandaté ?` → tool **execution_deadlines**:
-      notification of reasons 25/11/2026 (art. 102) · **mandatement 10/12/2026** (art. 103).
-- [ ] **7.5** `La réception définitive a eu lieu le 15/10/2026. Quels sont les délais du règlement définitif ?` →
-      soumission **13/01/2027** (art. 104).
-- [ ] **7.6** `Quels sont les délais de paiement d'un décompte ?` (Qualité) → tool **legal.answer**: 8 j travaux,
-      15 j fournitures (art. 101), 30 j mandatement (art. 103); each cited article opens.
+      « Assistant suivi de l'exécution », tool **analyse**: écart **25 points**, projection, risk, actions. *(model)*
+- [ ] **7.4** Same conversation: `Le délai est de 200 jours, commencé le 21/07/2026, montant 1 000 000 DT, pénalité 1 ‰ par
+      jour plafonnée à 5 %.` → 130 j of 200 · retard **125 j** · pénalité **50 000 DT** (plafond) · risque **critique**.
+      *(model)*
+- [ ] **7.5** `Le décompte a été constaté le 10/11/2026. Quand doit-il être mandaté ?` → tool **execution_deadlines**:
+      motifs **25/11/2026** (art. 102) · mandatement **10/12/2026** (art. 103). *(model)*
 
-## 8. The Direction Générale (DG)
+## 8. The Direction Générale ★ [grille : Direction Générale]
 
-- [ ] **8.1** Top bar → **DG**. **Page Direction Générale:** 17 dossiers à traiter (unchanged by 5.3):
-      Offres expirées **8** · Prorogations à demander **5** · Évaluations en retard **2** · PV attendus **4**.
-      « Prorogations à demander » → AO 10/2026, AO 14/2026, AO 15/2026 in it.
-- [ ] **8.2 Assistant** (Nouvelle conversation):
-      `Présente les marchés les plus critiques et prépare une synthèse pour la Direction Générale.` →
-      **Assistant Direction Générale**, tools **critical** + **dg_synthesis**: the same counts, AO 10/2026 listed,
-      a **Word download** button.
-- [ ] **8.3** Download it, and click « Synthèse pour la DG (.docx) » on the page: same document (« PROJET À VALIDER »,
-      indicators, ranked dossiers with dates and days late, actions by reason).
-- [ ] **8.4 Simulation, page:** date **20/12/2026** → AO 10/2026 (J120 03/12/2026) and AO 11/2026 (J120 09/12/2026, or
-      11/12/2026 after 5.3).
-- [ ] **8.5 Assistant:** `Si la commission se réunit le 20/12/2026, quelles offres expirent avant ?` → tool **simulate**:
-      the same two dossiers, prorogation to request by 28/11/2026.
-- [ ] **8.6** `اعرض الصفقات الأكثر حرجا وأعدّ ملخصا للإدارة العامة.` → same tools, tables in Arabic.
-      Known gap: the intro paragraph may stay in French.
+Sidebar, bottom → **DG**. Page **Tableau de bord**, view DG (same data, same KPIs as 1.1).
 
-## 9. Language, voice, theme, phone
+- [ ] **8.1 Priorities, one row per dossier:** six dossiers, each with all its reasons and owner:
+  - filters: Offres expirées **1** · Prorogations à demander **4** · Évaluations en retard **2** · PV d'ouverture
+    attendu **1**;
+  - first rows AO 11/2026, AO 03/2026, AO 15/2026 (score 50).
+- [ ] **8.2 ★ Synthèse pour la DG (.docx)** → the Word file: indicators, ranked dossiers with dates and days late, actions
+      by reason.
+- [ ] **8.3 Exécution du plan prévisionnel:** planned against launched procedures per month, with « Voir les chiffres »
+      as a table. « Ouvrir le plan » → Plan annuel.
+- [ ] **8.4 Simulate a meeting** (nothing changes in the data):
+  - 20/12/2026 → AO 11/2026 expires first (J120 09/12/2026), prorogation to request today;
+  - 15/01/2027 → AO 11, AO 10 (31/12/2026), AO 14 (04/01/2027), AO 15/2026 (07/01/2027);
+  - « Enregistrer la simulation » → a dated Word document.
+- [ ] **8.5 ★ Ask:** `Présente les marchés les plus critiques et prépare une synthèse pour la Direction Générale.` →
+      « Assistant Direction Générale », tools **critical** and **dg_synthesis**: the same six dossiers, and a Word
+      button. *(model)*
+- [ ] **8.6** `Si la commission se réunit le 15/01/2027, quelles offres expirent avant ?` → tool **simulate**: the same
+      four dossiers as 8.4. *(model)*
 
-- [ ] **9.1** **ع** → the app and the agent in Arabic, right to left (known gap: sources and référentiel triggers in French).
-- [ ] **9.2** **Dicter** → say « L'AFI souhaite acquérir 50 ordinateurs » → the transcript fills the box, to check before
-      sending (needs faster-whisper installed).
-- [ ] **9.3** Moon icon → dark theme, kept after reload.
-- [ ] **9.4** F12 → device toolbar → 375 px → no page scrolls sideways; the nav scrolls.
-- [ ] **9.5 Connection lost:** stop the server (Ctrl+C) → the top bar turns red « Hors ligne ». Start it again (step 0.3)
-      → « En direct » within a few seconds, and the page shows the latest data.
-- [ ] **9.6 Page Délais:** 16 rules with trigger, days, calendaires/ouvrables, source, owner.
+## 9. Resources
 
-## 10. Afterwards
+Page **Ressources**.
 
-- [ ] Step 0.1 again: removes the new dossier, documents, letters, conversations and the AO 11/2026 correction.
+- [ ] **9.1 Bibliothèque:**
+  - the decree's table of contents: TITRE II › Chapitre 3 › Section 1 › **Art. 54** → the article, its version and date
+    d'effet, « Versions », « Source officielle »;
+  - search `prorogation` or `صلوحية العروض` → the matching articles. « Revenir au sommaire ».
+- [ ] **9.2 ★ Ask the law:** Amine: `Quelle est la durée de validité des offres ?` → tool **legal.answer**:
+      60 jours from the day after the date limite, at most 120 (art. 54); the art. 54 chip opens the copied text.
+      [grille : Qualité des réponses] *(model)*
+- [ ] **9.3 Délais:** 19 rules, each with trigger, days, calendar or working days, category (réglementaire, contractuel,
+      interne AFI) and source. Export to Word.
+- [ ] **9.4 Veille:**
+  - the sources (Présidence du Gouvernement, ONMP, lois.tn) with the last run, « aucune nouvelle publication
+    détectée » when nothing changed;
+  - ONMP read with « certificat expiré, empreinte vérifiée »;
+  - « Lancer la veille maintenant » needs the venue's network;
+  - also on this tab: « À ajouter à la bibliothèque » (proposals to accept or dismiss), and the questions to the ONMP
+    and HAICOP.
+- [ ] **9.5 Import (secondary):** « Importer le tracker Excel » → preview with orange flags. Do not commit during the demo.
+
+## 10. Voice, language, theme, phone [grille : Reconnaissance vocale, Multilingue, Ergonomie]
+
+- [ ] **10.1 Dictate:** Amine › « Dicter » → say `Prépare la lettre de prorogation pour l'AO 11 slash 2026` → the
+      transcript fills the box, to check before sending (faster-whisper on CPU, procurement vocabulary).
+- [ ] **10.2 Derja by voice:** `w ba3d chnowa el khatwa jeya fi nafs el marché ?` → next steps for the dossier in focus.
+      « Écouter » reads the answer in standard Arabic, labelled « Lu en arabe standard ».
+- [ ] **10.3 Listen and hands-free:**
+  - « Écouter » on any answer reads it aloud; the browser's local voice is used because Piper is not installed on the
+    server, and the app says so;
+  - « Mains libres » chains: you speak, Amine answers aloud, then listens again.
+- [ ] **10.4 Arabic:** **ع** → every page and Amine in Arabic, right to left. Known gap: a few reasons computed by the
+      server stay in French.
+- [ ] **10.5 Dark theme** (moon), kept after reload.
+- [ ] **10.6 Phone** (F12 › 375 px): four tabs at the top (Accueil, Planification, Dossiers, Ressources), no page scrolls
+      sideways, Amine fills the screen.
+- [ ] **10.7 Connection lost:** stop the server (Ctrl+C) → « Hors ligne » with the time of the last data. Start it again
+      (step 0.1 without `-Reset`) → « En direct » within seconds.
+
+## 11. Closing, for the jury ★ [grille : Pertinence des choix, Extensibilité]
+
+- **Architecture:**
+  - deadlines, thresholds, scores and penalties are computed by code from the decree's rules;
+  - the model handles language and documents only, and every figure it states comes from a tool;
+  - the legal library is copied from the official text, and Amine cites only articles that exist in it;
+  - every model runs on the team's own GPU over Tailscale; no AFI data leaves the building.
+- **A new assistant:** one entry in the registry (scope, tools, modèles), as the recrutement and foncier stubs show.
+- **People decide:**
+  - nothing is sent, signed, attributed or validated by the app;
+  - every confirmation, correction and decision is in the dossier's history.
+
+## 12. Afterwards
+
+- [ ] Step 0.1 again (`-Reset`): it removes the new dossier, the 2027 plan, the decisions, documents and conversations.
 - [ ] Close the PowerShell window that holds the key.
 
+---
+
+## The 6-minute jury cut (★)
+
+| Time | Step | Grid line |
+|---|---|---|
+| 0:00 | 1.1–1.3: workload, one task list, Amine's six drafts, Écarter with a reason | Ergonomie |
+| 0:45 | 3.1–3.4: 50 ordinateurs, the amount asked for, the answer, « ce même marché », the table | Intention, Passation – préparation, Compréhension, Adaptation |
+| 2:00 | 2.4: the same need in derja or arabizi (or by voice, 10.2) | Multilingue, Reconnaissance vocale |
+| 2:30 | 5.4–5.6: AO 11/2026, the J120, the corrected opening date, the second screen updates | Fluidité |
+| 3:15 | 6.4: « critère ajouté après publication » in red | Exploitation IA, Passation – vérification |
+| 3:45 | 7.3: 40 % done at 65 % of the delay | Exécution |
+| 4:15 | 8.1–8.2: DG priorities and the Word synthesis | Direction Générale |
+| 4:45 | 2.3: « 2x + 5 = 15 » refused | Périmètre métier |
+| 5:00 | 11: architecture, a new assistant in one registry entry, people decide | Pertinence des choix, Extensibilité |
+
+## If something fails on stage
+
+| Symptom | What to do |
+|---|---|
+| Amine says « GPU occupé » or « Le modèle local ne répond pas » | It is the typed « agent indisponible » result (story 100). Show that the pages still work: calculations, documents and drafts. Then play the recorded video. |
+| The first answer takes about a minute | Nothing was loaded on the GPU: the first call loads `gemma4-31b`. Ask the next question once it answers. |
+| « Dicter » gives an error | faster-whisper runs on mohamed-pc over SSH (`AFI_REMOTE_SSH`); type the question instead. |
+| « Écouter » is silent | The browser has no voice for that language; the text answer is complete. |
+| No drafts in 1.2 | The server started before 7:30: click « Lancer la tournée d'Amine ». |
+| Veille « injoignable » | The venue network blocks the portals; show the last stored run. |
+
 ## Who owns a failure
-Pages, rules and calculations (`prepare`, `analyse`, `critical`, `simulate`, DG Word, dossier page): workstream A.
-Assistant wording, routing, documents, extraction, voice: workstream B.
+
+Pages, rules and calculations (`prepare`, `analyse`, `critical`, `simulate`, plan, Word exports, dashboard): workstream A.
+Amine's wording, routing, documents, extraction, drafts, mails and voice: workstream B.

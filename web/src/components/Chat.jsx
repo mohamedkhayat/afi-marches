@@ -83,9 +83,11 @@ function Turn({ turn, name, onPick, onSpeak, proposals = [], onReport }) {
   return (
     <div className="msg">
       <div className="w"><span>{name}</span>{turn.refused && <span className="tag soon">{t.outOfScope}</span>}
-        {onSpeak && turn.status !== 'unavailable' &&
-          <button type="button" className="btn sm ghost listen" onClick={() => onSpeak(turn)} aria-label={t.listen}><AIcon name="speaker" /><span>{t.listen}</span></button>}
-        {onReport && reporting === null && <button type="button" className="btn sm ghost listen" onClick={() => setReporting('')}><AIcon name="alert" /><span>{t.report}</span></button>}</div>
+        <span className="msg-acts">
+          {onSpeak && turn.status !== 'unavailable' &&
+            <button type="button" className="icon-btn xs" onClick={() => onSpeak(turn)} aria-label={t.listen} title={t.listen}><AIcon name="speaker" /></button>}
+          {onReport && reporting === null && <button type="button" className="icon-btn xs" onClick={() => setReporting('')} aria-label={t.report} title={t.report}><AIcon name="alert" /></button>}
+        </span></div>
       {typeof reporting === 'string' && reporting !== 'done' &&
         <form className="inline" onSubmit={e => { e.preventDefault(); onReport(reporting).then(() => setReporting('done')); }}>
           <input type="text" dir="auto" autoFocus required minLength={3} placeholder={t.reportPh} aria-label={t.reportPh} value={reporting} onChange={e => setReporting(e.target.value)} />
@@ -111,20 +113,20 @@ function Turn({ turn, name, onPick, onSpeak, proposals = [], onReport }) {
     </div>);
 }
 
-function Welcome({ assistants, persona, context, onAsk }) {
+function Welcome({ persona, context, onAsk }) {
   const { t, lang } = usePanel();
-  const team = Object.values(assistants).filter(entry => entry.parent === 'marches');
-  const asked = context ? suggestions[lang].dossier.concat(suggestions[lang].global.slice(1, 2)) : suggestions[lang].global;
+  const asked = (context ? suggestions[lang].dossier.concat(suggestions[lang].global.slice(1, 2)) : suggestions[lang].global).slice(0, 3);
+  const greeting = persona?.[lang === 'ar' ? 'greeting_ar' : 'greeting_fr'] || t.welcome;
+  const cut = greeting.search(/[.،؛]\s/);
+  const [head, rest] = cut > 0 ? [greeting.slice(0, cut + 1), greeting.slice(cut + 2)] : [greeting, ''];
   return (
     <div className="welcome">
-      <div className="hello"><AIcon name="spark" /><span>{persona?.[lang === 'ar' ? 'greeting_ar' : 'greeting_fr'] || t.welcome}</span></div>
-      <p>{t.welcomeSub}</p>
-      {team.length > 0 &&
-        <div className="actions team"><span className="tag">{t.team}</span>
-          {team.map(entry => <span key={entry.id} className="tag ok" title={entry.scope}>{lang === 'ar' ? entry.name_ar : entry.name_fr}</span>)}</div>}
-      <small>{t.tryThis}</small>
-      <div className="actions">{asked.map(question =>
-        <button key={question} type="button" className="chip" dir="auto" onClick={() => onAsk(question)}>{question}</button>)}</div>
+      <div className="w-mark" aria-hidden="true"><AIcon name="spark" /></div>
+      <h3 dir="auto">{head}</h3>
+      {rest && <p dir="auto">{rest}</p>}
+      <div className="sugg" role="list">{asked.map(question =>
+        <button key={question} type="button" role="listitem" className="sugg-card" dir="auto" onClick={() => onAsk(question)}>
+          <span>{question}</span><AIcon name="send" /></button>)}</div>
     </div>);
 }
 
@@ -317,18 +319,21 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
           onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false); }}
           onDrop={e => { e.preventDefault(); setDragging(false); const file = e.dataTransfer.files[0]; if (file) action(() => upload(file)); }}>
           <header className="ag-h">
-            <span className="avatar" aria-hidden="true">{persona?.avatar || 'A'}</span>
-            <h2>{persona ? personaName : t.title}</h2>
-            <span className={'model ' + state} title={modelState.model || ''}><i /><span>{t.model[state] || t.model.unknown}</span></span>
-            <button type="button" className="btn sm ghost" aria-pressed={handsFree} title={t.handsFreeHint}
-              onClick={() => { const on = !handsFree; handsFreeRef.current = on; setHandsFree(on);
-                if (on && !recording) action(dictate); if (!on) window.speechSynthesis?.cancel(); }}>
-              <AIcon name="speaker" /><span>{t.handsFree}</span></button>
-            <Btn label={t.new} icon="plus" className="btn sm ghost" disabled={!messages.length} onClick={startOver} />
-            {closable && <button type="button" className="btn sm ghost close" aria-label={t.close} onClick={onClose}><AIcon name="x" /></button>}
+            <span className="avatar" aria-hidden="true"><AIcon name="spark" /></span>
+            <div className="ag-id">
+              <h2>{persona ? personaName : t.title}</h2>
+              <span className={'model ' + state} title={modelState.model || ''}><i /><span>{t.model[state] || t.model.unknown}</span></span>
+            </div>
+            <div className="ag-acts">
+              <button type="button" className="icon-btn" aria-pressed={handsFree} aria-label={t.handsFree} title={`${t.handsFree} · ${t.handsFreeHint}`}
+                onClick={() => { const on = !handsFree; handsFreeRef.current = on; setHandsFree(on);
+                  if (on && !recording) action(dictate); if (!on) window.speechSynthesis?.cancel(); }}>
+                <AIcon name="speaker" /></button>
+              <Btn icon="plus" className="icon-btn" aria-label={t.new} title={t.new} disabled={!messages.length} onClick={startOver} />
+              {closable && <button type="button" className="icon-btn" aria-label={t.close} title={t.close} onClick={onClose}><AIcon name="x" /></button>}
+            </div>
           </header>
           <div className="ctx">
-            <small>{t.sees}</small>
             <div className="pills">
               <label className="pill live"><AIcon name="folder" />
                 <select aria-label={t.sees} value={context || ''} disabled={busy} onChange={e => setContext(e.target.value || null)}>
@@ -357,7 +362,7 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
                 <AIcon name="alert" /><span>{t.toReviewN.replace('{n}', pending)}</span></a>}
           </div>
           <div className="msgs" ref={log} role="log" aria-live="polite">
-            {!messages.length && <Welcome assistants={assistants} persona={persona} context={context}
+            {!messages.length && <Welcome persona={persona} context={context}
               onAsk={q => action(() => send(q))} />}
             {messages.map((m, i) => m.role === 'me'
               ? <div key={i} className="msg me"><div className="w">{t.you}</div><div dir="auto">{m.text}</div></div>
@@ -370,19 +375,22 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
           <div className={'rec' + (recording ? ' on' : '')}><span className="pulse" /><span>{t.recording}</span><span className="lang">{t.recLang}</span></div>
           <p className={status.info ? 'status info' : 'status'} role="status">{status.text}</p>
           <form className="comp" onSubmit={e => { e.preventDefault(); action(() => send()); }}>
-            <textarea ref={input} rows={2} maxLength={20000} dir="auto" value={question} placeholder={t.placeholder} aria-label={t.placeholder}
-              disabled={busy} style={{ height: question ? Math.min(62 + 18 * (question.split('\n').length - 1), 180) : undefined }}
-              onChange={e => setQuestion(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); action(() => send()); } }} />
-            <div className="bar">
-              <Btn label={t.attach} icon="clip" onClick={async () => { if (!context) throw new Error(t.needDossier); fileInput.current.click(); }} />
-              <button type="button" className="btn sm mic" aria-pressed={recording} disabled={busy && !recording} onClick={() => action(dictate)}>
-                <AIcon name="mic" /><span>{recording ? t.stop : t.record}</span></button>
-              <input ref={fileInput} type="file" hidden accept=".pdf,.docx,.png,.jpg,.jpeg" onChange={e => action(() => upload(e.target.files[0]))} />
-              <span className="hint">{t.kbd}</span><span className="sp" />
-              <button type="submit" className="btn sm primary" disabled={busy}><AIcon name="send" /><span>{t.send}</span></button>
+            <div className="comp-box">
+              <textarea ref={input} rows={2} maxLength={20000} dir="auto" value={question} placeholder={t.placeholder} aria-label={t.placeholder}
+                title={t.kbd} disabled={busy} style={{ height: question ? Math.min(52 + 18 * (question.split('\n').length - 1), 180) : undefined }}
+                onChange={e => setQuestion(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); action(() => send()); } }} />
+              <div className="bar">
+                <Btn icon="clip" className="icon-btn" aria-label={t.attach} title={context ? t.attach : t.needDossier}
+                  onClick={async () => { if (!context) throw new Error(t.needDossier); fileInput.current.click(); }} />
+                <button type="button" className="icon-btn mic" aria-pressed={recording} aria-label={recording ? t.stop : t.record} title={recording ? t.stop : t.record}
+                  disabled={busy && !recording} onClick={() => action(dictate)}><AIcon name="mic" /></button>
+                <input ref={fileInput} type="file" hidden accept=".pdf,.docx,.png,.jpg,.jpeg" onChange={e => action(() => upload(e.target.files[0]))} />
+                <span className="sp" />
+                <button type="submit" className="send" disabled={busy || !question.trim()} aria-label={t.send} title={`${t.send} · ${t.kbd}`}><AIcon name="send" /></button>
+              </div>
             </div>
-            <div className="foot">{t.footer}</div>
+            <div className="foot">{t.footerShort}</div>
           </form>
           <div className="drop"><span>{t.dropTitle}</span><small>{t.dropSub}</small></div>
         </section>

@@ -115,7 +115,8 @@ def inbox(session):
     rows = session.execute(select(SweepDraft, Draft, Dossier).join(Draft, Draft.id == SweepDraft.draft_id)
                            .join(Dossier, Dossier.id == SweepDraft.dossier_id).where(SweepDraft.status == "prêt")
                            .order_by(SweepDraft.due)).all()
-    return [{"id": link.id, "draft_id": d.id, "modele": d.modele, "dossier_id": dos.id, "ref": dos.ref, "rule_id": link.rule_id,
+    from .dashboard import draft_labels
+    return [{"id": link.id, "draft_id": d.id, "modele": d.modele, **draft_labels(d.modele), "dossier_id": dos.id, "ref": dos.ref, "rule_id": link.rule_id,
              "alert": link.label_fr, "due": link.due.isoformat(), "run_id": link.run_id, "draft_status": d.status,
              "left": sum(1 for slot in d.slots.values() if not slot.get("value") or not slot.get("confirmed"))}
             for link, d, dos in rows]

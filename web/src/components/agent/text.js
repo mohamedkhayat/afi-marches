@@ -23,7 +23,7 @@ export const labels = {
     drafts:'Brouillons', create:'Préparer', validate:'Valider', unresolved:'À compléter', rewrite:'Reformuler', instruction:'Quelle modification ?',
     propose:'Proposer', docx:'Word', pdf:'PDF', slotsLeft:'{n} champ(s) à compléter', draftEdit:'Brouillon',
     dropTitle:'Déposer les fichiers ici', dropSub:"Ils restent sur le serveur de l'AFI.", needDossier:'Choisissez un dossier avant de joindre un document.',
-    footer:'Les propositions attendent votre validation.', remove:'Retirer', close:'Fermer',
+    footer:'Les propositions attendent votre validation.', footerShort:'Amine propose, vous décidez · chaque chiffre est sourcé.', remove:'Retirer', close:'Fermer',
     fromOffers:'Proposer depuis les offres sélectionnées', fromOffersHint:'Sélectionnez les offres (et le cahier des charges pour le rapport) : Amine propose, vous décidez.',
     report:'Signaler', reportPh:'Qu’est-ce qui est faux ?', reported:'Signalée : la correction se fait sur la page Veille.',
     scDoc:'Ce document', scAll:'Tout le dossier', allDocs:'Tous les documents du dossier ({n})', scope:'Portée',
@@ -59,7 +59,7 @@ export const labels = {
     drafts:'المسودات', create:'إعداد', validate:'مصادقة', unresolved:'يجب إكماله', rewrite:'إعادة الصياغة', instruction:'ما التعديل المطلوب؟',
     propose:'اقتراح', docx:'Word', pdf:'PDF', slotsLeft:'{n} خانة يجب إكمالها', draftEdit:'مسودة',
     dropTitle:'أفلت الملفات هنا', dropSub:'تبقى على خادم الوكالة.', needDossier:'اختر ملفا قبل إرفاق وثيقة.',
-    footer:'المقترحات في انتظار مصادقتك.', remove:'إزالة', close:'إغلاق',
+    footer:'المقترحات في انتظار مصادقتك.', footerShort:'أمين يقترح وأنت تقرّر · كل رقم بمصدره.', remove:'إزالة', close:'إغلاق',
     fromOffers:'اقتراح من العروض المختارة', fromOffersHint:'اختر العروض (وكراس الشروط للتقرير): أمين يقترح وأنت تقرّر.',
     report:'إبلاغ', reportPh:'ما الخطأ؟', reported:'تم الإبلاغ: يتم التصحيح في صفحة اليقظة.',
     scDoc:'هذه الوثيقة', scAll:'كامل الملف', allDocs:'كل وثائق الملف ({n})', scope:'النطاق',
@@ -137,7 +137,7 @@ export const icons = {
   x:'<path d="M18 6 6 18M6 6l12 12"/>', check:'<path d="M20 6 9 17l-5-5"/>', alert:'<path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/>',
   plus:'<path d="M5 12h14M12 5v14"/>', eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>', refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
   speaker:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
-  spark:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
 };
 
 export function articleLabel(id, lang) {

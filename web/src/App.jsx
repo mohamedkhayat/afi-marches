@@ -90,8 +90,8 @@ export default function App() {
   const { t } = ctx;
 
   const [view, arg, sub] = (resolved?.to ?? raw).split('/');
-  const nav = [['tableau', 'table', t('nav_home')], ['planification', 'sheet', t('nav_planif')],
-    ['portefeuille', 'plan', t('nav_plan')], ['ressources', 'book', t('nav_res')]];
+  const nav = [['tableau', 'home', t('nav_home'), t('nav_home_s')], ['planification', 'calendar', t('nav_planif'), t('nav_planif_s')],
+    ['portefeuille', 'folder', t('nav_plan'), t('nav_plan_s')], ['ressources', 'book', t('nav_res'), t('nav_res')]];
   const here = view === 'dossier' ? 'portefeuille' : view;
 
   let page = null;
@@ -104,40 +104,50 @@ export default function App() {
 
   return (
     <Ctx.Provider value={ctx}>
+      <div className="shell">
       <a className="skip" href="#main-content" onClick={e => { e.preventDefault(); document.getElementById('main-content')?.focus(); }}>{t('skip')}</a>
-      <header className="top">
-        <a className="brand" href="#tableau" aria-label="AFI Marchés, accueil">
+      <aside className="sidenav" aria-label={t('nav_aria')}>
+        <a className="sn-brand" href="#tableau" aria-label="AFI Marchés, accueil" title={t('demo')}>
           <i className="logo"><img src={LOGO} alt="" width="45" height="42" /></i>
-          <span>{t('brand_sub')}</span><em className="demo">{t('demo')}</em>
+          <span className="sn-name"><b>AFI Marchés</b><small>{t('brand_sub')}</small></span>
         </a>
-        <nav aria-label="Principal">
-          {nav.map(([h, icon, label]) => (
-            <a key={h} href={`#${h}`} aria-label={label} title={label} aria-current={h === here ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>))}
+        <nav className="sn-nav" aria-label="Principal">
+          {nav.map(([h, icon, label, short]) => (
+            <a key={h} href={`#${h}`} aria-label={label} title={label} aria-current={h === here ? 'page' : undefined}>
+              <Icon name={icon} /><span className="nl">{label}</span><span className="ns" aria-hidden="true">{short}</span></a>))}
         </nav>
-        <div className="r">
-          <div className="seg" role="group" aria-label="Vue">
-            {['chg', 'dg'].map(r => <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)}>{t(`role_${r}`)}</button>)}
+        <button type="button" className="sn-amine" onClick={openAgent} aria-haspopup="true" title={t('ask_amine')}>
+          <span className="sn-amine-av" aria-hidden="true"><Icon name="spark" /></span>
+          <span className="sn-amine-t"><b>{lang === 'ar' ? 'أمين' : 'Amine'}</b><small>{t('amine_sub')}</small></span>
+        </button>
+        <div className="sn-foot">
+          <div className="sn-tools">
+            <Bell />
+            <button type="button" className="tbtn" onClick={toggleTheme} aria-label={t(theme === 'dark' ? 'theme_l' : 'theme_d')} title={t(theme === 'dark' ? 'theme_l' : 'theme_d')}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <div className="seg" role="group" aria-label="Langue" id="lang">
+              <button type="button" data-lang="fr" aria-pressed={lang === 'fr'} onClick={() => setLang('fr')}>FR</button>
+              <button type="button" data-lang="ar" aria-pressed={lang === 'ar'} lang="ar" onClick={() => setLang('ar')}>ع</button>
+            </div>
           </div>
-          <div className="seg" role="group" aria-label="Langue" id="lang">
-            <button type="button" data-lang="fr" aria-pressed={lang === 'fr'} onClick={() => setLang('fr')}>FR</button>
-            <button type="button" data-lang="ar" aria-pressed={lang === 'ar'} lang="ar" onClick={() => setLang('ar')}>ع</button>
+          <div className="sn-user">
+            <span className="who"><i>{role === 'dg' ? 'DG' : 'SB'}</i><span><b>{t(role === 'dg' ? 'user_dg' : 'user_chg')}</b>
+              <small className={`live ${live.live ? 'on' : 'off'}`} role="status" title={live.last ? t('live_upd', { h: hhmm(live.last) }) : ''}>
+                <i /><span className="lt">{t(live.live ? 'live_on' : 'live_off')}</span></small></span></span>
+            <div className="seg" role="group" aria-label={t('view_aria')}>
+              {['chg', 'dg'].map(r => <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)}>{t(`role_${r}`)}</button>)}
+            </div>
           </div>
-          <Bell />
-          <button type="button" className="tbtn" onClick={toggleTheme} aria-label={t(theme === 'dark' ? 'theme_l' : 'theme_d')} title={t(theme === 'dark' ? 'theme_l' : 'theme_d')}>
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
-          <span className={`live ${live.live ? 'on' : 'off'}`} title={live.last ? t('live_upd', { h: hhmm(live.last) }) : ''}>
-            <i />{t(live.live ? 'live_on' : 'live_off')}
-          </span>
-          <span className="who"><i>{role === 'dg' ? 'DG' : 'SB'}</i><span>{t(role === 'dg' ? 'user_dg' : 'user_chg')}</span></span>
         </div>
-      </header>
+      </aside>
       <main id="main-content" tabIndex="-1">
         {!live.live && live.everConnected && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('live_banner', { h: hhmm(live.last) })}</span></div></div>}
         {err && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('load_err')} ({err})</span></div></div>}
         <section className="on" data-view={view}>{page}</section>
       </main>
       <AgentDrawer dossierRef={view === 'dossier' ? pf?.items.find(i => i.id === +arg)?.ref ?? null : null} />
+      </div>
       <div className={`toast${toast ? ' on' : ''}`} role="status" aria-live="polite">{toast}</div>
     </Ctx.Provider>
   );

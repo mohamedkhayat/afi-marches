@@ -139,10 +139,11 @@ export default function Portfolio() {
 
   const matchQ = l => !query || squash([l.ref, l.objet, t(`ph_${l.ph}`), l.next, t(`s_${l.s}`)].join(' ')).includes(query);
   const matchS = (l, st = state) => st === 'all' || (st === 'prov' ? l.prov : l.s === st);
-  const visible = l => matchS(l) && matchQ(l) && (mode !== 'table' || phase === 'all' || l.ph === phase);
+  const matchP = l => phase === 'all' || l.ph === phase;
+  const visible = l => matchS(l) && matchQ(l) && matchP(l);
   const open = l => go(`dossier/${l.id}`);
   const clear = () => { setState('all'); setPhase('all'); setQ(''); };
-  const base = lots.filter(matchQ), inS = base.filter(l => matchS(l));
+  const base = lots.filter(l => matchQ(l) && matchP(l)), inS = lots.filter(l => matchQ(l) && matchS(l));
 
   const key = { ref: l => l.ref, obj: l => l.objet, ph: l => l.ph, amt: l => l.amt || 0, d: l => l.d, s: l => SEV[l.s] * 1000 + l.d }[sort.k];
   const all = lots.filter(visible).sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, lang, { numeric: true }) : x - y) * sort.dir; });
@@ -167,6 +168,11 @@ export default function Portfolio() {
           </div>
           <label className="fsearch"><Icon name="search" /><span className="sr">{t('search_ph')}</span>
             <input ref={qref} id="q" type="search" placeholder={t('search_ph')} autoComplete="off" value={q} onChange={e => setQ(e.target.value)} /><kbd aria-hidden="true">/</kbd></label>
+          <label className="pf-phase"><span className="sr">{t('pf_phase')}</span>
+            <select className="input" aria-label={t('pf_phase')} value={phase} onChange={e => setPhase(e.target.value === 'all' ? 'all' : +e.target.value)}>
+              <option value="all">{t('pf_all_phases')} ({inS.length})</option>
+              {[0, 1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{t(`ph_${n}`)} ({inS.filter(l => l.ph === n).length})</option>)}
+            </select></label>
           {(state !== 'all' || phase !== 'all' || q) && <button type="button" className="btn sm ghost" onClick={clear}><Icon name="x" /><span>{t('clear')}</span></button>}
           <div className="legend" id="legend" role="group" aria-label="Filtrer par état">
             {STATES.map(s => (
@@ -177,11 +183,6 @@ export default function Portfolio() {
         </div>
         {mode === 'plan' ? <Board lots={lots} visible={visible} query={query} sel={sel} setSel={setSel} open={open} /> : (
           <div className="tblwrap">
-            <div className="tabs" role="tablist" aria-label="Phase">
-              {['all', 0, 1, 2, 3, 4, 5].map(p => (
-                <button key={p} type="button" role="tab" aria-selected={p === phase} onClick={() => setPhase(p)}>
-                  {p === 'all' ? t('f_all') : t(`ph_${p}`)}<span className="ct">{(p === 'all' ? inS : inS.filter(l => l.ph === p)).length}</span></button>))}
-            </div>
             <div className="tscroll"><table className="data">
               <thead id="thead"><tr>{th('ref', 'th_ref')}{th('obj', 'th_obj')}{th('ph', 'th_phase')}{th('amt', 'th_amt', 'num')}{th('d', 'th_next')}{th('s', 'th_state')}</tr></thead>
               <tbody id="tbody">{!rows.length

@@ -45,3 +45,11 @@ def test_a_charge_sees_only_their_dossiers():
 def test_the_route_answers_on_an_empty_portfolio():
     body = TestClient(create_app("sqlite://", today=TODAY)).get("/api/dashboard", params={"role": "dg"}).json()
     assert body["kpis"]["en_retard"] == 0 and body["echeancier"] == [] and body["updated_at"]
+
+
+def test_a_draft_is_named_from_the_catalogue_never_by_its_modele_id():
+    from afi.dashboard import draft_labels
+    assert draft_labels("prorogation")["label"] == "Demande de prorogation"
+    cdc = draft_labels("cahier_des_charges")
+    assert cdc["label"].startswith("Cahier des charges") and cdc["label_ar"] == "كراس الشروط"
+    assert draft_labels("modele_inconnu")["label"] == "Modele inconnu"
