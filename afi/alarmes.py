@@ -151,9 +151,28 @@ def deliver(session, now=None):
     return done
 
 
+def plan_digest(session, views, today, now=None):
+    """The 8:00 digest (stories 75–76, 185): from AFI_DIGEST_AT, one email a day per consented contact who accepts email."""
+    import os
+    from . import alerts
+    now = now or datetime.now()
+    if now.strftime("%H:%M") < os.getenv("AFI_DIGEST_AT", "08:00"):
+        return []
+    key = f"digest:{today.isoformat()}"
+    done = {user for (user,) in session.execute(select(Alarme.user).where(Alarme.echeance_key == key))}
+    text = alerts.digest(views, today)
+    queued = [Alarme(echeance_key=key, level="digest", canal="email", user=c.user, role=c.role,
+                     subject=text["subject"], body=text["body"])
+              for c in session.scalars(select(Contact)) if c.consent_at and "email" in (c.canaux or []) and c.user not in done]
+    session.add_all(queued)
+    session.flush()
+    return queued
+
+
 def on_tick(session, views, today):
     """Listener of the rules tick (module 29)."""
     plan(session, views, today)
+    plan_digest(session, views, today)
     deliver(session)
 
 

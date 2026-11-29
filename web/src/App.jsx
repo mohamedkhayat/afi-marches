@@ -14,6 +14,7 @@ import Veille from './pages/Veille.jsx';
 import AgentDrawer from './components/AgentDrawer.jsx';
 import Chat from './components/Chat.jsx';
 import { useLive } from './live.js';
+import Bell from './components/Bell.jsx';
 
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
@@ -95,6 +96,7 @@ export default function App() {
             <button type="button" data-lang="fr" aria-pressed={lang === 'fr'} onClick={() => setLang('fr')}>FR</button>
             <button type="button" data-lang="ar" aria-pressed={lang === 'ar'} lang="ar" onClick={() => setLang('ar')}>ع</button>
           </div>
+          <Bell />
           <button type="button" className="tbtn" onClick={toggleTheme} aria-label={t(theme === 'dark' ? 'theme_l' : 'theme_d')} title={t(theme === 'dark' ? 'theme_l' : 'theme_d')}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>

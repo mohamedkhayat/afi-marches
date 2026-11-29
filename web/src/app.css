@@ -545,3 +545,18 @@ body:not(.agent-docked) main{padding-bottom:76px}  /* keeps the last button clea
 .live i{width:7px;height:7px;border-radius:50%;background:#8A9FAF}
 .live.on i{background:#4DB37B;box-shadow:0 0 0 3px rgba(77,179,123,.25)}
 .live.off i{background:#F2733F}
+
+/* the bell (stories 75–77): my open alerts, provisional ones confirmed in one click, the 8:00 digest preview */
+.bell{position:relative}
+.bell .tbtn{position:relative}
+.bell .badge{position:absolute;top:-5px;inset-inline-end:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--soon-line,#C99A06);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center}
+.bell .badge.late{background:var(--late-line)}
+.bell-pop{position:absolute;top:42px;inset-inline-end:0;z-index:60;width:min(420px,92vw);max-height:70vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.bell-pop h3{margin:0;font-size:14px}
+.bell-pop ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.bell-pop li{display:grid;grid-template-columns:14px 1fr auto;gap:4px 8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--hair)}
+.bell-pop li a{color:inherit;text-decoration:none;display:flex;flex-direction:column}
+.bell-pop li a small{color:var(--ink-2);font-size:12px}
+.bell-pop li .btn{grid-column:2/-1;justify-self:start}
+.bell-pop .mail{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--sunk)}
+.bell-pop .mail pre{white-space:pre-wrap;font-size:12px;margin:6px 0 0}
