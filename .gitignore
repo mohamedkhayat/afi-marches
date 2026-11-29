@@ -16,3 +16,4 @@ __pycache__/
 data/veille/snapshots/*.tmp
 tests/grille/last_run.json
 runs/
+web/node_modules/

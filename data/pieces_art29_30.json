@@ -1,0 +1,37 @@
+[
+  {
+    "piece": "clauses administratives générales",
+    "required_when": "Selon la nature du dossier — à vérifier par le chargé",
+    "article": "2014-1039/art29",
+    "quote": "1- Les cahiers des clauses administratives générales qui fixent les dispositions administratives applicables à tous les marchés portant sur une même nature de commandes.",
+    "human_review_required": true
+  },
+  {
+    "piece": "clauses techniques générales",
+    "required_when": "Selon la nature du dossier — à vérifier par le chargé",
+    "article": "2014-1039/art29",
+    "quote": "2- Les cahiers des clauses techniques générales qui fixent les conditions et spécifications techniques applicables à tous les marchés de même nature.",
+    "human_review_required": true
+  },
+  {
+    "piece": "clauses administratives particulières",
+    "required_when": "Selon la nature du dossier — à vérifier par le chargé",
+    "article": "2014-1039/art29",
+    "quote": "3- Les cahiers des clauses administratives particulières qui fixent les clauses administratives spécifiques à chaque marché et comportent obligatoirement l'indication des articles des cahiers des clauses administratives générales auxquels il est éventuellement dérogé ou pour lesquels il est prévu des dispositions contraires. Ils sont établis par l’acheteur public en vue de compléter, de préciser ou de modifier certaines dispositions du cahier des clauses administratives générales.",
+    "human_review_required": true
+  },
+  {
+    "piece": "clauses techniques particulières",
+    "required_when": "Selon la nature du dossier — à vérifier par le chargé",
+    "article": "2014-1039/art29",
+    "quote": "4- Les cahiers des clauses techniques particulières qui fixent les clauses techniques spécifiques à chaque marché et qui comportent obligatoirement l'indication des articles des cahiers des clauses techniques générales auxquels il est éventuellement dérogé ou pour lesquels il est prévu des dispositions contraires.",
+    "human_review_required": true
+  },
+  {
+    "piece": "offre",
+    "required_when": "Dossier unique du marché conclu",
+    "article": "2014-1039/art30",
+    "quote": "Art. 30. - Les marchés sont conclus sous forme écrite sur support matériel ou immatériel et font l’objet d’un dossier unique dont les cahiers des charges et l’offre sont les éléments constitutifs.",
+    "human_review_required": true
+  }
+]

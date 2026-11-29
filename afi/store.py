@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from . import rules
 from .db import Audit, DateRef, Dossier, Flag, ImportBatch, Lot
 
-FACT_KINDS = ("opening", "eval_sent", "eval_received")
+FACT_KINDS = ("opening", "eval_sent", "eval_received", "dossier_complet")
+# The event that moves a dossier out of each phase (rules.phase), in the order a chargé records them.
+NEXT_EVENTS = {0: ["tunepsInsertion"], 1: ["opening", "eval_sent"], 2: ["eval_received"],
+               3: ["dossier_complet", "cm_date"], 4: ["signature"], 5: []}
+EVENT_ORDER = ["plan", "tunepsInsertion", "opening", "eval_sent", "eval_received", "dossier_complet", "cm_date", "signature"]
+DECISIONS = ("approuvé", "approuvé avec réserves", "ajourné", "refusé")
 
 
 def commit_import(s: Session, batch: ImportBatch, actor: str, confirm_green: bool = True) -> dict:
@@ -123,6 +128,7 @@ def dossier_view(dos: Dossier, today: date) -> dict:
                     confirmed=d.confirmed, doubt=d.doubt, source=d.source, decided_by=d.decided_by,
                     corrected=d.corrected, reason=d.reason) for d in dos.dates],
         echeances=[{**asdict(e), "due": e.due.isoformat(), "days": (e.due - today).days} for e in ev["echeances"]],
+        next_events=[] if dos.infructueux else [k for k in NEXT_EVENTS[ev["phase"]] if not any(d.kind == k and d.value for d in dos.dates)],
         flags=[dict(kind=f.kind, level=f.level, text=f.text, source=f.source) for f in dos.flags])
 
 
@@ -147,3 +153,46 @@ def history(s: Session, dossier_id: int) -> list[dict]:
     rows = s.scalars(select(Audit).where(Audit.dossier_id == dossier_id).order_by(Audit.id))
     return [dict(at=a.at.isoformat(timespec="seconds"), actor=a.actor, action=a.action, target=a.target,
                  before=a.before, after=a.after, reason=a.reason) for a in rows]
+
+
+def create_from_need(s: Session, need: dict, prepared: dict, actor: str, today: date) -> Dossier:
+    """Save a prepared need as a programmé dossier: the person decided, the plan dates stay provisional."""
+    year = today.year
+    n = 1 + sum(1 for d in s.scalars(select(Dossier.ref)) if d.startswith("Projet ") and d.endswith(f"/{year}"))
+    proc = prepared["procedure"]
+    dos = Dossier(ref=f"Projet {n:02d}/{year}", objet=need["object"], nature=proc["procedure"], received=True)
+    # shortcut: the estimate rides on lot 1 (the model has no estimate column yet); the flag says it is an estimate
+    dos.lots = [Lot(num=1, amount=need["amount_ttc"])]
+    pub = next(st for st in prepared["planning"] if st["rule_id"] is None)
+    dos.dates = [DateRef(kind="plan", value=date.fromisoformat(pub["date"]), confirmed=False,
+                         doubt="date proposée par « Préparer un marché », à confirmer", source=f"Préparer un marché · {pub['source']}")]
+    dos.flags = [Flag(kind="estimation", level="info", source="Préparer un marché",
+                      text=f"Montant estimé {need['amount_ttc']:,.0f} DT TTC · {proc['procedure']} · {proc['commission_fr'] or 'commission à déterminer'}".replace(",", " "))]
+    s.add(dos)
+    s.flush()
+    s.add(Audit(actor=actor, action="create", dossier_id=dos.id, target=dos.ref, after=need["object"]))
+    s.commit()
+    return dos
+
+
+def record_event(s: Session, dos: Dossier, kind: str, value: date, decision: str | None, actor: str, today: date) -> None:
+    """A person records the event that moves the dossier on (publication, PV, envoi, rapport, avis, signature)."""
+    if kind not in EVENT_ORDER[1:]:
+        raise ValueError(f"événement inconnu : {kind}")
+    if any(d.kind == kind and d.value for d in dos.dates):
+        raise ValueError("date déjà saisie : utilisez « Corriger »")
+    if value > today and kind != "opening":  # only the opening can be scheduled ahead (it is the date limite)
+        raise ValueError("date dans le futur")
+    # the plan date is a target, not an event: the real publication may come before or after it
+    earlier = [d.value for d in dos.dates if d.value and d.kind in EVENT_ORDER[1:EVENT_ORDER.index(kind)]]
+    if earlier and value < max(earlier):
+        raise ValueError(f"date antérieure à l'étape précédente ({max(earlier).strftime('%d/%m/%Y')})")
+    if kind == "cm_date":
+        if decision not in DECISIONS:
+            raise ValueError("décision de la commission requise")
+        dos.cm_decision = decision
+    dos.dates.append(DateRef(kind=kind, value=value, confirmed=True, source="Saisie dans l'application",
+                             decided_by=actor, decided_at=datetime.now()))
+    s.add(Audit(actor=actor, action="record", dossier_id=dos.id, target=f"date:{kind}",
+                after=value.isoformat() + (f" · {decision}" if decision else "")))
+    s.commit()

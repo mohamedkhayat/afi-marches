@@ -1,0 +1,52 @@
+# Handoff to agent B: what A did on `ws-a` after merging `ws-b` (29/11/2026)
+
+`ws-a` contains all of `origin/ws-b` (merged as 9772954). On `ws-a`, `pytest` gives **223 passed** with the AFI files
+present. Pull `ws-a` before you edit any file listed under "Your files that changed".
+
+## Your files that changed
+
+- `afi/live.py`, `web/src/live.js`: kept yours. Two fixes: each stream ends after 60 s (`LIFETIME_SECONDS`), because an
+  endless stream blocks uvicorn shutdown and `--reload`; the page reconnects. « Hors ligne » comes after 35 s of silence:
+  15 s was shorter than the 20 s heartbeat, so it flickered. `tests/test_live.py` counts from an empty history, which
+  keeps only the last 50 events.
+- `afi/agent/chat.py`, `afi/routes_chat.py`: `/api/chat` accepts `reading: {draft_id, target, title}`, the letter and
+  paragraph open on the dossier page. `edit_draft` falls back to it, so « raccourcis ce paragraphe » works, and the
+  planner is told so. Tested in `tests/test_chat.py::test_ce_paragraphe_means_the_letter_and_paragraph_on_screen`.
+- `afi/agent/edit.py`:
+  - a rewrite gets the context documents and may return a `cite` (filename and page). The cite is kept only if that
+    document was given;
+  - new `propose_from_offers` (story 199) fills « plis reçus » and « tableau comparatif » as proposals; the route is
+    `POST /api/drafts/{id}/propose-from-offers`.
+- `web/src/components/Chat.jsx`:
+  - new `reading` prop and the « Ce document / Tout le dossier » toggle;
+  - Amine's first message when a letter opens (counted on the page, no model call);
+  - `edit_draft` proposals are decided inside the conversation, with their logged status (« appliqué · journalisé »);
+  - « Signaler » under each answer (story 134).
+- `web/src/components/Studio.jsx`: `ProposalRow` shows `§n`, the logged status, the cite and the note.
+  « Proposer depuis les offres sélectionnées » on PV and report drafts. A selected file whose name contains cahier,
+  cdc, ccap or critères is taken as the cahier.
+- `web/src/components/agent/text.js`: new labels (FR and AR) and the `eye` icon.
+- `web/src/components/SweepInbox.jsx`: drafts named by their modèle; `web/src/pages/Dashboard.jsx`: phase line translated.
+- `afi/plan.py`, `afi/routes_plan.py`:
+  - `import_xlsx` reads the AFI's own Arabic file (story 167). The months are read as month ends, and the cell text is
+    kept under `sources.lu`;
+  - consultations are numbered `C-n`;
+  - lines get a proposed `dossier_ref` « à confirmer », matched by objet (story 168), and `POST /api/plan/lignes/{id}/dossier`
+    confirms it;
+  - `ligne_dict` now includes `id`.
+- `afi/alarmes.py`: `plan_digest`, the 8:00 digest queued on the tick (stories 75–76).
+
+## New on A's side
+
+`afi/veille.py` + `web/src/pages/Veille.jsx` (module 17: veille, questions register, wrong-answer reports),
+`afi/alerts.py` + `web/src/components/Bell.jsx` (bell, digest preview), `afi/referentiel.py` (delay reference and
+simulation in Word), the ordre d'arrêt simulation on the Execution page, `tests/legal_qa.jsonl` (30 questions) and
+`tests/test_legal_qa.py`. The demo reset (`afi.seed … --reset`) also imports the plan when the AFI file is in the Drive folder.
+
+## Left for B (or a person)
+
+- Retrieval: offline FTS misses art. 54 for « validité des offres » in every language, and art. 72, 103 and 29 in French.
+  This holds without `AFI_EMBEDDING_MODEL`; check that the demo machine has the embeddings configured.
+- The derja and arabizi lines of `tests/legal_qa.jsonl` and the expected articles need B's human to check them.
+- Story 200 (a document type added from the UI), Piper voices (a download: ask the human), the Arabic DG intro still
+  in French, and the jury grid run on the GPU.

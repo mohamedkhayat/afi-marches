@@ -4,8 +4,69 @@
     {
       "name": "afi",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "uvicorn", "afi.api:app", "--port", "8000", "--reload", "--reload-dir", "afi"],
+      "runtimeArgs": [
+        "run",
+        "uvicorn",
+        "afi.api:app",
+        "--port",
+        "8000",
+        "--reload",
+        "--reload-dir",
+        "afi"
+      ],
       "port": 8000
+    },
+    {
+      "name": "afi-win",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-X",
+        "utf8",
+        "-m",
+        "uvicorn",
+        "afi.api:app",
+        "--port",
+        "8000",
+        "--reload",
+        "--reload-dir",
+        "afi"
+      ],
+      "env": {
+        "AFI_TODAY": "2026-11-28"
+      },
+      "port": 8000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "afi-win-8004",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-X",
+        "utf8",
+        "-m",
+        "uvicorn",
+        "afi.api:app",
+        "--port",
+        "8004",
+        "--reload",
+        "--reload-dir",
+        "afi"
+      ],
+      "env": {
+        "AFI_TODAY": "2026-11-28",
+        "AFI_TICK_SECONDS": "30"
+      },
+      "port": 8004
     }
   ]
 }

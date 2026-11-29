@@ -1,6 +1,6 @@
 // UI smoke test against a running server (uv run uvicorn afi.api:app --port 8000, DB seeded with afi.seed).
 // Run: node tests/ui/smoke.js [outdir]   (needs playwright-core; PW env var may point at it)
-const { chromium } = require(process.env.PW || '/home/mohamed/Apps/career-ops/node_modules/playwright-core');
+const { chromium } = require(process.env.PW || 'playwright-core')  // PW=path/to/playwright-core when it is not installed here;
 const out = process.argv[2] || '/tmp', base = process.env.BASE || 'http://127.0.0.1:8000/';
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 (async () => {

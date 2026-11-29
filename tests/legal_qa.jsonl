@@ -1,0 +1,30 @@
+{"id": "fr-validite", "lang": "fr", "question": "Quel est le délai de validité des offres ?", "expected": ["2014-1039/art54"]}
+{"id": "fr-convocation", "lang": "fr", "question": "Combien de jours avant l'ouverture des plis faut-il convoquer la commission d'ouverture ?", "expected": ["2014-1039/art58"]}
+{"id": "fr-publication", "lang": "fr", "question": "Combien de jours avant la date limite de réception des offres faut-il publier l'avis d'appel d'offres ?", "expected": ["2014-1039/art53@2018-416"]}
+{"id": "fr-publication-urgence", "lang": "fr", "question": "En cas d'urgence, quel est le délai minimal de publication de l'avis d'appel d'offres ?", "expected": ["2014-1039/art53@2018-416"]}
+{"id": "fr-tuneps", "lang": "fr", "question": "Le recours au système d'achat public en ligne TUNEPS est-il obligatoire ?", "expected": ["2014-1039/art77@2018-416"]}
+{"id": "fr-seuils", "lang": "fr", "question": "Quels sont les seuils de la procédure simplifiée ?", "expected": ["2014-1039/art50"]}
+{"id": "fr-commission-achats", "lang": "fr", "question": "Quelle commission examine les offres en procédure simplifiée ?", "expected": ["2014-1039/art51"]}
+{"id": "fr-plan", "lang": "fr", "question": "Quand le plan prévisionnel de passation des marchés doit-il être publié ?", "expected": ["2014-1039/art8"]}
+{"id": "fr-plan-7j", "lang": "fr", "question": "Combien de jours après la publication du plan prévisionnel peut-on lancer une procédure ?", "expected": ["2014-1039/art12"]}
+{"id": "fr-pieces-manquantes", "lang": "fr", "question": "Que faire si un soumissionnaire n'a pas fourni toutes les pièces administratives ?", "expected": ["2014-1039/art60"]}
+{"id": "fr-motifs-rejet", "lang": "fr", "question": "Faut-il communiquer aux soumissionnaires écartés les motifs du rejet de leur offre ?", "expected": ["2014-1039/art62"]}
+{"id": "fr-anormalement-basse", "lang": "fr", "question": "Comment traiter une offre anormalement basse ?", "expected": ["2014-1039/art65"]}
+{"id": "fr-avis-commission", "lang": "fr", "question": "Dans quel délai la commission de contrôle des marchés rend-elle son avis ?", "expected": ["2014-1039/art72"]}
+{"id": "fr-paiement", "lang": "fr", "question": "Quels sont les délais de paiement des acomptes pour les travaux et les fournitures ?", "expected": ["2014-1039/art101", "2014-1039/art103"]}
+{"id": "fr-mandatement", "lang": "fr", "question": "Dans quel délai le décompte doit-il être mandaté ?", "expected": ["2014-1039/art103"]}
+{"id": "fr-reglement-definitif", "lang": "fr", "question": "Après la réception définitive, dans quel délai le décompte final est-il soumis au titulaire ?", "expected": ["2014-1039/art104"]}
+{"id": "fr-mise-en-demeure", "lang": "fr", "question": "Quel délai minimal laisser au titulaire dans une mise en demeure ?", "expected": ["2014-1039/art119"]}
+{"id": "fr-penalites", "lang": "fr", "question": "Quel est le plafond des pénalités de retard ?", "expected": ["2014-1039/art171"]}
+{"id": "fr-pieces-dossier", "lang": "fr", "question": "Quelles pièces composent le dossier d'appel d'offres ?", "expected": ["2014-1039/art29"]}
+{"id": "fr-onmp", "lang": "fr", "question": "Quel est le rôle de l'Observatoire national des marchés publics ?", "expected": ["2014-1039/art156"]}
+{"id": "ar-validite", "lang": "ar", "question": "ما هو أجل صلوحية العروض؟", "expected": ["2014-1039/art54"]}
+{"id": "ar-publication", "lang": "ar", "question": "كم يوما قبل آخر أجل لقبول العروض يجب نشر إعلان طلب العروض؟", "expected": ["2014-1039/art53@2018-416"]}
+{"id": "ar-penalites", "lang": "ar", "question": "ما هو السقف الأقصى لخطايا التأخير؟", "expected": ["2014-1039/art171"]}
+{"id": "ar-mise-en-demeure", "lang": "ar", "question": "ما هو الأجل الأدنى في التنبيه على صاحب الصفقة؟", "expected": ["2014-1039/art119"]}
+{"id": "ar-plan", "lang": "ar", "question": "متى يجب نشر المخطط التقديري لإبرام الصفقات؟", "expected": ["2014-1039/art8"]}
+{"id": "ar-seuils", "lang": "ar", "question": "ما هي حدود الإجراءات المبسطة؟", "expected": ["2014-1039/art50"]}
+{"id": "tn-validite", "lang": "tn", "question": "قداش تقعد العروض صالحة؟", "expected": ["2014-1039/art54"]}
+{"id": "tn-penalites", "lang": "tn", "question": "قداش أقصى حاجة في خطايا التأخير؟", "expected": ["2014-1039/art171"]}
+{"id": "tn-arabizi-paiement", "lang": "tn-arabizi", "question": "9addech men nhar bech tetkhlas facture mta3 travaux ?", "expected": ["2014-1039/art101"]}
+{"id": "tn-arabizi-publication", "lang": "tn-arabizi", "question": "9addech men nhar 9bal el date limite lazem nanchrou l'avis ?", "expected": ["2014-1039/art53@2018-416"]}

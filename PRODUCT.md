@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Prototypes: static HTML/CSS with fake data. Real app: FastAPI + SQLAlchemy (SQLite for the demo, MariaDB-compatible), plain-Python rules engine for deadlines, local models via llama-swap on a home RTX 5090 reached over Tailscale. Front end (React or htmx): undecided.
+Prototypes: static HTML/CSS with fake data. Real app: FastAPI + SQLAlchemy (SQLite for the demo, MariaDB-compatible), plain-Python rules engine for deadlines, local models via llama-swap on a home RTX 5090 reached over Tailscale. Front end: React 18 + Vite in `web/`, built into `afi/static/` and served by FastAPI (decided 28/11/2026).
 
 ## Users
 

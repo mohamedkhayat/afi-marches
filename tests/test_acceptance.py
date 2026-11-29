@@ -13,10 +13,10 @@ from afi.api import create_app
 
 ROOT = Path(__file__).parent.parent
 DATA = ROOT / "data"
-ARTICLES = {r["id"]: r for r in map(json.loads, (DATA / "legal" / "articles.jsonl").read_text().splitlines())}
-RULES = json.loads((DATA / "rules.json").read_text())
-THRESHOLDS = json.loads((DATA / "thresholds.json").read_text())
-COMMISSIONS = json.loads((DATA / "commissions.json").read_text())
+ARTICLES = {r["id"]: r for r in map(json.loads, (DATA / "legal" / "articles.jsonl").read_text(encoding="utf-8").splitlines())}
+RULES = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+THRESHOLDS = json.loads((DATA / "thresholds.json").read_text(encoding="utf-8"))
+COMMISSIONS = json.loads((DATA / "commissions.json").read_text(encoding="utf-8"))
 CITE = re.compile(r"art\. (\d+)")
 
 
@@ -40,7 +40,7 @@ def test_structure_graph_is_complete_and_points_inside_the_decree():
         assert not heading.search(r["text_fr"]), r["id"]  # structure goes to path_fr, never into the text
     assert "2014-1039/art102" in ARTICLES["2014-1039/art103"]["cites"]
     assert ARTICLES["2014-1039/art104"]["path_fr"][-1] == "Sous-section 3 – Le règlement définitif"
-    toc, leaves = json.loads((DATA / "legal" / "toc.json").read_text()), []
+    toc, leaves = json.loads((DATA / "legal" / "toc.json").read_text(encoding="utf-8")), []
     walk = lambda n: leaves.append(n["article"]) if "article" in n else [walk(c) for c in n["children"]]
     walk(toc)
     assert leaves == [f"2014-1039/art{n}" for n in range(1, 195)]
@@ -108,7 +108,6 @@ def test_computed_echeances_show_their_steps():
 
 
 # 5. Article 104: the 90-day and the 20-day delays, each with its own trigger.
-@pytest.mark.xfail(strict=True, reason="art. 104 not wired into rules.compute yet (workstream A)")
 def test_art104_each_delay_fires_on_its_own_trigger():
     t, rd, pieces = date(2026, 11, 27), date(2026, 3, 2), date(2026, 6, 1)
     by = lambda facts: {e.rule_id: e.due for e in rules.compute(facts, today=t)}
@@ -120,7 +119,7 @@ def test_art104_each_delay_fires_on_its_own_trigger():
 
 # 6. Confidentialité: no confidential market data leaves for an unauthorised service.
 def test_confidential_files_are_gitignored():
-    ignored = (ROOT / ".gitignore").read_text()
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
     for pattern in ("afi.db", "Cycle de vie des marchés publics/", "*.xlsx"):
         assert pattern in ignored
 
@@ -128,15 +127,16 @@ def test_confidential_files_are_gitignored():
 def test_no_supplier_name_in_shared_data(tracker_bytes):
     names = {l["attributaire"] for d in importer.preview(tracker_bytes)["dossiers"] for l in d["lots"] if l["attributaire"]}
     names = {n for n in names if len(n) > 4}
-    shipped = "\n".join(p.read_text(errors="ignore") for p in DATA.rglob("*") if p.is_file() and p.suffix in (".json", ".jsonl", ".md", ".txt", ".html"))
+    shipped = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in DATA.rglob("*") if p.is_file() and p.suffix in (".json", ".jsonl", ".md", ".txt", ".html"))
     assert not [n for n in names if n in shipped]
 
 
 def test_front_end_calls_no_external_service():
     # shortcut: Google Fonts is the only outside host (no market data sent); self-host the fonts for an on-prem install
-    allowed = {"fonts.googleapis.com", "fonts.gstatic.com", "www.w3.org"}
+    # reactjs.org: the error-decoder link inside React's production bundle, shown in a message, never fetched
+    allowed = {"fonts.googleapis.com", "fonts.gstatic.com", "www.w3.org", "reactjs.org"}
     hosts = {h for p in (ROOT / "afi" / "static").rglob("*") if p.suffix in (".html", ".js", ".css")
-             for h in re.findall(r"https?://([a-zA-Z0-9.-]+)", p.read_text())}
+             for h in re.findall(r"https?://([a-zA-Z0-9.-]+)", p.read_text(encoding="utf-8"))}
     assert hosts <= allowed
 
 
