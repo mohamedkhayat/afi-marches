@@ -1,6 +1,7 @@
 // Shared helpers: translations, formats, API calls, icons, the app context.
 import { createContext, useContext } from 'react';
 import { I18N } from './i18n.js';
+import { V3 } from './i18n-v3.js';
 
 // Keys the React port adds to the prototype's strings.
 Object.assign(I18N.fr, {
@@ -60,6 +61,9 @@ Object.assign(I18N.ar, {
   pl_rev_counts: '+{a} مضافة، {c} معدلة، −{d} محذوفة',
 });
 
+Object.assign(I18N.fr, V3.fr);
+Object.assign(I18N.ar, V3.ar);
+
 export const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
@@ -71,10 +75,10 @@ export const nf = n => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, 
 export const pc = n => String(n).replace('.', ',');
 export const squash = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\s/.\-'’]/g, '');
 
-/** fetch JSON; body given → POST (JSON or FormData). Throws with the server's message. */
-export async function api(path, body) {
-  const init = body === undefined ? {} : body instanceof FormData ? { method: 'POST', body }
-    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+/** fetch JSON; body given → POST, or `method` (JSON or FormData). Throws with the server's message. */
+export async function api(path, body, method = 'POST') {
+  const init = body === undefined ? {} : body instanceof FormData ? { method, body }
+    : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   const r = await fetch(path, init);
   let data = null;
   try { data = await r.json(); } catch { /* non-JSON error page */ }
@@ -92,7 +96,7 @@ export function Track({ steps }) {
 
 export const Crumb = ({ children }) => {
   const { t } = useApp();
-  return <div className="crumb"><a href="#plan">{t('nav_plan')}</a>{[].concat(children).map((c, i) => <span key={i} style={{ display: 'contents' }}><Icon name="chev" />{c}</span>)}</div>;
+  return <div className="crumb"><a href="#portefeuille">{t('nav_plan')}</a>{[].concat(children).map((c, i) => <span key={i} style={{ display: 'contents' }}><Icon name="chev" />{c}</span>)}</div>;
 };
 
 /** Category of a deadline as the design system shows it: legal/contractual navy, internal orange. */

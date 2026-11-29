@@ -1,14 +1,14 @@
 // Plan prévisionnel annuel (SPEC module 28, stories 167–178): versions, draft révision with its diff, validation,
-// publication date, two-sheet export, a new project back-planned by the rules, and the art. 8 / 11 / 12 checks.
+// publication date, two-sheet export, the import of the adopted plan, and the art. 8 / 11 / 12 checks.
+// v3: the « Plan annuel » tab of Planification; a new project is prepared in « Préparer un marché ».
 import { useCallback, useEffect, useState } from 'react';
-import { Crumb, Icon, api, dmy, useApp } from '../lib.jsx';
+import { Icon, api, dmy, useApp } from '../lib.jsx';
 import { onLive } from '../live.js';
 
-const MILESTONES = ['cdc_pret', 'avis_commission_cdc', 'publication', 'ouverture', 'evaluation', 'avis_commission_eval', 'attribution', 'signature', 'commencement'];
-const CATEGORIES = ['etudes_tic', 'fournitures_services', 'travaux', 'etudes_autres'];
+export const MILESTONES = ['cdc_pret', 'avis_commission_cdc', 'publication', 'ouverture', 'evaluation', 'avis_commission_eval', 'attribution', 'signature', 'commencement'];
 const kdt = n => (n == null ? '—' : `${String(n).replace('.', ',')} mDT`);
 
-export default function Plan({ prefillRef }) {
+export default function PlanAnnuel() {
   const { t, todayIso, role } = useApp();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -18,15 +18,14 @@ export default function Plan({ prefillRef }) {
   useEffect(() => onLive(ev => { if (ev.type === 'plan' || ev.type === 'dossier') load(); }), [load]);
   const act = p => p.then(load).catch(e => setError(e.message));
 
-  if (!data) return <div className="dz"><Crumb><span>{t('nav_planp')}</span></Crumb><p className="muted">{error || t('loading')}</p></div>;
+  if (!data) return <p className="muted">{error || t('loading')}</p>;
   const { current, draft, diff } = data;
   const lines = (draft || current)?.lignes ?? [];
   const slip = Object.fromEntries(data.execution.map(r => [r.numero, r]));
   return (
-    <div className="dz">
-      <Crumb><span>{t('nav_planp')}</span></Crumb>
+    <>
       <div className="cart">
-        <div><h1>{t('pl_title', { y: data.year })}</h1>
+        <div><h2 className="cart-h">{t('pl_title', { y: data.year })}</h2>
           <div className="seg" role="group" aria-label={t('pl_year')} style={{ margin: '6px 0' }}>
             {[Number(todayIso.slice(0, 4)), Number(todayIso.slice(0, 4)) + 1].map(y => (
               <button key={y} type="button" aria-pressed={data.year === y} onClick={() => setYear(y)}>{y}</button>))}
@@ -35,6 +34,7 @@ export default function Plan({ prefillRef }) {
           <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
             {current && <a className="btn sm" href={`/api/plan/versions/${current.id}/export`} download><Icon name="down" />{t('pl_export')}</a>}
             {!draft && <button type="button" className="btn sm" onClick={() => act(api('/api/plan/revisions', { year: data.year, reason: t('pl_reason_default') }))}><Icon name="edit" />{t('pl_open')}</button>}
+            <ImportPlan t={t} year={data.year} act={act} />
           </div></div>
         {data.echeances.map(e => (
           <div key={e.rule_id}><div className="k"><small>{e.label_fr}</small>
@@ -42,10 +42,10 @@ export default function Plan({ prefillRef }) {
             <small className="muted">{e.source}</small></div></div>))}
       </div>
       {error && <div className="disc" style={{ marginTop: 14 }}><Icon name="info" /><span>{error}</span></div>}
-      {!!data.warnings.length && <div className="disc" style={{ marginTop: 14 }}><Icon name="info" />
-        <span>{data.warnings.map(w => `${w.ref} : ${w.detail}`).join(' · ')}</span></div>}
-      <div className="twocol">
-        <div className="stackcol">
+      {!!data.warnings.length && <details className="disc warns" style={{ marginTop: 14 }}>
+        <summary><Icon name="info" /><b>{t('pl_warns', { n: data.warnings.length })}</b></summary>
+        <ul>{data.warnings.map(w => <li key={`${w.ref}${w.detail}`}><b>{w.ref}</b> : {w.detail}</li>)}</ul></details>}
+      <div className="stackcol plan-col">
           {draft && <DraftPanel t={t} data={data} draft={draft} diff={diff} act={act} role={role} />}
           <section className="panel" aria-labelledby="pl-lines">
             <div className="panel-h"><h2 id="pl-lines">{t(draft ? 'pl_lines_draft' : 'pl_lines', { r: (draft || current)?.revision ?? 0 })}</h2>
@@ -76,10 +76,19 @@ export default function Plan({ prefillRef }) {
               </li>))}</ul>
           </section>
           <Timeline t={t} rows={data.execution} todayIso={todayIso} />
-        </div>
-        <div className="stackcol"><NewProject t={t} act={act} draft={draft} year={data.year} prefillRef={prefillRef} onYear={setYear} /></div>
       </div>
-    </div>);
+    </>);
+}
+
+/** Story 167: the plan adopted by the AFI (its own Excel file), imported as révision 0 of the year. */
+function ImportPlan({ t, year, act }) {
+  const pick = e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const body = new FormData(); body.append('file', f); body.append('year', String(year));
+    act(api('/api/plan/import', body));
+  };
+  return <label className="btn sm"><Icon name="upload" />{t('pl_import', { y: year })}<input type="file" accept=".xlsx" hidden onChange={pick} /></label>;
 }
 
 /** Story 178: each line's nine planned jalons against the dossier's real dates, filterable by type, financing and state. */
@@ -155,49 +164,4 @@ function PublishForm({ t, version, act, min, max }) {
     <form onSubmit={submit} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 6 }}>
       <label className="muted" style={{ fontSize: 12 }}>{t('pl_pub_on')} <input className="input" type="date" name="day" min={min} max={max} required /></label>
       <button type="submit" className="btn sm">{t('d_save')}</button></form>);
-}
-
-function NewProject({ t, act, draft, year, prefillRef, onYear }) {
-  const [proposal, setProposal] = useState(null);
-  const [error, setError] = useState(null);
-  const [form, setForm] = useState({ object: prefillRef ? `${t('pl_prefill')} ${prefillRef}` : '', category: 'fournitures_services', amount_ttc: '',
-    financement: `budget AFI ${year + 1}`, debut_souhaite: '', urgent: false, dossier_ref: prefillRef || '' });
-  const set = k => e => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
-  const propose = e => {
-    e.preventDefault(); setError(null);
-    api('/api/plan/propose', { ...form, amount_ttc: form.amount_ttc ? Number(form.amount_ttc) : null, debut_souhaite: form.debut_souhaite || null,
-      dossier_ref: form.dossier_ref || null }).then(setProposal).catch(x => setError(x.message));
-  };
-  const add = async () => {
-    const lineYear = Number(proposal.ligne.jalons.publication.slice(0, 4));
-    const version = draft && lineYear === year ? draft : await api('/api/plan/revisions', { year: lineYear, reason: t('pl_reason_new') });
-    await act(api(`/api/plan/revisions/${version.id}/lignes`, { ligne: proposal.ligne, reason: t('pl_reason_new') }));
-    setProposal(null);
-    onYear(lineYear);  // show the révision the line went into
-  };
-  return (
-    <section className="panel" aria-labelledby="pl-new">
-      <div className="panel-h"><h2 id="pl-new">{t('pl_new')}</h2></div>
-      <form className="pen" onSubmit={propose}>
-        <label className="field"><span>{t('pa_obj')}</span><input className="input" value={form.object} onChange={set('object')} required /></label>
-        <label className="field"><span>{t('pa_cat')}</span><select className="input" value={form.category} onChange={set('category')}>
-          {CATEGORIES.map(c => <option key={c} value={c}>{t(`cat_${c}`)}</option>)}</select></label>
-        <label className="field"><span>{t('pa_amt')}</span><input className="input" type="number" min="0" value={form.amount_ttc} onChange={set('amount_ttc')} /></label>
-        <label className="field"><span>{t('pl_fin')}</span><input className="input" value={form.financement} onChange={set('financement')} /></label>
-        <label className="field"><span>{t('pl_start')}</span><input className="input" type="date" value={form.debut_souhaite} onChange={set('debut_souhaite')} /></label>
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={form.urgent} onChange={set('urgent')} />{t('pa_urg')}</label>
-        <button type="submit" className="btn primary">{t('pl_propose')}</button>
-      </form>
-      {error && <div className="pen"><div className="disc"><Icon name="info" /><span>{error}</span></div></div>}
-      {proposal && (proposal.missing.length ? <p style={{ padding: '0 16px 14px', margin: 0 }}>{t('pl_missing', { f: proposal.missing.map(m => t(`plf_${m}`)).join(', ') })}</p> : (
-        <div style={{ padding: '0 16px 14px' }}>
-          <p style={{ margin: '0 0 6px' }}><b>{proposal.ligne.mode}</b> · {proposal.ligne.procedure} · {kdt(proposal.ligne.cout_estime_kdt)}</p>
-          <ul className="dls" style={{ padding: 0 }}>{MILESTONES.map(m => (
-            <li key={m}><span className="sw ok" /><span><b>{t(`ms_${m}`)}</b><small>{proposal.ligne.sources[m]}</small></span>
-              <span className="st">{dmy(proposal.ligne.jalons[m])}</span></li>))}</ul>
-          {proposal.warnings.map(w => <div key={w} className="disc" style={{ marginTop: 6 }}><Icon name="info" /><span>{w}</span></div>)}
-          <button type="button" className="btn primary" style={{ marginTop: 10 }} onClick={add}><Icon name="check" />{t('pl_add')}</button>
-          <p className="muted" style={{ fontSize: 12, margin: '6px 0 0' }}>{t('pl_add_note')}</p>
-        </div>))}
-    </section>);
 }

@@ -61,3 +61,28 @@ simulation in Word), the ordre d'arrêt simulation on the Execution page, `tests
   - When both routes run, 8 seed articles are kept instead of 5.
 - Install on another machine with `uv sync --extra retrieval`, then put the model in `models/`. The tests run with
   `AFI_EMBEDDING_MODEL=off`, except the one in `test_legal_qa.py`, which turns it on: 30/30 there.
+
+## v3 layout: four pages, Amine on demand (29/11, A, at the user's request)
+
+The user asked for a simpler app: four pages (Tableau de bord, Planification des marchés, Portefeuille, Ressources),
+a dossier with three tabs, and Amine opened on demand. Changes in B's files:
+
+- `web/src/components/Chat.jsx`:
+  - one instance for the whole app (in `AgentDrawer`), never unmounted: each context ('' or a dossier ref) keeps its
+    own messages while the panel is closed;
+  - the conversation id per context is saved in `sessionStorage` (`afi-amine`) and restored after a reload from
+    `GET /api/chat/{id}`; « Nouvelle conversation » forgets it;
+  - the « Documents et brouillons » section (`Studio`) is gone from the panel. The « Documents » pill opens a picker of
+    the dossier's documents for the conversation, with a link to the dossier's Documents tab, where they are managed;
+    pending values to check show as a link to that tab;
+  - « Mains libres » moved to the header, so the input bar is attachment, dictation, send;
+  - after a send, upload or decision it dispatches `afi-live` (type `agent`) so the open page refetches.
+- `web/src/components/AgentDrawer.jsx`: wide sheet (920 px), `openAgent()` export, opens on the current dossier and
+  keeps the last context on other pages; the open letter arrives as `afi-reading` events from the Documents tab.
+- `web/src/components/Studio.jsx`: `Attendus`, `Documents` and a new `DraftTools` (values from the offers, mentions,
+  TUNEPS, cover mail) are exported; `DraftCard` uses `DraftTools`. `Studio` itself is no longer rendered anywhere.
+- `web/src/components/agent/text.js`: labels `manageDocs`, `toReviewN`, `noDrafts`, `pickDraft`, `decided`, `loading`.
+- New, A's: `web/src/components/DossierDocuments.jsx` (the Documents tab, using the Studio pieces and `DraftSheet`),
+  `DossierExecution.jsx`, `pages/Planification.jsx`, `pages/Ressources.jsx`, `i18n-v3.js`, `v3.css`;
+  `afi/suivi_execution.py` (execution data saved per lot, `GET /api/dossiers/{id}/execution`,
+  `PUT /api/lots/{id}/execution`). `pages/Dg.jsx`, `Passation.jsx` and `Execution.jsx` were removed (moved).

@@ -11,7 +11,7 @@ export function modeleName(catalogue, name, li) {
   return row ? (li ? row.label_ar || row.label_fr : row.label_fr) : humanise(name);
 }
 
-function Attendus({ rows, base }) {
+export function Attendus({ rows, base }) {
   const { t, li, lang, reload } = usePanel();
   return (
     <>
@@ -33,7 +33,7 @@ function Attendus({ rows, base }) {
     </>);
 }
 
-function Documents({ documents }) {
+export function Documents({ documents }) {
   const { t, selected, toggleDocument, reload } = usePanel();
   return (
     <>
@@ -154,22 +154,17 @@ function Tuneps({ draft }) {
 
 const CAHIER = /cahier|cdc|ccap|crit[eè]res/i;
 
-function DraftCard({ draft, catalogue, mails }) {
-  const { t, li, reload, selected } = usePanel();
-  // story 199: the PV's « plis reçus » and the report's « tableau comparatif » from the offers selected in the panel
+/** What a draft offers besides its text: values from the offers, legal mentions, TUNEPS values, cover mail. */
+export function DraftTools({ draft, catalogue, mails }) {
+  const { t, reload, selected } = usePanel();
+  // story 199: the PV's « plis reçus » and the report's « tableau comparatif » from the offers selected
   const fromOffers = !draft.status?.startsWith('valid') && ('plis_recus' in (draft.slots || {}) || 'tableau_comparatif' in (draft.slots || {}));
-  const slots = Object.entries(draft.slots || {}).filter(([name]) => !name.startsWith('§'));
-  const left = slots.filter(([, slot]) => !slot.value || !slot.confirmed).length;
   const validated = draft.status === 'validated';
   const entry = (catalogue?.documents || []).find(d => d.modele === draft.modele);
   const hasMail = (catalogue?.courriels || []).some(c => (c.attaches || []).includes(draft.modele) && c.subject);
   const own = mails.filter(mail => mail.draft_id === draft.id);
   return (
-    <details className="draft">
-      <summary><AIcon name="file" /><span>{modeleName(catalogue, draft.modele, li)}</span>
-        <span className={validated ? 'tag ok' : left ? 'tag late' : 'tag soon'}>{validated ? draft.label : left ? t.slotsLeft.replace('{n}', left) : draft.label}</span></summary>
-      {!validated && <div className="band">PROJET À VALIDER</div>}
-      {slots.map(([name, slot]) => <Slot key={name + (slot.value || '')} draft={draft} name={name} slot={slot} />)}
+    <>
       {fromOffers && <div className="draft-foot">
         <Btn label={t.fromOffers} icon="spark" onClick={async () => {
           const docs = [...(selected || new Map())];
@@ -179,11 +174,6 @@ function DraftCard({ draft, catalogue, mails }) {
           await post('/api/drafts/' + draft.id + '/propose-from-offers', { offer_ids: offers, cdc_id: cdc ? cdc[0] : null }, t.error);
           await reload();
         }} /><small className="meta">{t.fromOffersHint}</small></div>}
-      <div className="draft-foot">
-        <Btn label={t.validate} icon="check" className="btn sm primary" onClick={async () => { await post('/api/drafts/' + draft.id + '/validate', {}); await reload(); }} />
-        {['docx', 'pdf'].map(format =>
-          <a key={format} href={'/api/drafts/' + draft.id + '/export?format=' + format} target="_blank" rel="noopener">{t[format]}</a>)}
-      </div>
       {entry && <Mentions draft={draft} />}
       {validated && entry?.tuneps_screen && <Tuneps draft={draft} />}
       {validated && hasMail &&
@@ -192,6 +182,26 @@ function DraftCard({ draft, catalogue, mails }) {
           {own.map(mail => <Courriel key={mail.id} mail={mail} />)}
           {!own.length && <Btn label={t.coverMail} icon="plus" onClick={async () => { await post('/api/drafts/' + draft.id + '/courriel', {}); await reload(); }} />}
         </div>}
+    </>);
+}
+
+function DraftCard({ draft, catalogue, mails }) {
+  const { t, li, reload } = usePanel();
+  const slots = Object.entries(draft.slots || {}).filter(([name]) => !name.startsWith('§'));
+  const left = slots.filter(([, slot]) => !slot.value || !slot.confirmed).length;
+  const validated = draft.status === 'validated';
+  return (
+    <details className="draft">
+      <summary><AIcon name="file" /><span>{modeleName(catalogue, draft.modele, li)}</span>
+        <span className={validated ? 'tag ok' : left ? 'tag late' : 'tag soon'}>{validated ? draft.label : left ? t.slotsLeft.replace('{n}', left) : draft.label}</span></summary>
+      {!validated && <div className="band">PROJET À VALIDER</div>}
+      {slots.map(([name, slot]) => <Slot key={name + (slot.value || '')} draft={draft} name={name} slot={slot} />)}
+      <div className="draft-foot">
+        <Btn label={t.validate} icon="check" className="btn sm primary" onClick={async () => { await post('/api/drafts/' + draft.id + '/validate', {}); await reload(); }} />
+        {['docx', 'pdf'].map(format =>
+          <a key={format} href={'/api/drafts/' + draft.id + '/export?format=' + format} target="_blank" rel="noopener">{t[format]}</a>)}
+      </div>
+      <DraftTools draft={draft} catalogue={catalogue} mails={mails} />
     </details>);
 }
 

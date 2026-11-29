@@ -1,8 +1,9 @@
 // Amine's panel: one conversation, global or with a dossier in context (stories 46–47, 135–144, 153).
-// Docked in the dossier page, in the drawer on every other page, full page at #assistant.
+// v3: one instance, opened on demand from every page; each context keeps its own conversation while the panel is closed,
+// and its id survives a reload (sessionStorage), restored from GET /api/chat/{id}. Documents are managed in the dossier.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../lib.jsx';
-import Studio, { ProposalRow } from './Studio.jsx';
+import { ProposalRow } from './Studio.jsx';
 import { AIcon, Btn, PanelCtx, Rich, StructuredTable, Inline, api, post, usePanel } from './agent/common.jsx';
 import { articleLabel, humanise, labels, missingNames, suggestions, tools } from './agent/text.js';
 import './agent/agent.css';
@@ -127,13 +128,18 @@ function Welcome({ assistants, persona, context, onAsk }) {
     </div>);
 }
 
+const SAVED = 'afi-amine';
+const savedIds = () => { try { return JSON.parse(sessionStorage.getItem(SAVED)) || {}; } catch { return {}; } };
+const remember = (key, id) => { try { sessionStorage.setItem(SAVED, JSON.stringify({ ...savedIds(), [key]: id })); } catch { /* private mode */ } };
+const changed = () => dispatchEvent(new CustomEvent('afi-live', { detail: { type: 'agent' } }));
+
 export default function Chat({ dossierRef = null, closable = false, onClose, onChanged, full = false, reading = null }) {
   const { lang } = useApp();
   const uiLang = lang;
   const t = labels[lang] || labels.fr, li = lang === 'ar' ? 1 : 0;
   const [context, setContext] = useState(dossierRef);
   const [conversationId, setConversationId] = useState(null);
-  const [messages, setMessages] = useState([]);
+  const [convs, setConvs] = useState({});  // context ('' = whole portfolio) → its messages
   const [selected, setSelected] = useState(new Map());
   const [busy, setBusy] = useState(false);
   const [status, setStatusState] = useState({ text: '', info: false });
@@ -141,7 +147,7 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
   const [assistants, setAssistants] = useState({});
   const [portfolio, setPortfolio] = useState([]);
   const [question, setQuestion] = useState('');
-  const [resOpen, setResOpen] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
   const [data, setData] = useState(null);
   const [recording, setRecording] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -157,6 +163,11 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
   readingRef.current = reading; scopeRef.current = scope;
   contextRef.current = context; selectedRef.current = selected;
   const onChangedRef = useRef(onChanged); onChangedRef.current = onChanged;
+  const key = context || '';
+  const messages = convs[key] || [];
+  const setMessagesFor = (k, fn) => setConvs(c => ({ ...c, [k]: typeof fn === 'function' ? fn(c[k] || []) : fn }));
+  const setMessages = fn => setMessagesFor(contextRef.current || '', fn);
+  const startOver = () => { conversationRef.current = null; setConversationId(null); remember(key, null); setMessagesFor(key, []); };
 
   const setStatus = (text, info = false) => setStatusState({ text, info });
   const action = useCallback(async callback => {
@@ -175,12 +186,17 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
       api(base + '/attendus').catch(() => []), api(base + '/courriels').catch(() => [])]);
     setData({ documents, proposals, drafts, attendus, mails, catalogue: catalogue.current });
     documentsRef.current = documents;
-    onChangedRef.current?.();  // the dossier page refreshes after an upload, extraction, decision or draft
   }, [context]);
 
   useEffect(() => { setContext(dossierRef); }, [dossierRef]);
   useEffect(() => {
-    conversationRef.current = null; setConversationId(null); setSelected(new Map()); setMessages([]);
+    const k = context || '', id = savedIds()[k] || null;
+    conversationRef.current = id; setConversationId(id); setSelected(new Map()); setDocsOpen(false);
+    if (id && !convs[k]) {  // after a reload: the conversation comes back from the server
+      api('/api/chat/' + encodeURIComponent(id))
+        .then(c => setMessagesFor(k, c.turns.flatMap(x => [{ role: 'me', text: x.message }, { role: 'agent', turn: x.response }])))
+        .catch(() => { remember(k, null); if (conversationRef.current === id) { conversationRef.current = null; setConversationId(null); } });
+    }
     loadResources(context).catch(error => setStatus(error.message));
   }, [context]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -206,8 +222,8 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
 
   const send = async (text = question) => {
     const message = text.trim(); if (!message) return;
-    setResOpen(false);
-    setMessages(list => [...list, { role: 'me', text: message }]);
+    const k = contextRef.current || '';
+    setMessagesFor(k, list => [...list, { role: 'me', text: message }]);
     setQuestion(''); setTyping(true);
     let turn;
     try {  // refs, not state: the hands-free loop calls send() from an earlier render
@@ -216,11 +232,12 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
         reading: open && !all ? { draft_id: open.draft_id, target: open.target || '', title: open.title || '' } : null,
         document_ids: all ? documentsRef.current.map(d => d.id) : [...selectedRef.current.keys()] }, t.error);
     } finally { setTyping(false); }
-    conversationRef.current = turn.conversation_id; setConversationId(turn.conversation_id);
-    setMessages(list => [...list, { role: 'agent', turn }]);
+    remember(k, turn.conversation_id);
+    if ((contextRef.current || '') === k) { conversationRef.current = turn.conversation_id; setConversationId(turn.conversation_id); }
+    setMessagesFor(k, list => [...list, { role: 'agent', turn }]);
     setModelState(state => ({ ...state, status: turn.status === 'unavailable'
       ? (turn.unavailable_code === 'missing_api_key' ? 'unconfigured' : turn.unavailable_code === 'gpu_busy' ? 'busy' : 'unreachable') : 'ready' }));
-    await loadResources(contextRef.current);
+    await loadResources(contextRef.current); changed();
     return turn;
   };
 
@@ -231,13 +248,13 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
     const saved = await api('/api/dossiers/' + encodeURIComponent(context) + '/documents', { method: 'POST', body }, t.error);
     if (fileInput.current) fileInput.current.value = '';
     setSelected(map => new Map(map).set(saved.id, saved.filename));
-    setResOpen(true);
-    await loadResources();
+    setDocsOpen(true);
+    await loadResources(); changed();
   };
 
   const decide = async (proposal, verb, value = null, reason = null) => {
     await post('/api/proposals/' + proposal.id + '/' + verb, { value, reason, document_ids: [...selected.keys()] }, t.error);
-    await loadResources();
+    await loadResources(); changed();
   };
 
   const dictate = async () => {
@@ -289,6 +306,7 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
   if (context && !options.includes(context)) options.push(context);
   const pending = (data?.proposals || []).filter(p => p.status === 'pending').length;
   const state = modelState.status || 'unknown';
+  const dossierId = context && portfolio.find(d => d.ref === context)?.id;
 
   return (
     <PanelCtx.Provider value={value}>
@@ -302,7 +320,11 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
             <span className="avatar" aria-hidden="true">{persona?.avatar || 'A'}</span>
             <h2>{persona ? personaName : t.title}</h2>
             <span className={'model ' + state} title={modelState.model || ''}><i /><span>{t.model[state] || t.model.unknown}</span></span>
-            <Btn label={t.new} icon="plus" className="btn sm ghost" onClick={() => { conversationRef.current = null; setConversationId(null); setMessages([]); }} />
+            <button type="button" className="btn sm ghost" aria-pressed={handsFree} title={t.handsFreeHint}
+              onClick={() => { const on = !handsFree; handsFreeRef.current = on; setHandsFree(on);
+                if (on && !recording) action(dictate); if (!on) window.speechSynthesis?.cancel(); }}>
+              <AIcon name="speaker" /><span>{t.handsFree}</span></button>
+            <Btn label={t.new} icon="plus" className="btn sm ghost" disabled={!messages.length} onClick={startOver} />
             {closable && <button type="button" className="btn sm ghost close" aria-label={t.close} onClick={onClose}><AIcon name="x" /></button>}
           </header>
           <div className="ctx">
@@ -321,8 +343,18 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
                 <span key={id} className="pill"><AIcon name="file" /><span>{filename}</span>
                   <button type="button" className="x" aria-label={t.remove + ' ' + filename}
                     onClick={() => setSelected(map => { const next = new Map(map); next.delete(id); return next; })}><AIcon name="x" /></button></span>)}
-              {context && <button type="button" className="pill" onClick={() => setResOpen(true)}><AIcon name="plus" /><span>{t.docsPill}</span></button>}
+              {context && <button type="button" className="pill" aria-expanded={docsOpen} onClick={() => setDocsOpen(o => !o)}>
+                <AIcon name="plus" /><span>{t.docsPill}{data?.documents?.length ? ' · ' + data.documents.length : ''}</span></button>}
             </div>
+            {context && docsOpen && data && <div className="docpick">
+              {!data.documents.length ? <p className="empty">{t.noDocuments}</p> : data.documents.map(d =>
+                <label key={d.id}><input type="checkbox" checked={selected.has(d.id)} onChange={e => toggleDocument(d, e.target.checked)} />
+                  <AIcon name="file" /><span dir="auto">{d.filename}</span></label>)}
+              {dossierId && <a href={'#dossier/' + dossierId + '/documents'} onClick={onClose}>{t.manageDocs}</a>}
+            </div>}
+            {context && pending > 0 && dossierId &&
+              <a className="review" href={'#dossier/' + dossierId + '/documents'} onClick={onClose}>
+                <AIcon name="alert" /><span>{t.toReviewN.replace('{n}', pending)}</span></a>}
           </div>
           <div className="msgs" ref={log} role="log" aria-live="polite">
             {!messages.length && <Welcome assistants={assistants} persona={persona} context={context}
@@ -335,11 +367,6 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
                     { turn: i, answer: m.turn.text || '', comment }, t.error).catch(error => setStatus(error.message)) : null} />)}
             {typing && <div className="msg typing"><span className="dots"><i /><i /><i /></span><span>{t.thinking}</span></div>}
           </div>
-          {context && data &&
-            <details className="res" open={resOpen} onToggle={e => setResOpen(e.currentTarget.open)}>
-              <summary><AIcon name="folder" /><span>{t.resources}</span>{pending > 0 && <span className="count">{pending + ' ' + t.toReview}</span>}</summary>
-              <div className="resources"><Studio base={'/api/dossiers/' + encodeURIComponent(context)} data={data} /></div>
-            </details>}
           <div className={'rec' + (recording ? ' on' : '')}><span className="pulse" /><span>{t.recording}</span><span className="lang">{t.recLang}</span></div>
           <p className={status.info ? 'status info' : 'status'} role="status">{status.text}</p>
           <form className="comp" onSubmit={e => { e.preventDefault(); action(() => send()); }}>
@@ -351,10 +378,6 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
               <Btn label={t.attach} icon="clip" onClick={async () => { if (!context) throw new Error(t.needDossier); fileInput.current.click(); }} />
               <button type="button" className="btn sm mic" aria-pressed={recording} disabled={busy && !recording} onClick={() => action(dictate)}>
                 <AIcon name="mic" /><span>{recording ? t.stop : t.record}</span></button>
-              <button type="button" className="btn sm" aria-pressed={handsFree} title={t.handsFreeHint}
-                onClick={() => { const on = !handsFree; handsFreeRef.current = on; setHandsFree(on);
-                  if (on && !recording) action(dictate); if (!on) window.speechSynthesis?.cancel(); }}>
-                <AIcon name="speaker" /><span>{t.handsFree}</span></button>
               <input ref={fileInput} type="file" hidden accept=".pdf,.docx,.png,.jpg,.jpeg" onChange={e => action(() => upload(e.target.files[0]))} />
               <span className="hint">{t.kbd}</span><span className="sp" />
               <button type="submit" className="btn sm primary" disabled={busy}><AIcon name="send" /><span>{t.send}</span></button>
