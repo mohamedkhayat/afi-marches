@@ -4,6 +4,7 @@ confirms every value; the app computes from them: execution.analyse (delays, pen
 sets on each décompte (art. 101 constatation, art. 103 mandatement and paiement) and after the réception définitive
 (art. 104), with the delays of data/rules.json."""
 from datetime import date, datetime, timedelta
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,7 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import JSON, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from . import execution
+from . import execution, forecast
 from .db import Audit, Base, Dossier, Lot
 from .routes_cycle import ACTOR
 from .rules import RULES
@@ -138,11 +139,49 @@ def summary(data):
             f"plafonnée à {x['penalty_cap'] * 100:g} %")
 
 
+def proposal(lot, today: date) -> dict:
+    """What the app already knows for a lot with no execution data yet, every value with its source and « à confirmer »:
+    the lot's amount and the contractual delay from the tracker, the commencement from the signature (+ the plan's
+    7 days for the ordre de service) or from the dossier's estimated Exécution date, the nature from the objet, and the
+    art. 171 cap of 5 %. The avancement physique is never guessed."""
+    dos = lot.dossier
+    dates = {d.kind: d.value for d in dos.dates if d.value}
+    days, _ = forecast.GAP["commencement"]
+    if dates.get("signature"):
+        start = dates["signature"] + timedelta(days=days)
+        start_src = f"signature du {dates['signature']:%d/%m/%Y} + {days} j (hypothèse interne AFI : ordre de service)"
+    else:
+        est = forecast.track(dates, today)[-1]["estimate"]
+        start = date.fromisoformat(est) if est else None
+        start_src = "date estimée de la phase Exécution (calendrier du dossier)" if est else None
+    travaux = bool(re.search(r"travaux|أشغال|تهيئة", f"{dos.objet} {dos.nature or ''}", re.I))
+    values = {"type_prestation": "travaux" if travaux else "fournitures", "duration_days": dos.contract_days,
+              "amount_ttc": lot.amount, "physical_pct": None, "penalty_per_day": 0.001, "penalty_cap": 0.05,
+              "ordres_service": [{"n": "OS 1", "date": start.isoformat(), "kind": "commencement", "objet": ""}] if start else [],
+              "decomptes": [], "caution_definitive": None, "retenue_garantie": None, "garantie_mois": 12,
+              "reception_provisoire": None, "reception_definitive": None}
+    sources = {"type_prestation": "déduite de l'objet du dossier", "duration_days": "tracker AFI : délai contractuel" if dos.contract_days else None,
+               "amount_ttc": "tracker AFI : montant du lot" if lot.amount else None, "commencement": start_src,
+               "penalty_per_day": "taux usuel 1 ‰ par jour : à vérifier dans le CCAP",
+               "penalty_cap": "Décret 2014-1039, art. 171 : 5 % sauf clause contraire du cahier des charges",
+               "garantie_mois": "12 mois par défaut : à vérifier dans le CCAP"}
+    out = {"values": values, "sources": sources,
+           "missing": [k for k, v in (("duration_days", dos.contract_days), ("amount_ttc", lot.amount), ("commencement", start),
+                                      ("physical_pct", None)) if v is None]}
+    if start and dos.contract_days:
+        end = start + timedelta(days=dos.contract_days)
+        out["contractual_end"] = end.isoformat()
+        out["time_pct"] = round(max(0, (today - start).days) / dos.contract_days * 100, 1) if today > start else 0
+    return out
+
+
 def lot_view(s, lot, today):
     row = s.query(LotExecution).filter_by(lot_id=lot.id).one_or_none()
     out = {"lot_id": lot.id, "num": lot.num, "attributaire": lot.attributaire, "amount": lot.amount,
            "saved": None, "analysis": None, "echeances": [], "receptions": None}
-    if row:
+    if not row:
+        out["proposed"] = proposal(lot, today)
+    else:
         x = ExecutionIn.model_validate(normalise(row.data))
         marche = marche_of(x, today)
         analysis = execution.analyse(marche, today)

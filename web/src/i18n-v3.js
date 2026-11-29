@@ -1,6 +1,10 @@
 // Strings of the v3 layout (four pages, dossier tabs, saved execution data). Merged into I18N by lib.jsx.
 export const V3 = {
   fr: {
+    ex_tbc: 'à confirmer', ex_to_fill: 'à renseigner', ex_prop_t: 'Rien n’est encore saisi pour ce lot. ',
+    ex_prop_s: 'Voici ce que l’application connaît déjà (tracker, calendrier du dossier, art. 171), en pointillé : vérifiez-le dans le marché signé, ajoutez l’avancement constaté et enregistrez.',
+    ex_prop_go: 'Vérifier et enregistrer', ex_prop_calc: 'Le retard projeté, la fin au rythme actuel et la pénalité se calculent dès que l’avancement physique est saisi.',
+    ex_no_start: 'Pas de date de commencement connue : le marché n’est pas encore signé.',
     tl_planned: 'Jalon prévu au plan', tl_real: 'Date réelle', tl_slip_s: 'Glissement', tl_slip_l: 'Glissement > 30 j', tl_today: 'Aujourd’hui', tl_none: 'pas encore', tl_gap: 'Écart', tl_ahead: 'en avance de {n} j',
     fc_title: 'Dates estimées des phases à venir : comment elles sont calculées', fc_late: 'date estimée dépassée', fc_j120: 'après la fin de validité des offres (art. 54) : prorogation à demander',
     fc_note: 'Chaque phase non atteinte est datée à partir de la précédente (date réelle, sinon estimée) avec les délais du plan : délais du décret quand il les fixe, hypothèses internes AFI sinon. Une estimation dépassée fait partir les suivantes d’aujourd’hui.',
@@ -41,6 +45,10 @@ export const V3 = {
     ex_unsigned: 'Le marché n’est pas encore signé : le suivi d’exécution commence à la signature.', ex_nolots: 'Ce dossier n’a pas encore de lot.',
   },
   ar: {
+    ex_tbc: 'للتأكيد', ex_to_fill: 'للإدخال', ex_prop_t: 'لم يُدخل شيء بعد لهذا القسط. ',
+    ex_prop_s: 'هذا ما تعرفه المنظومة (ملف المتابعة، رزنامة الملف، الفصل 171): تحقق منه في الصفقة الممضاة وأضف التقدم ثم سجّل.',
+    ex_prop_go: 'التحقق والتسجيل', ex_prop_calc: 'يُحتسب التأخير والغرامة عند إدخال نسبة التقدم الفعلي.',
+    ex_no_start: 'لا يوجد تاريخ بداية معروف: الصفقة لم تُمض بعد.',
     tl_planned: 'مرحلة مبرمجة', tl_real: 'تاريخ فعلي', tl_slip_s: 'تأخير', tl_slip_l: 'تأخير > 30 يوما', tl_today: 'اليوم', tl_none: 'ليس بعد', tl_gap: 'الفارق', tl_ahead: 'متقدم بـ {n} يوما',
     fc_title: 'التواريخ التقديرية للمراحل القادمة: طريقة الاحتساب', fc_late: 'تجاوز التاريخ التقديري', fc_j120: 'بعد انتهاء صلوحية العروض (الفصل 54): يجب طلب التمديد',
     fc_note: 'كل مرحلة لم تُبلغ تُؤرَّخ انطلاقا من سابقتها بآجال المخطط: آجال الأمر عندما يحددها، وفرضيات داخلية للوكالة في غير ذلك.',

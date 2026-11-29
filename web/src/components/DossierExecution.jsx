@@ -10,11 +10,12 @@ const dt = n => (n == null ? '—' : `${nf(n)} DT`);
 const KINDS = ['commencement', 'arret', 'reprise', 'autre'];
 const STATE = { done: 'ok', late: 'late', soon: 'soon', ok: '' };
 
+const str = v => (v == null ? '' : String(v));
 const toForm = (s, amount) => (s ? {
-  type_prestation: s.type_prestation, duration_days: String(s.duration_days), amount_ttc: String(s.amount_ttc),
-  physical_pct: String(s.physical_pct), penalty_permille: String(+(s.penalty_per_day * 1000).toFixed(4)),
+  type_prestation: s.type_prestation, duration_days: str(s.duration_days), amount_ttc: str(s.amount_ttc),
+  physical_pct: str(s.physical_pct), penalty_permille: String(+(s.penalty_per_day * 1000).toFixed(4)),
   penalty_cap_pct: String(+(s.penalty_cap * 100).toFixed(4)), ordres_service: s.ordres_service, decomptes: s.decomptes,
-  caution_definitive: s.caution_definitive ?? '', retenue_garantie: s.retenue_garantie ?? '', garantie_mois: String(s.garantie_mois),
+  caution_definitive: s.caution_definitive ?? '', retenue_garantie: s.retenue_garantie ?? '', garantie_mois: str(s.garantie_mois),
   reception_provisoire: s.reception_provisoire ?? '', reception_definitive: s.reception_definitive ?? '',
 } : {
   type_prestation: 'travaux', duration_days: '', amount_ttc: amount ? String(amount) : '', physical_pct: '', penalty_permille: '1',
@@ -126,6 +127,61 @@ function LotView({ lot }) {
     </div>);
 }
 
+/** A lot with nothing saved: what the app already knows (tracker, the dossier's calendar, art. 171), dashed « à confirmer »,
+ * in the same layout as the saved view; the person checks it, adds the avancement and saves. */
+function ProposedView({ lot, onConfirm }) {
+  const { t } = useApp();
+  const p = lot.proposed, v = p.values, src = p.sources;
+  const os1 = v.ordres_service[0];
+  const prov = (val, source) => <b className="prov-v" title={source || ''}>{val}</b>;
+  const row = (k, val, source) => [<span key={`${k}l`}>{t(k)}</span>, val == null ? <b key={`${k}v`} className="st late">{t('ex_to_fill')}</b>
+    : <span key={`${k}v`}>{prov(val, source)}</span>];
+  const plus = (iso, months) => { const d = new Date(`${iso}T00:00:00`); d.setMonth(d.getMonth() + months); return d; };
+  return (
+    <div className="ex-view">
+      <div className="disc prop-banner"><Icon name="info" /><span><b>{t('ex_prop_t')}</b>{t('ex_prop_s')}</span>
+        <button type="button" className="btn sm primary" onClick={onConfirm}><Icon name="check" />{t('ex_prop_go')}</button></div>
+      <div className="ex-cols">
+        <section className="sub-panel">
+          <h3>{t('xa_title')} <span className="tag">{t('ex_tbc')}</span></h3>
+          <div className="calc">
+            {row('ex_start', os1 && `≈ ${dmy(os1.date)}`, src.commencement)}
+            {row('ex_duration', v.duration_days && `${v.duration_days} j`, src.duration_days)}
+            {row('xa_cend', p.contractual_end && `≈ ${dmy(p.contractual_end)}`, src.duration_days)}
+            {row('xa_time', p.time_pct != null ? `${pc(p.time_pct)} %` : null)}
+            {row('xa_physl', null)}
+          </div>
+          <p className="muted note">{t('ex_prop_calc')}</p>
+        </section>
+        <section className="sub-panel">
+          <h3>{t('x_pen')} <span className="tag int">{t('x_ind')}</span></h3>
+          <div className="calc">
+            {row('ex_pen', `1 ‰${v.amount_ttc ? ` · ${dt(v.amount_ttc * v.penalty_per_day)}` : ''}`, src.penalty_per_day)}
+            {row('ex_cap', `5 %${v.amount_ttc ? ` · ${dt(v.amount_ttc * v.penalty_cap)}` : ''}`, src.penalty_cap)}
+            {row('ex_amount', v.amount_ttc && dt(v.amount_ttc), src.amount_ttc)}
+          </div>
+          <h3>{t('x_gar')}</h3>
+          <div className="calc">
+            {row('ex_caution', null)}
+            {row('x_rp', p.contractual_end && `≈ ${dmy(p.contractual_end)}`, src.duration_days)}
+            {row('x_rd', p.contractual_end && `≈ ${plus(p.contractual_end, 12).toLocaleDateString('fr-FR')}`, src.garantie_mois)}
+          </div>
+        </section>
+      </div>
+      <section className="sub-panel">
+        <h3>{t('x_dec')} <span className="muted">{t('ex_dec_sub', { n: v.type_prestation === 'travaux' ? 8 : 15 })}</span></h3>
+        <p className="muted">{t('ex_dec_none')}</p>
+      </section>
+      <section className="sub-panel">
+        <h3>{t('x_os')}</h3>
+        {os1 ? <div className="tscroll"><table className="data">
+          <thead><tr><th>N°</th><th>{t('x_date')}</th><th>{t('ex_os_kind')}</th><th>{t('th_obj')}</th></tr></thead>
+          <tbody><tr><td className="ref">{os1.n}</td><td>{prov(`≈ ${dmy(os1.date)}`, src.commencement)}</td><td>{t('ex_k_commencement')}</td><td className="muted">{src.commencement}</td></tr></tbody>
+        </table></div> : <p className="muted">{t('ex_no_start')}</p>}
+      </section>
+    </div>);
+}
+
 function Rows({ label, items, onChange, blank, cols }) {
   const { t } = useApp();
   const set = (i, k, v) => onChange(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
@@ -147,7 +203,7 @@ function Rows({ label, items, onChange, blank, cols }) {
 
 function LotForm({ lot, onSaved, onCancel }) {
   const { t } = useApp();
-  const [f, setF] = useState(toForm(lot.saved, lot.amount));
+  const [f, setF] = useState(toForm(lot.saved || lot.proposed?.values, lot.amount));
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
@@ -228,8 +284,9 @@ export default function DossierExecution({ d }) {
           {lot.saved && !form && <button type="button" className="btn sm" onClick={() => setEditing(true)}><Icon name="edit" />{t('ex_edit')}</button>}
         </div>
         <div className="pen">
-          {!lot.saved && <p className="muted">{t('ex_empty')}</p>}
-          {form ? <LotForm key={lot.lot_id} lot={lot} onCancel={lot.saved ? () => setEditing(false) : null} onSaved={() => { setEditing(false); load(); }} />
+          {editing && !lot.saved && <p className="muted">{t('ex_empty')}</p>}
+          {!lot.saved && !editing ? <ProposedView lot={lot} onConfirm={() => setEditing(true)} />
+            : form ? <LotForm key={lot.lot_id} lot={lot} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />
             : <LotView lot={lot} />}
         </div>
       </section>

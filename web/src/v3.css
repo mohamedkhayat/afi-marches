@@ -256,3 +256,7 @@ details.pad table{margin-top:8px}
 .track-why li{line-height:1.4}
 .track-why li .st{display:inline}
 .ex-os>.btn{align-self:flex-start}
+.prov-v{font-weight:600;border-bottom:1.5px dashed var(--soon-line);cursor:help}
+.prop-banner{align-items:center;flex-wrap:wrap}
+.prop-banner>span{flex:1;min-width:260px}
+.prop-banner .btn{flex:none}

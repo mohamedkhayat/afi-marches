@@ -56,3 +56,19 @@ def test_records_saved_before_the_ordres_de_service_still_read():
            "penalty_cap": 0.05, "paid_ttc": None, "suspensions": [{"from": "2026-09-01", "to": "2026-09-11"}]}
     x = sx.ExecutionIn.model_validate(sx.normalise(old))
     assert [o.kind for o in x.ordres_service] == ["commencement", "arret", "reprise"]
+
+
+def test_a_lot_with_no_data_gets_proposed_values_from_the_dossier(tmp_path):
+    from afi.db import DateRef
+    url = "sqlite:///" + (tmp_path / "p.db").as_posix()
+    app = create_app(url, today=date(2026, 11, 28))
+    with make_sessionmaker(url)() as s:
+        s.add(Dossier(ref="AO EXEMPLE/2026", objet="Travaux d'aménagement (fictifs)", contract_days=120,
+                      lots=[Lot(num=1, amount=50_000.0)], dates=[DateRef(kind="signature", value=date(2026, 11, 2), confirmed=True)]))
+        s.commit()
+    with TestClient(app) as c:
+        p = c.get("/api/dossiers/1/execution").json()["lots"][0]["proposed"]
+    v = p["values"]
+    assert v["type_prestation"] == "travaux" and v["amount_ttc"] == 50_000 and v["duration_days"] == 120
+    assert v["ordres_service"][0]["date"] == "2026-11-09"  # signature + 7 j (plan hypothesis)
+    assert p["contractual_end"] == "2027-03-09" and p["missing"] == ["physical_pct"]  # the avancement is never guessed
