@@ -101,3 +101,8 @@ def make_sessionmaker(url: str) -> sessionmaker:
 
 
 from .agent import models  # noqa: E402,F401 — register workstream B's tables
+from . import alarmes  # noqa: E402,F401 — register the alarm tables (module 30)
+from . import plan  # noqa: E402,F401 — register the plan tables (module 28)
+from .agent import studio  # noqa: E402,F401 — register the courriel table (module 31)
+from . import sweep  # noqa: E402,F401 — register the sweep tables (module 14)
+from . import transmissions  # noqa: E402,F401 — register the transmissions log (story 113)

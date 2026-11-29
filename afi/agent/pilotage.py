@@ -59,3 +59,21 @@ def simulate(meeting, *, session, today):
     except ImportError:
         return {**PENDING, "tool": "simulate"}
     return run(views(session, today), date.fromisoformat(str(meeting)), today)
+
+
+def plan_nouveau_projet(need, *, session, today):
+    """« On a un nouveau projet » (stories 169–170): A's propose_line asks for what is missing; once complete, the line goes
+    into the year's draft révision (opened if needed), never into the validated plan."""
+    try:
+        from .. import plan  # workstream A
+    except ImportError:
+        return {**PENDING, "tool": "plan_nouveau_projet"}
+    proposed = plan.propose_line(dict(need or {}), today)
+    if proposed["missing"]:
+        return {"missing": proposed["missing"], "status": "à compléter"}
+    year = date.fromisoformat(proposed["ligne"]["jalons"]["publication"]).year
+    version = plan.open_revision(session, year, "nouveau projet proposé par Amine", "Amine")
+    row = plan.add_line(session, version, proposed["ligne"], "nouveau projet (proposition d'Amine, à valider)", "Amine")
+    return {"status": "projet_de_revision", "year": year, "revision": version.revision, "ligne": plan.ligne_dict(row),
+            "procedure": proposed["procedure"], "warnings": proposed["warnings"],
+            "note": "Ligne ajoutée au projet de révision : le chef de service la valide avant toute publication."}

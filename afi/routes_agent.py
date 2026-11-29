@@ -7,8 +7,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from . import documents, proposals, store
-from .agent import draft, edit, extract, legal, stt
+from .agent import draft, edit, extract, legal, studio, stt, voice
 from .agent.models import Document, Draft, Proposal
+from .db import Audit
 
 
 class Decision(BaseModel):
@@ -30,6 +31,16 @@ class EditRequest(BaseModel):
     slot: str
     instruction: str = Field(min_length=1, max_length=5000)
     document_ids: list[int] = Field(default_factory=list)  # what the agent may read to suggest an empty field
+
+
+class Speech(BaseModel):
+    text: str = Field(min_length=1, max_length=20000)
+    lang: str = "fr"
+
+
+class MailEdit(BaseModel):
+    subject: str | None = Field(default=None, min_length=1, max_length=500)
+    body: str | None = Field(default=None, min_length=1, max_length=20000)
 
 
 class Question(BaseModel):
@@ -111,7 +122,10 @@ def build_router(db, now, model):
     @router.post("/api/dossiers/{ref:path}/drafts")
     def create_draft(ref: str, body: DraftRequest, session=Depends(db)):
         dossier = documents.dossier_by_ref(session, ref)
-        prepared = draft.draft(body.modele, store.dossier_view(dossier, now()), today=now(), values=body.values)
+        try:
+            prepared = draft.draft(body.modele, store.dossier_view(dossier, now()), today=now(), values=body.values)
+        except ValueError as error:  # unknown modèle, a modèle rule (art. 119) or the decision guard (art. 62)
+            raise HTTPException(422, str(error)) from error
         return draft.view(draft.save(session, dossier.id, prepared, actor))
 
     @router.get("/api/dossiers/{ref:path}/drafts")
@@ -122,7 +136,10 @@ def build_router(db, now, model):
     @router.post("/api/drafts/{id}/edit")
     def edit_draft(id: int, body: SlotsRequest, session=Depends(db)):
         row = get(session, Draft, id)
-        draft.update_slots(session, row, body.values, actor)
+        try:
+            draft.update_slots(session, row, body.values, actor)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         return draft.view(row)
 
     @router.post("/api/drafts/{id}/propose-edit")
@@ -137,7 +154,10 @@ def build_router(db, now, model):
     @router.post("/api/drafts/{id}/validate")
     def validate_draft(id: int, session=Depends(db)):
         row = get(session, Draft, id)
-        draft.validate(session, row, actor)
+        try:
+            draft.validate(session, row, actor)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         return draft.view(row)
 
     @router.get("/api/drafts/{id}/export")
@@ -146,6 +166,73 @@ def build_router(db, now, model):
         content = draft.export(row, format)
         mime = "application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         return Response(content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="projet-{id}.{format}"'})
+
+    # Document catalogue and studio (module 31). Nothing here sends a mail: the person sends it from their own mailbox.
+    @router.get("/api/documents/catalogue")
+    def document_catalogue():
+        return studio.catalogue()
+
+    @router.get("/api/dossiers/{ref:path}/attendus")
+    def expected_documents(ref: str, session=Depends(db)):
+        dossier = documents.dossier_by_ref(session, ref)
+        drafts = [draft.view(row) for row in session.scalars(select(Draft).where(Draft.dossier_id == dossier.id))]
+        return studio.expected(store.dossier_view(dossier, now()), drafts)
+
+    @router.get("/api/drafts/{id}/mentions")
+    def draft_mentions(id: int, session=Depends(db)):
+        row = get(session, Draft, id)
+        try:
+            return studio.check_mentions(row)
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from error
+
+    @router.get("/api/drafts/{id}/tuneps")
+    def draft_tuneps(id: int, session=Depends(db)):
+        row = get(session, Draft, id)
+        if row.status != "validated":
+            raise HTTPException(409, "Validez le document avant de le reporter dans TUNEPS")
+        return studio.tuneps_fields(row.modele, row.slots)
+
+    @router.post("/api/drafts/{id}/courriel")
+    def cover_mail(id: int, session=Depends(db)):
+        row = get(session, Draft, id)
+        try:
+            return studio.view(studio.compose(session, documents.dossier_by_ref(session, row.dossier_id), row, actor))
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from error
+
+    @router.get("/api/dossiers/{ref:path}/courriels")
+    def mail_list(ref: str, session=Depends(db)):
+        dossier = documents.dossier_by_ref(session, ref)
+        return [studio.view(row) for row in session.scalars(select(studio.Courriel).where(studio.Courriel.dossier_id == dossier.id))]
+
+    @router.patch("/api/courriels/{id}")
+    def edit_mail(id: int, body: MailEdit, session=Depends(db)):
+        row = get(session, studio.Courriel, id)
+        for field in ("subject", "body"):
+            value = getattr(body, field)
+            if value is not None:
+                setattr(row, field, value)
+        row.status = "brouillon"  # an edited mail is validated again
+        return studio.view(row)
+
+    @router.post("/api/courriels/{id}/validation")
+    def validate_mail(id: int, session=Depends(db)):
+        row = get(session, studio.Courriel, id)
+        row.status = "validé"
+        session.add(Audit(actor=actor, action="validate", dossier_id=row.dossier_id, target=f"courriel:{row.id}", after="validé"))
+        return studio.view(row)
+
+    @router.get("/api/courriels/{id}/eml")
+    def mail_file(id: int, session=Depends(db)):
+        row = get(session, studio.Courriel, id)
+        attached = session.get(Draft, row.draft_id) if row.draft_id else None
+        try:
+            content = studio.eml(row, draft.export(attached) if attached is not None and attached.status == "validated" else None)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        return Response(content, media_type="message/rfc822",
+                        headers={"Content-Disposition": f'attachment; filename="courriel-{id}.eml"'})
 
     @router.get("/api/legal/search")
     def legal_search(q: str, session=Depends(db)):
@@ -167,6 +254,21 @@ def build_router(db, now, model):
             return legal.answer(body.question, at=now(), client=client)
         except ValueError as error:  # citation guard: the model's answer is refused, never shown
             raise HTTPException(422, str(error)) from error
+
+    @router.get("/api/agent/voice")
+    def voice_status():
+        return voice.status()
+
+    @router.post("/api/agent/speakable")
+    def voice_text(body: Speech):
+        return voice.speakable(body.text, body.lang)
+
+    @router.post("/api/agent/speak")
+    def voice_audio(body: Speech):
+        try:
+            return Response(voice.synthesize(body.text, body.lang), media_type="audio/wav")
+        except RuntimeError as error:
+            raise HTTPException(503, str(error)) from error
 
     @router.post("/api/agent/transcribe")
     async def transcribe(file: UploadFile):

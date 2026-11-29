@@ -8,12 +8,15 @@ import Passation from './pages/Passation.jsx';
 import Dg from './pages/Dg.jsx';
 import Import from './pages/Import.jsx';
 import Referentiel from './pages/Referentiel.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Plan from './pages/Plan.jsx';
 import AgentDrawer from './components/AgentDrawer.jsx';
+import Chat from './components/Chat.jsx';
 import { useLive } from './live.js';
 
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
-const route = () => location.hash.slice(1) || 'plan';
+const route = () => location.hash.slice(1) || 'tableau';
 const DEMO_REF = 'AO 11/2026';
 
 export default function App() {
@@ -25,8 +28,17 @@ export default function App() {
   const [err, setErr] = useState(null);
 
   const reload = useCallback(() => api('/api/portfolio').then(p => { setPf(p); setErr(null); }).catch(e => setErr(e.message)), []);
+  const [toast, setToast] = useState(null);
+  // module 29: every write anywhere refetches the portfolio, pages refetch their own data, owners see a toast
+  const live = useLive(ev => {
+    reload();
+    dispatchEvent(new CustomEvent('afi-live', { detail: ev }));
+    const text = lang === 'ar' ? ev.summary_ar : ev.summary_fr;
+    if (text && text !== 'Mise à jour' && text !== 'تحديث') setToast(text);
+  });
+  useEffect(() => { if (!toast) return undefined; const h = setTimeout(() => setToast(null), 4000); return () => clearTimeout(h); }, [toast]);
+  const hhmm = d => (d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '');
   useEffect(() => { reload(); }, [reload]);
-  const live = useLive(reload);
   useEffect(() => {
     const on = () => { setHash(route()); window.scrollTo(0, 0); };
     addEventListener('hashchange', on);
@@ -44,26 +56,29 @@ export default function App() {
     // the server's date as is: toISOString() would shift a local midnight to the previous day east of UTC
     const todayIso = pf?.today ?? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const go = h => { location.hash = h; };
-    return { lang, t, relD, today, todayIso, role, pf, reload, go, liveAt: live.at };
-  }, [lang, role, pf, reload, live.at]);
+    return { lang, t, relD, today, todayIso, role, pf, reload, go };
+  }, [lang, role, pf, reload]);
   const { t } = ctx;
 
   const demoId = pf?.items.find(i => i.ref === DEMO_REF)?.id;
   const [view, arg] = hash.split('/');
   // the AO 11 / M-04 shortcuts were prototype demo tabs: dossiers open from the plan and the DG page
-  const nav = [['plan', 'plan', t('nav_plan')], ['passation', 'edit', t('nav_pass')], ['execution', 'scale', t('nav_exec')],
+  // v2: the Tableau de bord is the home page; the « plan de lotissement » board stays under Portefeuille (#plan)
+  const nav = [['tableau', 'table', t('nav_home')], ['plan', 'plan', t('nav_plan')], ['plan-previsionnel', 'sheet', t('nav_planp')],
+    ['passation', 'edit', t('nav_pass')], ['execution', 'scale', t('nav_exec')],
     ['dg', 'shield', t('nav_dg')], ['import', 'sheet', t('nav_import')], ['referentiel', 'file', t('nav_delais')]];
   const here = view === 'm04' ? 'execution' : view === 'ao11' ? 'dossier' : view;
 
   let page;
   if (view === 'dossier' && arg && arg !== 'undefined') page = <Dossier key={arg} id={+arg} />;
   else if (view === 'dossier' || view === 'ao11') page = demoId ? <Dossier key={demoId} id={demoId} /> : null;
-  else page = { m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel /> }[view] ?? <Portfolio />;
+  else if (view === 'plan-previsionnel') page = <Plan key={arg || 'plan'} prefillRef={arg ? decodeURIComponent(arg) : ''} />;
+  else page = { tableau: <Dashboard />, m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel />, assistant: <div className="assistant-page"><Chat full /></div> }[view] ?? <Portfolio />;
 
   return (
     <Ctx.Provider value={ctx}>
       <header className="top">
-        <a className="brand" href="#plan" aria-label="AFI Marchés, accueil">
+        <a className="brand" href="#tableau" aria-label="AFI Marchés, accueil">
           <i className="logo"><img src={LOGO} alt="" width="45" height="42" /></i>
           <span>{t('brand_sub')}</span><em className="demo">{t('demo')}</em>
         </a>
@@ -82,15 +97,19 @@ export default function App() {
           <button type="button" className="tbtn" onClick={toggleTheme} aria-label={t(theme === 'dark' ? 'theme_l' : 'theme_d')} title={t(theme === 'dark' ? 'theme_l' : 'theme_d')}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
-          <span className={`live${live.online ? '' : ' off'}`} role="status" title={live.at ? t('live_at', { h: live.at.slice(11, 16) }) : undefined}>{t(live.online ? 'live_on' : 'live_off')}</span>
+          <span className={`live ${live.live ? 'on' : 'off'}`} title={live.last ? t('live_upd', { h: hhmm(live.last) }) : ''}>
+            <i />{t(live.live ? 'live_on' : 'live_off')}
+          </span>
           <span className="who"><i>{role === 'dg' ? 'DG' : 'SB'}</i><span>{t(role === 'dg' ? 'user_dg' : 'user_chg')}</span></span>
         </div>
       </header>
       <main>
+        {!live.live && live.everConnected && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('live_banner', { h: hhmm(live.last) })}</span></div></div>}
         {err && <div className="dz"><div className="disc"><Icon name="info" /><span>{t('load_err')} ({err})</span></div></div>}
         <section className="on" data-view={view}>{page}</section>
       </main>
-      <AgentDrawer />
+      {view !== 'assistant' && <AgentDrawer />}
+      <div className={`toast${toast ? ' on' : ''}`} role="status" aria-live="polite">{toast}</div>
     </Ctx.Provider>
   );
 }

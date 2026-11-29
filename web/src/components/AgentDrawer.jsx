@@ -1,28 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../lib.jsx';
-// B's panel (a web component, same file as /assistant.html uses); React owns the launcher, the drawer and the dossier context.
-import '../../../afi/static/js/agent-panel.js';
+import Chat from './Chat.jsx';
 
 /** « Assistant marchés »: a drawer on every page; on a dossier page it opens with that dossier in context. */
 export default function AgentDrawer() {
   const { lang } = useApp();
   const dialog = useRef(null);
-  const panel = useRef(null);
   const [ref, setRef] = useState(null);
+  const [opened, setOpened] = useState(false);
 
   useEffect(() => {
     const onContext = e => setRef(e.detail.ref || null);
     window.addEventListener('afi-dossier-context', onContext);
     return () => window.removeEventListener('afi-dossier-context', onContext);
   }, []);
-  useEffect(() => { panel.current?.setDossier?.(ref); }, [ref]);
-  useEffect(() => {
-    const p = panel.current, close = () => dialog.current?.close();
-    p.addEventListener('afi-agent-close', close);
-    return () => p.removeEventListener('afi-agent-close', close);
-  }, []);
 
-  const open = () => { dialog.current.showModal(); panel.current.shadowRoot?.querySelector('textarea')?.focus(); };
+  const open = () => { setOpened(true); dialog.current.showModal(); setTimeout(() => dialog.current?.querySelector('textarea')?.focus()); };
   const label = lang === 'ar' ? 'مساعد الصفقات' : 'Assistant marchés';
   return (
     <>
@@ -32,7 +25,7 @@ export default function AgentDrawer() {
         <span>{label}</span>
       </button>
       <dialog ref={dialog} className="agent-drawer" aria-label={label} onClick={e => e.target === dialog.current && dialog.current.close()}>
-        <afi-agent-panel ref={panel} closable="" />
+        {opened && <Chat dossierRef={ref} closable onClose={() => dialog.current?.close()} />}
       </dialog>
     </>);
 }

@@ -1,128 +1,141 @@
-"""Real time (module 29): an in-process publisher, the SSE stream and the rules tick.
+"""Real time (SPEC module 29): an in-process hub, the server-sent event stream and the rules tick.
 
-Events are small, clients refetch what they display. Every successful write under /api publishes one,
-so the write flows (A's and B's) need no change.
-"""
+Events are small, {type, id, at, actor?, summary_fr, summary_ar}; clients refetch what they display. Write routes run in
+FastAPI's thread pool, so `publish` is thread-safe: each subscriber is an asyncio queue fed through its own loop."""
 import asyncio
+from datetime import date, datetime
 import json
 import os
-from contextlib import asynccontextmanager
-from datetime import datetime
+import threading
 
-from fastapi import APIRouter, Request
-from fastapi.responses import StreamingResponse
-
-from . import store
-
-HEARTBEAT_S = 20
-LIFETIME_S = 60  # an open stream blocks uvicorn shutdown and --reload; the browser reconnects in 3 s
-_subs: set[tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = set()
-QUIET = ("/preview", "/transcribe", "/api/agent/ask")  # writes nothing a screen shows
+HEARTBEAT_SECONDS = 20
+LIFETIME_SECONDS = 60  # an endless stream blocks uvicorn shutdown and --reload; the page reconnects
 
 
-def publish(type_: str, id_=None, summary_fr: str = "", summary_ar: str = "", actor: str | None = None) -> dict:
-    ev = dict(type=type_, id=id_, at=datetime.now().isoformat(timespec="seconds"), actor=actor,
-              summary_fr=summary_fr, summary_ar=summary_ar)
-    for loop, q in list(_subs):
-        loop.call_soon_threadsafe(q.put_nowait, ev)  # safe from the threadpool and the loop alike
-    return ev
+class Hub:
+    def __init__(self):
+        self._subscribers = []  # (loop, queue)
+        self._lock = threading.Lock()
+        self.history = []  # the last events, for a client that reconnects and for tests
 
+    def subscribe(self):
+        queue = asyncio.Queue(maxsize=200)
+        entry = (asyncio.get_running_loop(), queue)
+        with self._lock:
+            self._subscribers.append(entry)
+        return entry
 
-def kind_of(path: str) -> str:
-    if "/plan" in path:
-        return "plan"
-    if any(k in path for k in ("/alarmes", "/contacts", "/canaux")):
-        return "alarme"
-    if "/drafts" in path or "/modeles" in path:
-        return "draft"
-    return "dossier"
+    def unsubscribe(self, entry):
+        with self._lock:
+            if entry in self._subscribers:
+                self._subscribers.remove(entry)
 
-
-class PublishWrites:
-    """ASGI middleware: a 2xx POST/PUT/PATCH/DELETE under /api announces a change."""
-
-    def __init__(self, app):
-        self.app = app
-
-    async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS") \
-                or not scope["path"].startswith("/api/") or any(q in scope["path"] for q in QUIET):
-            return await self.app(scope, receive, send)
-        status = {}
-
-        async def wrapped(msg):
-            if msg["type"] == "http.response.start":
-                status["code"] = msg["status"]
-            await send(msg)
-
-        await self.app(scope, receive, wrapped)
-        if status.get("code", 500) < 400:
-            publish(kind_of(scope["path"]), scope["path"], "Modification enregistrée", "تم تسجيل تعديل")
-
-
-def snapshot(s, today) -> dict[str, tuple]:
-    return {i["ref"]: (i["state"], (i["next"] or {}).get("rule_id"), (i["next"] or {}).get("due"))
-            for i in store.portfolio(s, today)["items"]}
-
-
-def changes(before: dict, after: dict) -> list[str]:
-    return [ref for ref, v in after.items() if before.get(ref) != v]
-
-
-def tick(Session, now, last: dict | None) -> dict:
-    """Recompute échéances and publish what moved since the last tick (nothing on the first one)."""
-    with Session() as s:
-        snap = snapshot(s, now())
-    for ref in changes(last, snap) if last is not None else []:
-        state = snap[ref][0]
-        publish("echeance", ref, f"{ref} : échéance {state}", f"{ref} : تغيّر الأجل")
-    return snap
-
-
-def lifespan(Session, now):
-    seconds = int(os.environ.get("AFI_TICK_SECONDS", "300"))
-
-    async def loop():
-        last = None
-        while True:
+    def publish(self, type_, id_=None, summary_fr="", summary_ar="", actor=None):
+        event = {"type": type_, "id": id_, "at": datetime.now().isoformat(timespec="seconds"), "actor": actor,
+                 "summary_fr": summary_fr, "summary_ar": summary_ar or summary_fr}
+        with self._lock:
+            self.history = (self.history + [event])[-50:]
+            subscribers = list(self._subscribers)
+        for loop, queue in subscribers:
             try:
-                last = await asyncio.to_thread(tick, Session, now, last)
-            except Exception as e:  # a failed tick must not stop the next ones
-                print(f"tick: {e!r}")
-            await asyncio.sleep(seconds)
-
-    @asynccontextmanager
-    async def span(app):
-        task = asyncio.create_task(loop())
-        yield
-        task.cancel()
-
-    return span
+                loop.call_soon_threadsafe(_offer, queue, event)
+            except RuntimeError:  # the client's loop is closed: it left
+                self.unsubscribe((loop, queue))
+        return event
 
 
-def router() -> APIRouter:
-    r = APIRouter()
+def _offer(queue, event):
+    if not queue.full():  # a client that stopped reading loses events; it refetches on reconnect anyway
+        queue.put_nowait(event)
 
-    @r.get("/api/stream")
-    async def stream(request: Request):
-        q: asyncio.Queue = asyncio.Queue()
-        sub = (asyncio.get_running_loop(), q)
-        _subs.add(sub)
 
-        async def events():
+HUB = Hub()
+
+
+async def stream(hub=HUB):
+    """`text/event-stream`: one `data:` line per event, a `ping` every HEARTBEAT_SECONDS so the page knows it is live."""
+    entry = hub.subscribe()
+    _, queue = entry
+    try:
+        yield "retry: 3000\n\n"
+        yield f"event: ping\ndata: {json.dumps({'at': datetime.now().isoformat(timespec='seconds')})}\n\n"
+        end = asyncio.get_running_loop().time() + LIFETIME_SECONDS
+        while asyncio.get_running_loop().time() < end:
             try:
-                yield 'retry: 3000\ndata: {"type": "ping"}\n\n'  # online at once
-                end = asyncio.get_running_loop().time() + LIFETIME_S
-                while asyncio.get_running_loop().time() < end and not await request.is_disconnected():
-                    try:
-                        ev = await asyncio.wait_for(q.get(), HEARTBEAT_S)
-                    except asyncio.TimeoutError:
-                        ev = dict(type="ping", at=datetime.now().isoformat(timespec="seconds"))
-                    yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
-            finally:
-                _subs.discard(sub)
+                event = await asyncio.wait_for(queue.get(), timeout=HEARTBEAT_SECONDS)
+            except asyncio.TimeoutError:
+                yield f"event: ping\ndata: {json.dumps({'at': datetime.now().isoformat(timespec='seconds')})}\n\n"
+                continue
+            yield f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
+    finally:
+        hub.unsubscribe(entry)
 
-        return StreamingResponse(events(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
-    return r
+# Writes that the routes do not describe themselves still tell the clients to refetch.
+EVENT_OF_PATH = (("/api/dates/", "echeance"), ("/api/proposals/", "dossier"), ("/api/drafts/", "draft"),
+                 ("/api/import/", "dossier"), ("/api/plan", "plan"), ("/api/alarmes", "alarme"), ("/api/contacts", "alarme"),
+                 ("/api/canaux", "alarme"), ("/api/dossiers/", "dossier"), ("/api/passation/", "dossier"))
+
+
+def event_type(path):
+    return next((kind for prefix, kind in EVENT_OF_PATH if path.startswith(prefix)), None)
+
+
+class Tick:
+    """Every `AFI_TICK_SECONDS` (default 300, 0 = off) and at start-up: recompute the échéances of every dossier, publish
+    those whose state changed (a date becomes late at noon, not at 8:00) and hand the échéances to the listeners
+    (the alarms of module 30)."""
+
+    def __init__(self, sessions, today, hub=HUB, listeners=()):
+        self.sessions, self.today, self.hub = sessions, today, hub
+        self.listeners = list(listeners)
+        self.states = {}
+        self._stop = threading.Event()
+        self._thread = None
+
+    def run_once(self):
+        from sqlalchemy import select
+        from . import store
+        from .db import Dossier
+        today = self.today()
+        changed = []
+        with self.sessions() as session:
+            views = [store.dossier_view(row, today) for row in session.scalars(select(Dossier).order_by(Dossier.id))]
+            for view in views:
+                for row in view["echeances"]:
+                    key = f"{view['id']}:{row['rule_id']}"
+                    if key in self.states and self.states[key] != row["state"]:
+                        changed.append((view, row))
+                    self.states[key] = row["state"]
+            for listener in self.listeners:
+                listener(session, views, today)
+            session.commit()
+        for view, row in changed:
+            self.hub.publish("echeance", view["id"], f"{view['ref']} : {row['label_fr']} — {_STATE_FR.get(row['state'], row['state'])}",
+                             f"{view['ref']} : {row['label_ar']}")
+        return changed
+
+    def start(self):
+        seconds = float(os.getenv("AFI_TICK_SECONDS", "300"))
+        if seconds <= 0 or self._thread:
+            return
+
+        def loop():
+            while not self._stop.is_set():
+                try:
+                    self.run_once()
+                except Exception as error:  # a failed tick must never stop the next one
+                    print("tick:", type(error).__name__, error, flush=True)
+                self._stop.wait(seconds)
+        self._thread = threading.Thread(target=loop, name="afi-tick", daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+
+_STATE_FR = {"late": "en retard", "soon": "proche", "ok": "dans les délais", "done": "fait"}
+
+
+def today_from_env(fixed: date | None = None):
+    return lambda: fixed or date.today()

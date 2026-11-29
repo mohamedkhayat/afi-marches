@@ -7,7 +7,7 @@ reuse the grid's numbering (AO 11/2026…) so the jury questions find a dossier,
 
     uv run python data/fixtures/demo_dossiers.py runs/demo.db [--reset]
 """
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 import sys
 
@@ -67,6 +67,18 @@ DOSSIERS = [
 ]
 
 
+# Plan lines of the fictional 2026 plan: ref, objet, type, cost (thousand TND), financing, real opening, slippage (days).
+PLAN_2026 = [
+    ("AO 11/2026", "Fournitures de bureau et consommables", "consultation", 161.7, "budget AFI 2026", "2026-08-10", 25),
+    ("AO 10/2026", "Entretien des espaces verts des zones industrielles", "consultation", 95.0, "budget AFI 2026", "2026-09-01", 10),
+    ("AO 14/2026", "Nettoyage des locaux du siège", "consultation", 136.8, "budget AFI 2026", "2026-09-05", 0),
+    ("AO 15/2026", "Études géotechniques d'une zone industrielle", "AO", 180.0, "budget AFI 2026", "2026-09-08", 40),
+    ("AO 03/2026", "Travaux de voirie et réseaux divers", "AO", 1250.0, "prêt bailleur (fictif)", "2026-05-12", 5),
+    ("AO 18/2026", "Acquisition de 50 ordinateurs", "consultation", 150.0, "budget AFI 2026", "2026-11-20", 60),
+    ("AO 21/2026", "Acquisition de véhicules utilitaires", "AO", 420.0, "budget AFI 2026", "2027-01-15", 0),
+]
+
+
 def seed(db_path, reset=False):
     db_path = Path(db_path)
     url = "sqlite:///" + db_path.resolve().as_posix()
@@ -91,6 +103,25 @@ def seed(db_path, reset=False):
                 documents.upload(session, dossier, name, (FIXTURES / name).read_bytes(), ACTOR)
             for modele in modeles:
                 draft.save(session, dossier.id, draft.draft(modele, store.dossier_view(dossier, TODAY), today=TODAY), ACTOR)
+        # module 28: the 2026 plan, révision 0 adopted and published; planned openings a few days before the real ones so
+        # the slippage shows; AO 22/2026 stays out of the plan (« غير مبرمج بالمخطط »)
+        from afi import plan
+        version = plan.PlanVersion(year=2026, revision=0, status="validé", validated_by=ACTOR, validated_on=date(2026, 1, 10),
+                                   published_on=date(2026, 1, 15), reason="plan importé (fictif)")
+        for numero, (ref, objet, kind, cost, financement, opening, slip) in enumerate(PLAN_2026, 1):
+            commencement = date.fromisoformat(opening) - timedelta(days=slip) + timedelta(days=64)  # ouverture + 64 j
+            jalons, sources = plan.back_plan(commencement)
+            version.lignes.append(plan.PlanLigne(numero=str(numero), type=kind, objet=objet, cout_estime_kdt=cost,
+                                                 delai_execution_jours=120, mode="procédure simplifiée" if kind == "consultation"
+                                                 else "appel d'offres ouvert", procedure=None, financement=financement,
+                                                 jalons=jalons, sources=sources, dossier_ref=ref))
+        session.add(version)
+        from afi.alarmes import Contact  # module 30: fictional staff contacts, consent given, example.org addresses
+        from datetime import datetime
+        session.add_all([Contact(user="S. Ben Ali", role="charge", email="charge@example.org", phone="+21600000001",
+                                 canaux=["email", "sms"], consent_at=datetime(2026, 11, 1)),
+                         Contact(user="Chef du service des marchés", role="chef_service", email="chef@example.org",
+                                 phone="+21600000002", canaux=["email", "sms"], consent_at=datetime(2026, 11, 1))])
         session.add(Audit(actor=ACTOR, action="seed", target="demo",
                           after="Dossiers, montants et soumissionnaires entièrement fictifs"))
         session.commit()

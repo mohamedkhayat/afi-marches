@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onLive } from '../live.js';
 import { Crumb, Icon, Track, api, dmy, fmtAmt, inputStyle, useApp } from '../lib.jsx';
 import DraftSheet from '../components/DraftSheet.jsx';
+import Chat from '../components/Chat.jsx';
+import CriteriaCompare from '../components/CriteriaCompare.jsx';
+import Transmissions from '../components/Transmissions.jsx';
 
 const DECISIONS = ['approuvé', 'approuvé avec réserves', 'ajourné', 'refusé'];
 
@@ -85,21 +89,15 @@ function readingOf(letter, target, j120, lang) {
   return { draft_id: letter.id, target, title, note };
 }
 
-/** Right column: B's agent panel docked with this dossier in context (the drawer launcher hides meanwhile). */
+/** Right column: Amine's panel docked with this dossier in context (the drawer launcher hides meanwhile). */
 function DockedAgent({ dossierRef, onChanged, reading }) {
-  const el = useRef(null);
-  useEffect(() => { if (el.current) el.current.reading = reading; }, [reading]);
   useEffect(() => {
     const ctx = ref => window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref } }));
-    el.current.setDossier?.(dossierRef); ctx(dossierRef);
+    ctx(dossierRef);
     document.body.classList.add('agent-docked');
-    const changed = () => onChanged();
-    el.current.addEventListener('afi-dossier-changed', changed);
-    el.current.addEventListener('afi-dossier-resources', changed);
-    const node = el.current;
-    return () => { node.removeEventListener('afi-dossier-changed', changed); node.removeEventListener('afi-dossier-resources', changed); document.body.classList.remove('agent-docked'); ctx(null); };
+    return () => { document.body.classList.remove('agent-docked'); ctx(null); };
   }, [dossierRef]);
-  return <aside className="agent-dock"><afi-agent-panel ref={el} /></aside>;
+  return <aside className="agent-dock"><Chat dossierRef={dossierRef} onChanged={onChanged} reading={reading} /></aside>;
 }
 
 const TRACK_AT = [0, 1, 3, 4, 6, 7];  // dossier phase → current step of the 8-step track
@@ -138,11 +136,13 @@ function DateRow({ x, onChange }) {
 }
 
 export default function Dossier({ id }) {
-  const { t, lang, relD, today, reload, liveAt } = useApp();
+  const { t, lang, relD, today, reload } = useApp();
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(new Set());
-  useEffect(() => { api(`/api/dossiers/${id}`).then(setD).catch(e => setError(e.message)); }, [id, liveAt]);
+  useEffect(() => { api(`/api/dossiers/${id}`).then(setD).catch(e => setError(e.message)); }, [id]);
+  // module 29: a change anywhere (a colleague, the tick) refetches this dossier
+  useEffect(() => onLive(() => { api(`/api/dossiers/${id}`).then(setD).catch(() => {}); }), [id]);
   const [docs, setDocs] = useState([]);
   const [drafts, setDrafts] = useState([]);
   const [sel, setSel] = useState(null);
@@ -154,7 +154,8 @@ export default function Dossier({ id }) {
     api(`/api/dossiers/${ref}/documents`).then(setDocs).catch(() => setDocs([]));
     api(`/api/dossiers/${ref}/drafts`).then(setDrafts).catch(() => setDrafts([]));
   }, [ref]);
-  useEffect(loadPieces, [loadPieces, liveAt]);
+  useEffect(loadPieces, [loadPieces]);
+  useEffect(() => onLive(loadPieces), [loadPieces]);
   if (error) return <div className="dz"><div className="disc"><Icon name="info" /><span>{error}</span></div></div>;
   if (!d) return <div className="dz" />;
 
@@ -205,6 +206,8 @@ export default function Dossier({ id }) {
         <div className="xcol">
           {letter && <DraftSheet draft={letter} lang={lang} onChange={loadPieces} dossierRef={d.ref} docIds={docs.map(x => x.id)} onReading={setTarget} />}
           <NextStep d={d} onChange={changed} />
+          <CriteriaCompare key={docs.length} dossierId={d.id} docs={docs} />
+          {d.phase >= 2 && <Transmissions dossierId={d.id} />}
           <div className="panel"><div className="panel-h"><h3>{t('rail_refs')}</h3></div>
             <ul className="dls" style={{ paddingTop: 12 }}>{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>
           </div>

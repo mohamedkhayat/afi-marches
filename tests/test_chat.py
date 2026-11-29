@@ -321,3 +321,23 @@ def test_ce_paragraphe_means_the_letter_and_paragraph_on_screen():
                      reading={"draft_id": on_screen.id, "target": plain, "title": "Lettre"})
         result = turn["tool_calls"][0]["result"]
         assert result["draft_id"] == on_screen.id and result["target"] == plain and result["proposed"] == "Plus court."
+
+
+def test_tables_are_shown_in_the_user_language_with_their_figures_kept():
+    fake = FakeModelClient([{"texts": ["| Procedure | Threshold |\n|---|---|\n| Simplified | ⟦AFI_0⟧ TND |"]}])
+    blocks = language.render_blocks([{"type": "table", "content": "| Procédure | Seuil |\n|---|---|\n| Simplifiée | 200000 TND |"}],
+                                    "en", "latin", client=fake)
+    assert blocks[0]["content"].startswith("| Procedure") and "200000 TND" in blocks[0]["content"]
+    kept = language.render_blocks([{"type": "table", "content": "| Seuil | 200000 |"}], "en", "latin",
+                                  client=FakeModelClient([{"texts": ["| Threshold | 999 |"]}]))
+    assert kept[0]["content"] == "| Seuil | 200000 |"  # a translation that changes a figure is dropped
+
+
+def test_amine_is_named_in_the_registry_and_the_api():
+    from fastapi.testclient import TestClient
+    from afi.api import create_app
+    from afi.agent.assistants import REGISTRY
+    assert REGISTRY["marches"].persona["name_ar"] == "أمين" and REGISTRY["recrutement"].persona is None
+    rows = {row["id"]: row for row in TestClient(create_app("sqlite://")).get("/api/assistants").json()}
+    assert rows["marches"]["persona"]["name_fr"] == "Amine" and rows["passation"]["persona"]["name_fr"] == "Amine"
+    assert rows["passation"]["persona"]["greeting_fr"].startswith("Bonjour, je suis Amine")
