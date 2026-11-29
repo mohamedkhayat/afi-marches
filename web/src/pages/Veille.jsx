@@ -77,7 +77,7 @@ export default function Veille() {
                 <small>{p.source} · {x.pst[p.status]}{p.actor ? ` · ${p.actor}` : ''}{p.reason ? ` · « ${p.reason} »` : ''}</small></span>
               {p.status === 'pending' ? <span style={{ display: 'flex', gap: 6 }}>
                 <button type="button" className="btn sm primary" onClick={() => act(api(`/api/veille/proposals/${p.id}/accept`, {}))}>{x.accept}</button>
-                <button type="button" className="btn sm" onClick={() => act(api(`/api/veille/proposals/${p.id}/dismiss`, { reason: prompt(x.reason) || null }))}>{x.dismiss}</button>
+                <button type="button" className="btn sm" onClick={() => { const reason = prompt(x.reason); if (reason !== null) act(api(`/api/veille/proposals/${p.id}/dismiss`, { reason: reason || null })); }}>{x.dismiss}</button>
               </span> : <span />}</li>))}</ul>}
       </section>
 

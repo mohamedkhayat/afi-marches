@@ -59,3 +59,11 @@ def test_bell_and_digest_routes(tmp_path):
     assert bell and client.post(f"/api/dates/{bell[0]['confirm']['id']}/confirm").status_code == 200
     assert not any(r["provisional"] for r in client.get("/api/alertes").json())  # confirmed: the basis is firm now
     assert client.get("/api/alarmes/digest").json()["subject"].startswith("AFI Marchés ·")
+
+
+def test_no_digest_when_nothing_is_due():
+    sessions = make_sessionmaker("sqlite://")
+    s = sessions()
+    s.add(alarmes.Contact(user="S. Ben Ali", role="charge", email="x@example.test", canaux=["email"], consent_at=datetime(2026, 11, 1)))
+    s.flush()
+    assert alarmes.plan_digest(s, [], TODAY, now=datetime(2026, 11, 28, 9, 0)) == []

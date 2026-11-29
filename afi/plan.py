@@ -364,11 +364,14 @@ def afi_month(value):
     if isinstance(value, date):
         return value.isoformat()
     text = str(value or "")
-    years = re.findall(r"20\d\d", text)
-    months = [m for word, m in AFI_MONTHS.items() for _ in re.finditer(word, text)]
-    if not years or not months:
+    # each month takes the year written after it: « ديسمبر 2026 وجانفي 2027 » → janvier 2027, not décembre 2027
+    found = sorted((match.start(), m) for word, m in AFI_MONTHS.items() for match in re.finditer(word, text))
+    years = [(match.start(), int(match.group())) for match in re.finditer(r"20\d\d", text)]
+    pairs = [(next((y for at, y in years if at > pos), None), m) for pos, m in found]
+    pairs = [(y, m) for y, m in pairs if y]
+    if not pairs:
         return None
-    year, month = int(years[-1]), max(months)
+    year, month = max(pairs)
     return date(year, month, calendar.monthrange(year, month)[1]).isoformat()
 
 

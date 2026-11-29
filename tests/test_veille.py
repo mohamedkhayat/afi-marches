@@ -146,3 +146,23 @@ def test_a_wrong_answer_report_keeps_its_correction_and_history(client):
     x = client.post(f"/api/reports/{x['id']}/correct", json={"correction": "J120 le 09/12/2026"}).json()
     assert x["status"] == "corrigé" and [h["step"] for h in x["history"]] == ["signalé", "corrigé"]
     assert client.get("/api/reports").json()[0]["correction"] == "J120 le 09/12/2026"
+
+
+def test_any_error_of_one_source_is_its_status_and_the_others_are_read(monkeypatch):
+    srcs = [{"name": "Bad", "url": "https://bad.tn/"}, {"name": "Good", "url": "https://good.tn/"}]
+    monkeypatch.setattr(veille, "sources", lambda: srcs)
+
+    def fetcher(source):
+        if "bad" in source["url"]:
+            raise LookupError("unknown encoding: windows-1256x")
+        return PAGE, ""
+    rows = [row for _, row in veille.collect(fetcher)]
+    assert [r["status"] for r in rows] == ["injoignable", "ok"] and rows[1]["items"]
+
+
+def test_the_tick_only_starts_the_daily_run_in_its_own_thread(session, monkeypatch):
+    started = []
+    monkeypatch.setattr(veille, "due_today", lambda s, now=None: True)
+    monkeypatch.setattr(veille.threading, "Thread", lambda **k: type("T", (), {"start": lambda self: started.append(k["target"])})())
+    veille.on_tick(session, [], date(2026, 11, 28))
+    assert started == [veille.daily] and not session.query(veille.VeilleRun).count()  # nothing fetched in the tick

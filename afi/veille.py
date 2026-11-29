@@ -13,6 +13,7 @@ import json
 import os
 import socket
 import ssl
+import threading
 from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
@@ -196,7 +197,11 @@ def _get(url, context, pin=None, hops=3):
             return _get(target, ssl.create_default_context(), None, hops - 1)  # another host: full check
         if response.status >= 400:
             raise OSError(f"HTTP {response.status}")
-        return response.read().decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+        body, charset = response.read(), response.headers.get_content_charset() or "utf-8"
+        try:
+            return body.decode(charset, errors="replace")
+        except LookupError:  # an unknown charset label in the header
+            return body.decode("utf-8", errors="replace")
     finally:
         conn.close()
 
@@ -217,19 +222,28 @@ def diff(before, after):
     return new, changed
 
 
-def run_veille(session, trigger="bouton", fetcher=None, hub=None):
-    fetcher, rows, proposals = fetcher or fetch, [], []
+def collect(fetcher=None):
+    """Read every source, with no database session open: the network may take minutes, the database must not wait."""
+    fetcher, out = fetcher or fetch, []
     for source in sources():
         row = {"name": source["name"], "url": source["url"], "category": source.get("category"), "status": "ok",
                "note": "", "items": [], "new": [], "changed": []}
         try:
             html, row["note"] = fetcher(source)
-        except (OSError, ssl.SSLError, socket.timeout, http.client.HTTPException) as error:
-            row.update(status="injoignable" if not isinstance(error, ssl.SSLError) else "refusée",
+            row["items"] = links(html, source["url"])
+        except Exception as error:  # noqa: BLE001 — one source failing never stops the others, nor the rules tick
+            row.update(status="refusée" if isinstance(error, ssl.SSLError) else "injoignable",
                        note=f"{type(error).__name__} : {error}"[:300])
+        out.append((source, row))
+    return out
+
+
+def run_veille(session, trigger="bouton", fetcher=None, hub=None, collected=None):
+    rows, proposals = [], []
+    for source, row in collected if collected is not None else collect(fetcher):
+        if row["status"] != "ok":
             rows.append(row)
             continue
-        row["items"] = links(html, source["url"])
         before = last_items(session, source)
         if before is None:  # first look at this source: the list is the baseline, nothing is « new »
             row["note"] = (row["note"] + " · " if row["note"] else "") + "premier relevé (référence)"
@@ -267,10 +281,30 @@ def due_today(session, now=None):
     return session.scalar(select(VeilleRun.id).where(VeilleRun.trigger == "quotidienne", VeilleRun.run_at >= start)) is None
 
 
+_daily = threading.Lock()
+
+
+def daily(engine):
+    """The daily run off the tick: fetch with no session open, then store in a short session of its own."""
+    from sqlalchemy.orm import Session
+    from .live import HUB
+    if not _daily.acquire(blocking=False):  # a run is already reading the sources
+        return
+    try:
+        fetched = collect()
+        with Session(engine) as session:
+            if due_today(session):
+                run_veille(session, trigger="quotidienne", hub=HUB, collected=fetched)
+                session.commit()
+    finally:
+        _daily.release()
+
+
 def on_tick(session, views, today):
-    if due_today(session):
-        from .live import HUB
-        run_veille(session, trigger="quotidienne", hub=HUB)
+    """Listener of the rules tick: it only decides; the network work runs in its own thread, never in the tick's
+    transaction (SQLite would lock every user's write while a source times out)."""
+    if due_today(session) and not _daily.locked():
+        threading.Thread(target=daily, args=(session.get_bind(),), name="afi-veille", daemon=True).start()
 
 
 def _view(row, *keys):

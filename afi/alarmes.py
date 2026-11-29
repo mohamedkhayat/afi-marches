@@ -161,6 +161,8 @@ def plan_digest(session, views, today, now=None):
     key = f"digest:{today.isoformat()}"
     done = {user for (user,) in session.execute(select(Alarme.user).where(Alarme.echeance_key == key))}
     text = alerts.digest(views, today)
+    if not any(text["counts"].values()):  # nothing late or due this week: no email
+        return []
     queued = [Alarme(echeance_key=key, level="digest", canal="email", user=c.user, role=c.role,
                      subject=text["subject"], body=text["body"])
               for c in session.scalars(select(Contact)) if c.consent_at and "email" in (c.canaux or []) and c.user not in done]

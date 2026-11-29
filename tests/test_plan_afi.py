@@ -73,3 +73,8 @@ def test_the_real_plan_reads_every_numbered_line():
     numbered = sum(isinstance(row[0], (int, float)) for title in plan.AFI_SHEETS for row in book[title].iter_rows(values_only=True))
     lignes = plan.import_xlsx(REAL.read_bytes())
     assert len(lignes) == numbered and all(l["jalons"]["ouverture"] for l in lignes)
+
+
+def test_a_month_range_across_years_takes_each_month_with_its_own_year():
+    assert plan.afi_month("ديسمبر 2026 وجانفي 2027") == "2027-01-31"
+    assert plan.afi_month("جويلية وأوت 2026") == "2026-08-31"
