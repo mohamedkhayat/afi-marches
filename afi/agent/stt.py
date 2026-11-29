@@ -14,7 +14,7 @@ def speech_model(path):
     return WhisperModel(path, device="cpu", compute_type="int8", local_files_only=True)
 
 
-def transcribe(content, suffix=".webm"):
+def transcribe(content, suffix=".webm", cal=None):
     model_path = os.getenv("AFI_STT_MODEL")
     if not model_path:
         return {"status": "unavailable", "message": "Modèle vocal local à configurer."}
@@ -29,6 +29,8 @@ def transcribe(content, suffix=".webm"):
         if result.get("status") != "ok":
             result["message"] = "Transcription locale indisponible."
         return result
+    if os.getenv("AFI_STT_ROUTED", "1") != "0":  # Project 1's routed dictation: derja to LinTO, MSA and Latin languages to Whisper
+        return transcribe_routed(content, cal)
     try:
         with tempfile.TemporaryDirectory() as directory:
             audio = Path(directory) / ("audio" + suffix)
@@ -36,4 +38,20 @@ def transcribe(content, suffix=".webm"):
             segments, info = speech_model(model_path).transcribe(str(audio), initial_prompt=VOCABULARY)
             return {"status": "ok", "text": " ".join(segment.text for segment in segments).strip(), "lang": info.language}
     except (ImportError, OSError, ValueError):
+        return {"status": "unavailable", "message": "Transcription locale indisponible."}
+
+
+@lru_cache(maxsize=1)
+def routed_model():
+    from .stt_routed import RoutedSTT
+    return RoutedSTT()
+
+
+def transcribe_routed(content, cal=None):
+    """Language first, then the engine that fits (afi/agent/stt_routed.py). `cal`: one speaker's thresholds from `calibrate`."""
+    from .stt_routed import VoiceUnavailable
+    try:
+        t = routed_model().transcribe(content, None, cal)
+        return {"status": "ok", "text": t.texte, "lang": t.lang, "engine": t.modele}
+    except VoiceUnavailable:
         return {"status": "unavailable", "message": "Transcription locale indisponible."}
