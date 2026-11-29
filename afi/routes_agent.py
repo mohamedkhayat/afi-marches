@@ -27,6 +27,11 @@ class SlotsRequest(BaseModel):
     values: dict[str, str]
 
 
+class OffersRequest(BaseModel):
+    offer_ids: list[int] = Field(min_length=1, max_length=20)
+    cdc_id: int | None = None
+
+
 class EditRequest(BaseModel):
     slot: str
     instruction: str = Field(min_length=1, max_length=5000)
@@ -148,6 +153,15 @@ def build_router(db, now, model):
         context = edit_context(session, row, body.document_ids, now())
         try:
             return proposals.view(edit.propose_edit(session, row, body.slot, body.instruction, client=client, context=context))
+        except RuntimeError:
+            raise HTTPException(503, "Agent indisponible pour le moment.")
+
+    @router.post("/api/drafts/{id}/propose-from-offers")
+    def propose_from_offers(id: int, body: OffersRequest, session=Depends(db), client=Depends(model)):
+        """Story 199: « plis reçus » and « tableau comparatif » proposed from the joined offers; the chargé decides."""
+        row = get(session, Draft, id)
+        try:
+            return [proposals.view(p) for p in edit.propose_from_offers(session, row, body.offer_ids, body.cdc_id, client=client)]
         except RuntimeError:
             raise HTTPException(503, "Agent indisponible pour le moment.")
 

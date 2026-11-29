@@ -104,3 +104,22 @@ def test_a_rewrite_cites_only_a_document_it_was_given(app, monkeypatch):
     replies.append({"text": "Selon le PV, AO {{ref_ao}}, {{objet}}.", "cite": {"filename": "invente.pdf", "page": 2}})
     p = c.post(f"/api/drafts/{d['id']}/propose-edit", json={"slot": f"§{n}", "instruction": "cite le PV"}).json()
     assert p["source"]["cite"] is None
+
+
+def test_pv_and_report_fields_are_proposed_from_the_offers(app, monkeypatch):
+    from afi.agent import checks, extract
+    c, _ = app
+    offers = [{"supplier_label": "Soumissionnaire fictif 1", "prices": {"TTC": 120000}, "criteria_values": {}},
+              {"supplier_label": "Soumissionnaire fictif 2", "prices": {}, "criteria_values": {}}]
+    monkeypatch.setattr(extract, "extract_offers", lambda ids, **k: offers)
+    monkeypatch.setattr(checks, "compare_offers", lambda cdc, ids, **k: {"table": [
+        {"supplier_label": "Soumissionnaire fictif 1", "notes": {"Prix": 100.0, "Technique": 80.0}, "total": 92.0}]})
+    pv = c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "pv_ouverture"}).json()
+    [p] = c.post(f"/api/drafts/{pv['id']}/propose-from-offers", json={"offer_ids": [1, 2]}).json()
+    assert p["target"] == "plis_recus" and p["status"] == "pending"
+    assert p["proposed"]["value"] == "2 pli(s) reçu(s) : Soumissionnaire fictif 1 : 120 000 TND TTC ; Soumissionnaire fictif 2."
+    report = c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "rapport_evaluation"}).json()
+    assert c.post(f"/api/drafts/{report['id']}/propose-from-offers", json={"offer_ids": [1]}).status_code == 422  # no cahier
+    [t] = c.post(f"/api/drafts/{report['id']}/propose-from-offers", json={"offer_ids": [1], "cdc_id": 9}).json()
+    assert t["target"] == "tableau_comparatif" and "total 92/100" in t["proposed"]["value"]
+    assert "proposition_attribution" not in {t["target"], p["target"]}  # never proposed by Amine

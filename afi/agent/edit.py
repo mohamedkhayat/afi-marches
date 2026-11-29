@@ -82,6 +82,53 @@ def propose_edit(session, draft, slot, instruction, *, client=None, context=None
     return proposal
 
 
+def _num(value):
+    if not isinstance(value, (int, float)):
+        return str(value)
+    text = f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
+    return text.replace(",", " ").replace(".", ",")
+
+
+def propose_from_offers(session, draft, offer_ids, cdc_id=None, *, client=None):
+    """Story 199: the PV d'ouverture's « plis reçus » and the evaluation report's « tableau comparatif », proposed from the
+    offers already joined to the dossier (and the cahier's published criteria). Proposals only: the chargé accepts,
+    corrects or refuses each one; the attribution is never proposed."""
+    from .checks import compare_offers
+    from .extract import extract_offers
+    made = []
+
+    def propose(slot, text, note):
+        proposal = Proposal(dossier_id=draft.dossier_id, kind="edit", target=slot, current={"value": current_text(draft, slot)},
+                            proposed={"value": text}, confidence_reason="ambiguity",
+                            source={"draft_id": draft.id, "slot": slot, "quote": "", "instruction": note, "anchor": "draft",
+                                    "page": 1, "note": note, "offer_ids": list(offer_ids)})
+        session.add(proposal)
+        made.append(proposal)
+
+    if not offer_ids:
+        raise ValueError("Choisissez les offres jointes au dossier")
+    if "plis_recus" in draft.slots:
+        offers = extract_offers(offer_ids, session=session, client=client)
+        lines = [f"{o['supplier_label']} : {_num(o['prices'].get('TTC'))} TND TTC" if o.get("prices", {}).get("TTC") is not None
+                 else o["supplier_label"] for o in offers]
+        propose("plis_recus", f"{len(offers)} pli(s) reçu(s) : " + " ; ".join(lines) + ".",
+                "Lu dans les offres jointes (libellé et prix TTC cités) : à vérifier contre les plis physiques")
+    if "tableau_comparatif" in draft.slots:
+        if cdc_id is None:
+            raise ValueError("Choisissez aussi le cahier des charges : la notation suit ses critères publiés")
+        result = compare_offers(cdc_id, offer_ids, session=session, client=client)
+        rows = [f"{r['supplier_label']} : " + ", ".join(f"{n} {_num(v) if v is not None else '—'}" for n, v in r["notes"].items())
+                + f" ; total {_num(r['total'])}/100" for r in result.get("table", [])]
+        if not rows:
+            raise ValueError("Aucune offre notée sur les critères publiés")
+        propose("tableau_comparatif", "\n".join(rows),
+                "Notation sur les critères et pondérations publiés (proposition) : la commission note, classe et décide")
+    if not made:
+        raise ValueError("Ce modèle n'a pas de champ à remplir depuis les offres")
+    session.flush()
+    return made
+
+
 def decide(session, proposal, action, actor, value=None, reason=None):
     statuses = {"accept": "accepted", "correct": "corrected", "refuse": "refused", "regenerate": "regenerated"}
     if proposal.status != "pending":

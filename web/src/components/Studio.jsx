@@ -152,8 +152,12 @@ function Tuneps({ draft }) {
     </div>);
 }
 
+const CAHIER = /cahier|cdc|ccap|crit[eè]res/i;
+
 function DraftCard({ draft, catalogue, mails }) {
-  const { t, li, reload } = usePanel();
+  const { t, li, reload, selected } = usePanel();
+  // story 199: the PV's « plis reçus » and the report's « tableau comparatif » from the offers selected in the panel
+  const fromOffers = !draft.status?.startsWith('valid') && ('plis_recus' in (draft.slots || {}) || 'tableau_comparatif' in (draft.slots || {}));
   const slots = Object.entries(draft.slots || {}).filter(([name]) => !name.startsWith('§'));
   const left = slots.filter(([, slot]) => !slot.value || !slot.confirmed).length;
   const validated = draft.status === 'validated';
@@ -166,6 +170,15 @@ function DraftCard({ draft, catalogue, mails }) {
         <span className={validated ? 'tag ok' : left ? 'tag late' : 'tag soon'}>{validated ? draft.label : left ? t.slotsLeft.replace('{n}', left) : draft.label}</span></summary>
       {!validated && <div className="band">PROJET À VALIDER</div>}
       {slots.map(([name, slot]) => <Slot key={name + (slot.value || '')} draft={draft} name={name} slot={slot} />)}
+      {fromOffers && <div className="draft-foot">
+        <Btn label={t.fromOffers} icon="spark" onClick={async () => {
+          const docs = [...(selected || new Map())];
+          const cdc = docs.find(([, name]) => CAHIER.test(name));
+          const offers = docs.filter(([id]) => id !== cdc?.[0]).map(([id]) => id);
+          if (!offers.length) throw new Error(t.fromOffersHint);
+          await post('/api/drafts/' + draft.id + '/propose-from-offers', { offer_ids: offers, cdc_id: cdc ? cdc[0] : null }, t.error);
+          await reload();
+        }} /><small className="meta">{t.fromOffersHint}</small></div>}
       <div className="draft-foot">
         <Btn label={t.validate} icon="check" className="btn sm primary" onClick={async () => { await post('/api/drafts/' + draft.id + '/validate', {}); await reload(); }} />
         {['docx', 'pdf'].map(format =>
