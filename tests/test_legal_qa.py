@@ -32,3 +32,17 @@ def test_the_lexique_only_adds_words_the_decree_uses():
     corpus = set(" ".join(text for text, _ in legal.lexical_corpus().values()).split())
     for _, add in legal.lexique():
         assert set(add) <= corpus, set(add) - corpus
+
+
+def test_with_the_local_embedding_model_every_article_is_found_too(monkeypatch):
+    """The demo's route: embeddings (models/multilingual-e5-small, gitignored) alternating with FTS and the lexique."""
+    import pytest
+    if not (legal.LOCAL_MODEL / "model.safetensors").is_file():
+        pytest.skip("modèle d'embeddings absent (models/multilingual-e5-small)")
+    pytest.importorskip("sentence_transformers")
+    monkeypatch.setenv("AFI_EMBEDDING_MODEL", str(legal.LOCAL_MODEL))
+    first = legal.search(ROWS[0]["question"], at=date(2026, 11, 28))
+    assert first["embedding_status"] == "ok"
+    missed = [r["id"] for r in ROWS
+              if not set(r["expected"]) & set(legal.search(r["question"], at=date(2026, 11, 28))["retrieved"][:TOP_K])]
+    assert not missed, missed

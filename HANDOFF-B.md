@@ -50,3 +50,14 @@ simulation in Word), the ordre d'arrêt simulation on the Execution page, `tests
 - The derja and arabizi lines of `tests/legal_qa.jsonl` and the expected articles need B's human to check them.
 - Story 200 (a document type added from the UI), Piper voices (a download: ask the human), the Arabic DG intro still
   in French, and the jury grid run on the GPU.
+
+## Embeddings on (29/11, later)
+
+- The legal search now uses a multilingual embedding model on the CPU: `intfloat/multilingual-e5-small`, at
+  `models/multilingual-e5-small` (gitignored, fetched once by the human, on D).
+  - `legal.embedding_model_path()` takes `AFI_EMBEDDING_MODEL`, otherwise that folder; `off` switches embeddings off.
+  - The e5 prefixes « query: » and « passage: » are added.
+  - The article vectors are cached in `runs/legal_embeddings/` and the model is warmed when the app starts.
+  - When both routes run, 8 seed articles are kept instead of 5.
+- Install on another machine with `uv sync --extra retrieval`, then put the model in `models/`. The tests run with
+  `AFI_EMBEDDING_MODEL=off`, except the one in `test_legal_qa.py`, which turns it on: 30/30 there.

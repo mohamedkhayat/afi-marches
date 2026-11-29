@@ -1,5 +1,6 @@
 """HTTP API (JSON) + static front end. Run: uv run uvicorn afi.api:app --reload"""
 import os
+import threading
 from datetime import date
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import alarmes, alerts, importer, live, routes_alarmes, routes_cycle, routes_dashboard, routes_plan, routes_sweep, store, sweep, transmissions, veille
+from .agent import legal
 from .db import DateRef, Dossier, ImportBatch, make_sessionmaker
 from .routes_chat import build_router
 from .routes_drafts import router as drafts_router
@@ -39,6 +41,7 @@ def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         tick.start()  # recompute the échéances every AFI_TICK_SECONDS (module 29)
+        threading.Thread(target=legal.warm, name="afi-embeddings", daemon=True).start()  # first question not slow
         yield
         tick.stop()
 

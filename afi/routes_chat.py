@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm.exc import StaleDataError
 
-from .agent import chat
+from .agent import chat, legal
 from .agent.assistants import REGISTRY
 from .agent.client import default_client
 from .agent.models import Conversation
@@ -56,7 +56,7 @@ def build_router(Session, now):
     @router.get("/api/agent/status")
     def status(client=Depends(model_dependency)):
         state = client.status()
-        return {**state, "embeddings": "configured" if os.getenv("AFI_EMBEDDING_MODEL") else "unconfigured"}
+        return {**state, "embeddings": "configured" if legal.embedding_model_path() else "unconfigured"}
 
     @router.post("/api/chat")
     def reply(body: ChatRequest, session=Depends(db), client=Depends(model_dependency)):

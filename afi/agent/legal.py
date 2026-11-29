@@ -67,15 +67,49 @@ def effective_rows(at):
     return selected
 
 
+LOCAL_MODEL = DATA.parents[1] / "models" / "multilingual-e5-small"  # gitignored; fetched once by a person
+
+
+def embedding_model_path():
+    """AFI_EMBEDDING_MODEL, else the multilingual model in models/ when it is there; « off » switches embeddings off."""
+    configured = os.getenv("AFI_EMBEDDING_MODEL")
+    if configured:
+        return None if configured == "off" else configured
+    return str(LOCAL_MODEL) if (LOCAL_MODEL / "model.safetensors").is_file() else None
+
+
+def prefixes(model_path):
+    """E5 models were trained with « query: » and « passage: » in front of the texts."""
+    return ("query: ", "passage: ") if "e5" in Path(model_path).name.lower() else ("", "")
+
+
 @lru_cache(maxsize=1)
 def embedding_index(model_path):
     """The operator supplies a locally installed CPU model. Never download one."""
     from sentence_transformers import SentenceTransformer
+    import numpy
     model = SentenceTransformer(model_path, device="cpu", local_files_only=True)
     rows = list(articles().values())
-    vectors = model.encode([row["text_fr"] + "\n" + (row.get("text_ar") or "") for row in rows],
-                           normalize_embeddings=True)
+    texts = [prefixes(model_path)[1] + row["text_fr"] + "\n" + (row.get("text_ar") or "") for row in rows]
+    # the 190 articles take ~30 s on a CPU: their vectors are kept in runs/ (gitignored) until the text or model changes
+    digest = hashlib.sha256(json.dumps([Path(model_path).name, texts], ensure_ascii=False).encode("utf-8")).hexdigest()
+    cache = DATA.parents[1] / "runs" / "legal_embeddings" / f"local-{digest[:32]}.npy"
+    if cache.is_file():
+        return model, rows, numpy.load(cache)
+    vectors = model.encode(texts, normalize_embeddings=True)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    numpy.save(cache, vectors)
     return model, rows, vectors
+
+
+def warm():
+    """Load the embedding model and the articles' vectors at start-up, so the first legal question is not the slow one."""
+    path = embedding_model_path()
+    if path:
+        try:
+            embedding_index(path)
+        except (ImportError, OSError, ValueError) as error:
+            print(f"embeddings indisponibles : {error!r}")
 
 
 @lru_cache(maxsize=1)
@@ -151,14 +185,14 @@ def search(question, at=None, limit=5):
             "SELECT id FROM corpus WHERE corpus MATCH ? ORDER BY bm25(corpus, 0, 1.0, 0.5) LIMIT ?", (query, limit * 3))]
     dense = []
     embedding_status = "unconfigured"
-    model_path = os.getenv("AFI_EMBEDDING_MODEL")
+    model_path = embedding_model_path()
     if model_path:
         try:
             if os.getenv("AFI_REMOTE_SSH"):
                 dense = remote_ranking(question, active, model_path, limit)
             else:
                 model, indexed, vectors = embedding_index(model_path)
-                vector = model.encode([question], normalize_embeddings=True)[0]
+                vector = model.encode([prefixes(model_path)[0] + question], normalize_embeddings=True)[0]
                 scores = vectors @ vector
                 allowed = {row["id"] for row in active.values()}
                 dense = [indexed[int(i)]["id"] for i in scores.argsort()[::-1]
@@ -172,7 +206,7 @@ def search(question, at=None, limit=5):
     for article_id in (a for pair in zip_longest(dense, lexical) for a in pair if a):
         if article_id not in seeds:
             seeds.append(article_id)
-    seeds = seeds[:limit]
+    seeds = seeds[:limit + 3 if dense else limit]  # two routes alternate: keep the first four of each
     retrieved, path = list(seeds), []
     for article_id in seeds:
         row = articles()[article_id]

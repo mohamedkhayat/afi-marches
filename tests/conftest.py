@@ -1,6 +1,5 @@
 import os
 from datetime import date
-import os
 from pathlib import Path
 
 import pytest
@@ -11,6 +10,7 @@ from fastapi.testclient import TestClient
 from afi.api import create_app
 
 os.environ.setdefault("AFI_VEILLE_AUTO", "0")  # the daily veille reads the network: never from the tests
+os.environ.setdefault("AFI_EMBEDDING_MODEL", "off")  # deterministic and fast; test_legal_qa turns it on
 
 TRACKER = Path(__file__).parent.parent / "Cycle de vie des marchés publics" / "use case 2" / "as .xlsx"
 TODAY = date(2026, 11, 27)

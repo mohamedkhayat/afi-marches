@@ -297,7 +297,7 @@ def test_embedding_first_hit_always_reaches_the_seeds(monkeypatch):
     monkeypatch.setattr(legal, "remote_ranking", lambda *args: ["2014-1039/art54", "2014-1039/art62"])
     result = legal.search("Quel est le délai de validité des offres ?", at=date(2026, 11, 28))
     seeds = [step["to"] for step in result["path"] if step["from"] == "search"]
-    assert result["embedding_status"] == "ok" and seeds[0] == "2014-1039/art54" and len(seeds) == 5
+    assert result["embedding_status"] == "ok" and seeds[0] == "2014-1039/art54" and len(seeds) == 8  # two routes: limit + 3
 
 
 def test_arabic_article_and_french_plural_are_folded():

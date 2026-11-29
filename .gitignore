@@ -17,3 +17,4 @@ data/veille/snapshots/*.tmp
 tests/grille/last_run.json
 runs/
 web/node_modules/
+models/
