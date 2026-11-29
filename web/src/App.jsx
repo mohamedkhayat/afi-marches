@@ -10,6 +10,7 @@ import Import from './pages/Import.jsx';
 import Referentiel from './pages/Referentiel.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Plan from './pages/Plan.jsx';
+import Veille from './pages/Veille.jsx';
 import AgentDrawer from './components/AgentDrawer.jsx';
 import Chat from './components/Chat.jsx';
 import { useLive } from './live.js';
@@ -66,14 +67,14 @@ export default function App() {
   // v2: the Tableau de bord is the home page; the « plan de lotissement » board stays under Portefeuille (#plan)
   const nav = [['tableau', 'table', t('nav_home')], ['plan', 'plan', t('nav_plan')], ['plan-previsionnel', 'sheet', t('nav_planp')],
     ['passation', 'edit', t('nav_pass')], ['execution', 'scale', t('nav_exec')],
-    ['dg', 'shield', t('nav_dg')], ['import', 'sheet', t('nav_import')], ['referentiel', 'file', t('nav_delais')]];
+    ['dg', 'shield', t('nav_dg')], ['import', 'sheet', t('nav_import')], ['referentiel', 'file', t('nav_delais')], ['veille', 'search', t('nav_veille')]];
   const here = view === 'm04' ? 'execution' : view === 'ao11' ? 'dossier' : view;
 
   let page;
   if (view === 'dossier' && arg && arg !== 'undefined') page = <Dossier key={arg} id={+arg} />;
   else if (view === 'dossier' || view === 'ao11') page = demoId ? <Dossier key={demoId} id={demoId} /> : null;
   else if (view === 'plan-previsionnel') page = <Plan key={arg || 'plan'} prefillRef={arg ? decodeURIComponent(arg) : ''} />;
-  else page = { tableau: <Dashboard />, m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel />, assistant: <div className="assistant-page"><Chat full /></div> }[view] ?? <Portfolio />;
+  else page = { tableau: <Dashboard />, m04: <Execution />, execution: <Execution />, passation: <Passation />, dg: <Dg />, import: <Import />, referentiel: <Referentiel />, veille: <Veille />, assistant: <div className="assistant-page"><Chat full /></div> }[view] ?? <Portfolio />;
 
   return (
     <Ctx.Provider value={ctx}>

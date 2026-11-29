@@ -75,14 +75,22 @@ function Blocks({ blocks, onPick }) {
   });
 }
 
-function Turn({ turn, name, onPick, onSpeak, proposals = [] }) {
+function Turn({ turn, name, onPick, onSpeak, proposals = [], onReport }) {
   const { t, lang } = usePanel();
+  const [reporting, setReporting] = useState(null);  // null | '' (typing) | 'done'
   const calls = turn.tool_calls?.length ? turn.tool_calls : ((turn.blocks || []).find(block => block.type === 'sources')?.content || []);
   return (
     <div className="msg">
       <div className="w"><span>{name}</span>{turn.refused && <span className="tag soon">{t.outOfScope}</span>}
         {onSpeak && turn.status !== 'unavailable' &&
-          <button type="button" className="btn sm ghost listen" onClick={() => onSpeak(turn)} aria-label={t.listen}><AIcon name="speaker" /><span>{t.listen}</span></button>}</div>
+          <button type="button" className="btn sm ghost listen" onClick={() => onSpeak(turn)} aria-label={t.listen}><AIcon name="speaker" /><span>{t.listen}</span></button>}
+        {onReport && reporting === null && <button type="button" className="btn sm ghost listen" onClick={() => setReporting('')}><AIcon name="alert" /><span>{t.report}</span></button>}</div>
+      {typeof reporting === 'string' && reporting !== 'done' &&
+        <form className="inline" onSubmit={e => { e.preventDefault(); onReport(reporting).then(() => setReporting('done')); }}>
+          <input type="text" dir="auto" autoFocus required minLength={3} placeholder={t.reportPh} aria-label={t.reportPh} value={reporting} onChange={e => setReporting(e.target.value)} />
+          <button type="submit" className="btn sm primary">{t.report}</button>
+          <button type="button" className="btn sm ghost" onClick={() => setReporting(null)}>{t.cancel}</button></form>}
+      {reporting === 'done' && <div className="foot">{t.reported}</div>}
       {turn.status === 'unavailable'
         ? <><div className="notice"><AIcon name="alert" /><div><b>{t.down[turn.unavailable_code] || t.down.default}</b><span>{t.downHint}</span></div></div>
             {(turn.blocks || []).length > 0 && <Rich text={turn.text} />}</>
@@ -322,7 +330,9 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
             {messages.map((m, i) => m.role === 'me'
               ? <div key={i} className="msg me"><div className="w">{t.you}</div><div dir="auto">{m.text}</div></div>
               : <Turn key={i} turn={m.turn} name={assistantName(m.turn.handled_by)}
-                  onPick={text => { setQuestion(text); input.current?.focus(); }} onSpeak={turn => action(() => speak(turn))} proposals={data?.proposals} />)}
+                  onPick={text => { setQuestion(text); input.current?.focus(); }} onSpeak={turn => action(() => speak(turn))} proposals={data?.proposals}
+                  onReport={conversationId && m.turn.conversation_id ? comment => post('/api/chat/' + encodeURIComponent(conversationId) + '/reports',
+                    { turn: i, answer: m.turn.text || '', comment }, t.error).catch(error => setStatus(error.message)) : null} />)}
             {typing && <div className="msg typing"><span className="dots"><i /><i /><i /></span><span>{t.thinking}</span></div>}
           </div>
           {context && data &&

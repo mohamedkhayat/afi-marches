@@ -37,7 +37,7 @@ export default function Dashboard() {
       <div className="cart">
         <div><h1>{t('db_title')}</h1>
           <div className="sub">{t(role === 'dg' ? 'db_sub_dg' : 'db_sub_chg')} · {t('live_upd', { h: board.updated_at.slice(11, 16) })}</div>
-          <div className="sub">{kpis.par_phase.map(p => `${p.label} ${p.n}`).join(' · ')}</div></div>
+          <div className="sub">{kpis.par_phase.map(p => `${t(`ph_${p.phase}`)} ${p.n}`).join(' · ')}</div></div>
         {tiles.map(([k, n, tone]) => (
           <div key={k}><div className="k"><small>{t(k)}</small><span className={`n ${tone}`}>{n}</span></div></div>))}
       </div>

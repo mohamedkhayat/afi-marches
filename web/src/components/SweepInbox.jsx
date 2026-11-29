@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon, api, dmy, useApp } from '../lib.jsx';
 import { onLive } from '../live.js';
+import { modeleName } from './Studio.jsx';
 
 const TEXT = {
   fr: { title: 'Brouillons prêts', ready: '{n} brouillon(s) prêt(s) ce matin', none: 'Aucun brouillon en attente.', run: 'Lancer la tournée maintenant',
@@ -44,7 +45,7 @@ export default function SweepInbox() {
       <ul className="dls">{inbox.map(row => (
         <li key={row.id}>
           <span className={`sw ${new Date(row.due) < new Date() ? 'late' : 'soon'}`} />
-          <span><b>{row.ref} · {row.modele.replace(/_/g, ' ')}</b>
+          <span><b>{row.ref} · {modeleName(null, row.modele, lang === 'ar' ? 1 : 0)}</b>
             <small dir="auto">{row.alert} · {fill(x.due, { d: dmy(row.due) })}{row.left ? ' · ' + fill(x.left, { n: row.left }) : ''}</small>
             {dismissing === row.draft_id &&
               <span style={{ display: 'flex', gap: 6, marginTop: 6 }}>

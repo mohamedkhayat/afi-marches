@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import alarmes, importer, live, routes_alarmes, routes_cycle, routes_dashboard, routes_plan, routes_sweep, store, sweep, transmissions
+from . import alarmes, importer, live, routes_alarmes, routes_cycle, routes_dashboard, routes_plan, routes_sweep, store, sweep, transmissions, veille
 from .db import DateRef, Dossier, ImportBatch, make_sessionmaker
 from .routes_chat import build_router
 from .routes_drafts import router as drafts_router
@@ -34,7 +34,7 @@ DATE_KINDS_FR = {"opening": "date d'ouverture", "eval_sent": "envoi pour évalua
 def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
     Session = make_sessionmaker(db_url or os.environ.get("AFI_DB", "sqlite:///afi.db"))
     fixed_today = today or (date.fromisoformat(os.environ["AFI_TODAY"]) if os.environ.get("AFI_TODAY") else None)
-    tick = live.Tick(Session, lambda: fixed_today or date.today(), listeners=[alarmes.on_tick, sweep.on_tick])
+    tick = live.Tick(Session, lambda: fixed_today or date.today(), listeners=[alarmes.on_tick, sweep.on_tick, veille.on_tick])
 
     @asynccontextmanager
     async def lifespan(app):
@@ -127,6 +127,7 @@ def create_app(db_url: str | None = None, today: date | None = None) -> FastAPI:
     app.include_router(routes_dashboard.router(db, now))
     app.include_router(routes_sweep.router(db, now))
     app.include_router(transmissions.router(db))
+    app.include_router(veille.router(db, now))
     app.include_router(build_router(Session, now))
     app.include_router(drafts_router())
     static = Path(__file__).parent / "static"
