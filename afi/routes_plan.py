@@ -146,6 +146,18 @@ def router(db, now):
         return Response(plan.export(version), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
+    @r.post("/lignes/{id_}/dossier")
+    def confirm_link(id_: int, request: Request, s=Depends(db)):
+        """Story 168: the chargé confirms the dossier proposed for a plan line."""
+        try:
+            row = plan.confirm_link(s, id_, ACTOR)
+        except ValueError as error:
+            raise HTTPException(422, str(error))
+        s.commit()
+        live.HUB.publish("plan", row.version_id, f"Ligne {row.numero} rattachée à {row.dossier_ref}", "", ACTOR)
+        request.state.announced = True
+        return plan.ligne_dict(row)
+
     @r.post("/import")
     async def import_plan(file: UploadFile, request: Request, year: int = Form(...), s=Depends(db)):
         try:

@@ -47,6 +47,11 @@ def main(argv: list[str]) -> None:
     p = c.post("/api/import/preview", files={"file": (path.name, path.read_bytes())}).json()
     print("aperçu :", p["summary"])
     print("import :", c.post(f"/api/import/{p['id']}/commit", json={"confirm_green": True}).json())
+    # the annual plan (module 28), when the AFI's file sits in the same Drive folder: révision 0 of its year
+    plans = sorted(path.parent.parent.glob("المخطط التقديري*.xlsx"))
+    if plans and "--no-plan" not in argv:
+        r = c.post("/api/plan/import", data={"year": "2026"}, files={"file": (plans[-1].name, plans[-1].read_bytes())})
+        print("plan :", f"{len(r.json().get('lignes', []))} lignes (révision 0)" if r.status_code == 200 else r.json())
     if "--anonymise" in argv:
         with make_sessionmaker(url)() as s:
             print("anonymisé :", anonymise(s), "soumissionnaires")

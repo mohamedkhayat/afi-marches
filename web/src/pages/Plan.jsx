@@ -56,7 +56,9 @@ export default function Plan({ prefillRef }) {
                 <tbody>{lines.map(l => (
                   <tr key={l.numero} style={l.status === 'annulée' ? { textDecoration: 'line-through' } : undefined}>
                     <td>{l.numero}</td><td dir="auto">{l.objet}</td><td>{l.type}</td><td>{kdt(l.cout_estime_kdt)}</td><td>{l.financement}</td>
-                    <td>{dmy(l.jalons?.publication)}</td><td>{dmy(l.jalons?.ouverture)}</td><td>{l.dossier_ref || '—'}</td>
+                    <td>{dmy(l.jalons?.publication)}</td><td>{dmy(l.jalons?.ouverture)}</td><td>{l.dossier_ref || '—'}{/à confirmer/.test(l.sources?.dossier_ref || '') && <>
+                      <small className="muted" style={{ display: 'block' }}>{l.sources.dossier_ref}</small>
+                      <button type="button" className="btn sm" onClick={() => api(`/api/plan/lignes/${l.id}/dossier`, {}).then(load)}>{t('pl_link_ok')}</button></>}</td>
                     <td>{slip[l.numero]?.slippage_days ? <span className={`st ${slip[l.numero].slippage_days > 30 ? 'late' : 'soon'}`}>
                       {t('db_slip', { n: slip[l.numero].slippage_days })}</span> : '—'}</td></tr>))}</tbody></table>
             </div>

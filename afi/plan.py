@@ -74,7 +74,7 @@ FIELDS = ("type", "objet", "cout_estime_kdt", "delai_execution_jours", "mode", "
 
 
 def ligne_dict(row):
-    return {"numero": row.numero, **{field: getattr(row, field) for field in FIELDS},
+    return {"id": row.id, "numero": row.numero, **{field: getattr(row, field) for field in FIELDS},
             "sources": row.sources or {}, "change_reason": row.change_reason}
 
 
@@ -342,10 +342,81 @@ def export(version):
     return out.getvalue()
 
 
+# The AFI's own file (« المخطط التقديري للصفقات », September 2026 update): two Arabic sheets, header on row 7, the nine
+# planned dates as months on row 8. Each column is mapped by its header to a jalon; the column the app has no jalon for
+# (transmission to the commission / to the PDG) is kept under its own key so nothing read is lost.
+AFI_SHEETS = {"طلبات العروض": "AO", "الإستشارات": "consultation"}
+AFI_JALONS = [("كراس الشروط", "cdc_pret"), ("الإعلان", "publication"), ("فتح العروض", "ouverture"),
+              ("تعهد لجنة", "evaluation"), ("للإحالة", "transmission"), ("إجابة لجنة", "avis_commission_eval"),
+              ("رأي السيد", "avis_commission_eval"), ("نشر النتائج", "attribution"), ("تبليغ", "signature"),
+              ("بداية الإنجاز", "commencement")]
+AFI_MONTHS = {"جانفي": 1, "حانفي": 1, "فيفري": 2, "مارس": 3, "أفريل": 4, "افريل": 4, "ماي": 5, "جوان": 6, "جويلية": 7,
+              "أوت": 8, "اوت": 8, "سبتمبر": 9, "أكتوبر": 10, "اكتوبر": 10, "نوفمبر": 11, "ديسمبر": 12}
+
+
+def afi_month(value):
+    """« أفريل 2026 » → the month's last day (a jalon planned « in April » is late only after April); « جويلية وأوت 2026 »
+    → the later month; a date cell stays that date; anything else → None."""
+    import calendar
+    import re
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    text = str(value or "")
+    years = re.findall(r"20\d\d", text)
+    months = [m for word, m in AFI_MONTHS.items() for _ in re.finditer(word, text)]
+    if not years or not months:
+        return None
+    year, month = int(years[-1]), max(months)
+    return date(year, month, calendar.monthrange(year, month)[1]).isoformat()
+
+
+def _clean(value):
+    return " ".join(str(value).split()) if value not in (None, "") else None
+
+
+def import_afi_xlsx(book):
+    lignes = []
+    for title, kind in AFI_SHEETS.items():
+        if title not in book.sheetnames:
+            continue
+        rows = list(book[title].iter_rows(values_only=True))
+        top = next((i for i, r in enumerate(rows) if r and str(r[0] or "").strip() == "رقم"), None)
+        if top is None:
+            raise ValueError(f"En-tête « رقم » introuvable dans la feuille « {title} »")
+        head = [str(c or "").strip() for c in rows[top]]
+        sub = [str(c or "").strip() for c in rows[top + 1]]
+        col = lambda word: next((i for i, h in enumerate(head) if word in h), None)  # noqa: E731
+        c_cost, c_delay, c_mode, c_proc = col("الكلفة"), col("آجال"), col("طريقة"), col("الإجراءات")
+        c_fin = col("التمويل")
+        jalon_cols = [(i, key) for i, h in enumerate(sub) for word, key in AFI_JALONS if h and word in h]
+        for values in rows[top + 2:]:
+            if not values or not isinstance(values[0], (int, float)):
+                continue  # the total line and the footnotes
+            at = lambda i: values[i] if i is not None and i < len(values) else None  # noqa: E731
+            jalons = {m: None for m in MILESTONES}
+            raw = {}
+            for i, key in jalon_cols:
+                jalons[key] = afi_month(at(i))
+                raw[key] = _clean(at(i))
+            prefix = "" if kind == "AO" else "C-"
+            lignes.append({"numero": f"{prefix}{int(values[0])}", "type": kind, "objet": _clean(at(1)),
+                           "cout_estime_kdt": at(c_cost), "delai_execution_jours": at(c_delay),
+                           "mode": _clean(at(c_mode)) or ("consultation" if kind == "consultation" else None),
+                           "procedure": _clean(at(c_proc)), "financement": _clean(at(c_fin)), "jalons": jalons,
+                           "dossier_ref": None, "status": "active",
+                           "sources": {"jalons": "mois prévus au plan de l'AFI, lus comme fin de mois", "lu": raw}})
+    if not lignes:
+        raise ValueError("Aucune ligne lue dans les feuilles « طلبات العروض » et « الإستشارات »")
+    return lignes
+
+
 def import_xlsx(content):
-    """Reads the two-sheet layout written by `export` (header on row 2). The AFI's own September 2026 file maps its headers
-    the same way once it is provided; until then its columns are not guessed."""
+    """Reads the AFI's own plan file (Arabic sheets) or the two-sheet layout written by `export` (header on row 2)."""
     book = load_workbook(BytesIO(content), data_only=True, read_only=True)
+    if set(AFI_SHEETS) & set(book.sheetnames):
+        return import_afi_xlsx(book)
     lignes = []
     for kind, title in SHEETS.items():
         if title not in book.sheetnames:
@@ -366,13 +437,56 @@ def import_xlsx(content):
     return lignes
 
 
+LINK_THRESHOLD = 0.8
+UNCONFIRMED_LINK = "rapproché par l'objet ({score:.0%}), à confirmer"
+
+
+def propose_links(lignes, dossiers, threshold=LINK_THRESHOLD):
+    """Story 168: each plan line's likely dossier, by the similarity of their objets, one-to-one, best pairs first; pure.
+    `dossiers` are (ref, objet, hors_plan); a dossier marked « غير مبرمج » is never linked."""
+    import difflib
+    import re
+    norm = lambda text: " ".join(re.sub(r"[^\w ]", " ", text or "").split())  # noqa: E731
+    pairs = sorted(((difflib.SequenceMatcher(None, norm(objet), norm(ligne["objet"])).ratio(), ligne["numero"], ref)
+                    for ref, objet, hors_plan in dossiers if not hors_plan for ligne in lignes if not ligne.get("dossier_ref")),
+                   reverse=True)
+    used_lines, used_refs, out = set(), set(), {}
+    for score, numero, ref in pairs:
+        if score < threshold:
+            break
+        if numero in used_lines or ref in used_refs:
+            continue
+        used_lines.add(numero); used_refs.add(ref)
+        out[numero] = (ref, score)
+    return out
+
+
+def confirm_link(session, ligne_id, actor):
+    """The chargé confirms (or the app keeps unconfirmed) a proposed line ↔ dossier link; app metadata, not a plan change."""
+    row = session.get(PlanLigne, ligne_id)
+    if not row or not row.dossier_ref:
+        raise ValueError("Aucun dossier proposé pour cette ligne")
+    row.sources = {**(row.sources or {}), "dossier_ref": f"confirmé par {actor}"}
+    session.add(Audit(actor=actor, action="plan_link", target=f"plan_ligne:{row.id}", after=row.dossier_ref))
+    session.flush()
+    return row
+
+
 def commit_import(session, year, lignes, actor):
-    """The imported plan as révision 0, validated: it is the plan the AFI already adopted."""
+    """The imported plan as révision 0, validated: it is the plan the AFI already adopted. Lines are linked to their
+    likely dossier (story 168), each link « à confirmer »."""
     if versions(session, year):
         raise ValueError(f"Le plan {year} existe déjà : modifiez-le par une révision")
+    from .db import Dossier
+    links = propose_links(lignes, [(d.ref, d.objet, d.hors_plan) for d in session.scalars(select(Dossier))])
+    for ligne in lignes:
+        if ligne["numero"] in links:
+            ref, score = links[ligne["numero"]]
+            ligne["dossier_ref"] = ref
+            ligne["sources"] = {**(ligne.get("sources") or {}), "dossier_ref": UNCONFIRMED_LINK.format(score=score)}
     version = PlanVersion(year=year, revision=0, status="validé", validated_by=actor, reason="plan importé")
     for ligne in lignes:
-        version.lignes.append(PlanLigne(numero=ligne["numero"], sources={}, **{field: ligne.get(field) for field in FIELDS}))
+        version.lignes.append(PlanLigne(numero=ligne["numero"], sources=ligne.get("sources") or {}, **{field: ligne.get(field) for field in FIELDS}))
     session.add(version)
     session.add(Audit(actor=actor, action="plan_import", target=f"plan:{year}", after=f"{len(lignes)} lignes"))
     session.flush()
