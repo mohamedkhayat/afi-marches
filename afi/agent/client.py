@@ -148,6 +148,8 @@ class ModelClient:
         except httpx.TimeoutException as error:
             return unavailable(f"{stage}_{type(error).__name__}")
         except httpx.HTTPStatusError as error:
+            if error.response.status_code == 429:  # llama-swap's queue is full: the shared GPU is busy, say so
+                return unavailable("gpu_busy")
             return unavailable(f"model_http_{error.response.status_code}")
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
             return unavailable("model_request_failed")

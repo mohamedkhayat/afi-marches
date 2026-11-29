@@ -434,3 +434,16 @@ def test_a_loaded_variant_of_the_same_model_is_used_as_is():
     model = ModelClient(Settings(api_key="key", model="main"), transport=httpx.MockTransport(respond))
     model.complete([{"role": "user", "content": "q"}])
     assert sent == ["main-no-think"] and model.status()["status"] == "ready"
+
+
+def test_a_full_model_queue_reads_as_gpu_busy(monkeypatch):
+    import httpx
+    from afi.agent import client as module
+    monkeypatch.setenv("AFI_LLM_API_KEY", "test")
+
+    def handler(request):
+        if request.url.path.endswith("/running"):
+            return httpx.Response(200, json={"running": [{"model": "gemma4-31b", "state": "ready"}]})
+        return httpx.Response(429, json={"error": "too many requests"})
+    result = module.ModelClient(transport=httpx.MockTransport(handler)).complete([{"role": "user", "content": "x"}])
+    assert result.status == "unavailable" and result.code == "gpu_busy"
