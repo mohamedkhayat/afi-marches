@@ -73,9 +73,22 @@ function Pieces({ docs, drafts, sel, onSel, dossierRef, onCreated }) {
     </div>);
 }
 
+/** What the docked agent sees of the open letter, and what it says first when the letter opens (counted, no model). */
+function readingOf(letter, target, j120, lang) {
+  const p = PL[lang] ?? PL.fr;
+  const title = p.m[letter.modele] ?? letter.modele;
+  const left = Object.entries(letter.slots).filter(([k, s]) => !k.startsWith('§') && (!s.confirmed || s.value == null)).length;
+  const days = letter.modele === 'prorogation' && j120 && j120.days > 0 ? j120.days : null;
+  const note = lang === 'ar'
+    ? `${days ? `تنتهي صلوحية العروض بعد ${days} يوما. ` : ''}أعددتُ «${title}»؛ ${left ? `${left} قيم للتحقق، مؤطرة بالبرتقالي.` : 'كل القيم مؤكدة.'}`
+    : `${days ? `La validité des offres expire dans ${days} jours. ` : ''}J’ai préparé « ${title} » ; ${left ? `${left} valeur(s) restent à vérifier, encadrées en pointillé orange.` : 'toutes les valeurs sont confirmées.'}`;
+  return { draft_id: letter.id, target, title, note };
+}
+
 /** Right column: B's agent panel docked with this dossier in context (the drawer launcher hides meanwhile). */
-function DockedAgent({ dossierRef, onChanged }) {
+function DockedAgent({ dossierRef, onChanged, reading }) {
   const el = useRef(null);
+  useEffect(() => { if (el.current) el.current.reading = reading; }, [reading]);
   useEffect(() => {
     const ctx = ref => window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref } }));
     el.current.setDossier?.(dossierRef); ctx(dossierRef);
@@ -133,6 +146,8 @@ export default function Dossier({ id }) {
   const [docs, setDocs] = useState([]);
   const [drafts, setDrafts] = useState([]);
   const [sel, setSel] = useState(null);
+  const [target, setTarget] = useState('');
+  useEffect(() => setTarget(''), [sel]);
   const ref = d?.ref;
   const loadPieces = useCallback(() => {
     if (!ref) return;
@@ -150,6 +165,8 @@ export default function Dossier({ id }) {
   const cur = TRACK_AT[d.phase];
   const toggle = k => setOpen(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
   const ech = d.echeances.filter(e => e.alert || e.rule_id === 'j120').sort((a, b) => a.days - b.days);
+  const letter = drafts.find(x => x.id === sel);
+  const reading = letter && readingOf(letter, target, j120, lang);
 
   return (
     <div className="dz">
@@ -186,7 +203,7 @@ export default function Dossier({ id }) {
           </div>
         </div>
         <div className="xcol">
-          {drafts.find(x => x.id === sel) && <DraftSheet draft={drafts.find(x => x.id === sel)} lang={lang} onChange={loadPieces} dossierRef={d.ref} docIds={docs.map(x => x.id)} />}
+          {letter && <DraftSheet draft={letter} lang={lang} onChange={loadPieces} dossierRef={d.ref} docIds={docs.map(x => x.id)} onReading={setTarget} />}
           <NextStep d={d} onChange={changed} />
           <div className="panel"><div className="panel-h"><h3>{t('rail_refs')}</h3></div>
             <ul className="dls" style={{ paddingTop: 12 }}>{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>
@@ -197,7 +214,7 @@ export default function Dossier({ id }) {
             <ul className="dls" style={{ paddingTop: 12 }}>{d.flags.filter(f => f.level !== 'info').map((f, i) => <li key={i}><span className="sw late" /><span><b>{f.text}</b><small>{f.source}</small></span><span /></li>)}</ul>
           </div>}
         </div>
-        <DockedAgent dossierRef={d.ref} onChanged={() => { loadPieces(); api(`/api/dossiers/${id}`).then(setD).catch(() => {}); }} />
+        <DockedAgent dossierRef={d.ref} reading={reading} onChanged={() => { loadPieces(); api(`/api/dossiers/${id}`).then(setD).catch(() => {}); }} />
       </div>
     </div>);
 }

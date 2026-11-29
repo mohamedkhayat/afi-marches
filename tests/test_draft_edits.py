@@ -90,3 +90,17 @@ def test_a_paragraph_edited_by_hand_keeps_its_fields(app):
     ok = c.post(f"/api/drafts/{d['id']}/edit", json={"values": {f"§{n}": "Objet : AO {{ref_ao}} — {{objet}} (révisé)."}})
     assert ok.status_code == 200
     assert "AO AO EXEMPLE/2026 — Fournitures synthétiques (révisé)." in exported_text(c, d["id"])
+
+
+def test_a_rewrite_cites_only_a_document_it_was_given(app, monkeypatch):
+    from afi import routes_agent
+    c, replies = app
+    d = c.post(f"/api/dossiers/{REF}/drafts", json={"modele": "prorogation"}).json()
+    n, _ = paragraph_with(c, "{{ref_ao}}")
+    monkeypatch.setattr(routes_agent, "edit_context", lambda *a: {"documents": [{"filename": "pv.docx", "text": "PV"}]})
+    replies.append({"text": "Selon le PV, AO {{ref_ao}}, {{objet}}.", "cite": {"filename": "pv.docx", "page": 1}})
+    p = c.post(f"/api/drafts/{d['id']}/propose-edit", json={"slot": f"§{n}", "instruction": "cite le PV"}).json()
+    assert p["source"]["cite"] == {"filename": "pv.docx", "page": 1}
+    replies.append({"text": "Selon le PV, AO {{ref_ao}}, {{objet}}.", "cite": {"filename": "invente.pdf", "page": 2}})
+    p = c.post(f"/api/drafts/{d['id']}/propose-edit", json={"slot": f"§{n}", "instruction": "cite le PV"}).json()
+    assert p["source"]["cite"] is None

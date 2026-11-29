@@ -19,6 +19,7 @@ class ChatRequest(BaseModel):
     dossier: str | None = None
     assistant: str = "marches"
     document_ids: list[int] = Field(default_factory=list)
+    reading: dict | None = None  # the letter and paragraph on screen: {draft_id, target, title}
 
 
 def model_dependency():
@@ -59,7 +60,7 @@ def build_router(Session, now):
     @router.post("/api/chat")
     def reply(body: ChatRequest, session=Depends(db), client=Depends(model_dependency)):
         return chat.reply(body.conversation_id, body.message, body.dossier, body.assistant,
-                          session=session, client=client, document_ids=body.document_ids, today=now())
+                          session=session, client=client, document_ids=body.document_ids, today=now(), reading=body.reading)
 
     @router.get("/api/chat/{conversation_id}")
     def history(conversation_id: str, session=Depends(db)):

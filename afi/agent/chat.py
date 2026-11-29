@@ -432,10 +432,12 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
         from . import edit
         from .models import Draft
         rows = session.scalars(select(Draft).where(Draft.dossier_id == dossier.id).order_by(Draft.id.desc())).all()
-        row = next((r for r in rows if r.id == arguments.get("draft_id")), rows[0] if rows else None)
+        on_screen = focus.get("reading") or {}
+        wanted = arguments.get("draft_id") or on_screen.get("draft_id")
+        row = next((r for r in rows if r.id == wanted), rows[0] if rows else None)
         if row is None:
             return {"missing": ["brouillon"], "question": "Aucune lettre n'est préparée pour ce dossier. Laquelle préparer ?"}
-        target = str(arguments.get("target") or "").strip()
+        target = str(arguments.get("target") or "").strip() or (on_screen.get("target") if row.id == on_screen.get("draft_id") else "")
         context = {"dossier": {k: v for k, v in store.dossier_view(dossier, today).items() if k in ("ref", "objet", "dates", "echeances")},
                    "documents": [{"filename": d.filename, "text": "\n".join(p.get("text", "") for p in d.pages)[:6000]}
                                  for d in (documents.get_document(session, i, dossier.id) for i in selected)]}
@@ -443,7 +445,7 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
                                      client=client, context=context)
         return {"status": "proposition, à accepter, corriger ou refuser", "draft_id": row.id, "modele": row.modele,
                 "target": target, "current": proposal.current["value"], "proposed": proposal.proposed["value"],
-                "proposal_id": proposal.id}
+                "proposal_id": proposal.id, "cite": proposal.source.get("cite")}
     if name == "draft":
         from . import draft
         prepared = draft.draft(arguments["modele"], store.dossier_view(dossier, today), today=today)
@@ -454,7 +456,7 @@ def invoke(name, arguments, assistant, session, client, focus, selected, today, 
 
 
 def reply(conversation_id, message, dossier=None, assistant="marches", *, session=None, client=None,
-          document_ids=None, today=None):
+          document_ids=None, today=None, reading=None):
     client = client or default_client()
     today = today or date.fromisoformat(os.getenv("AFI_TODAY", date.today().isoformat()))
     selected = document_ids or []
@@ -465,6 +467,12 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
         conversation = conversations.open_conversation(session, conversation_id, assistant, dossier)
         if dossier is not None:
             documents.dossier_by_ref(session, dossier)
+        # « Ce document »: the letter and paragraph on screen; « ce paragraphe » means it
+        focus = {k: v for k, v in conversation.focus.items() if k != "reading"}
+        if isinstance(reading, dict) and isinstance(reading.get("draft_id"), int):
+            focus["reading"] = {"draft_id": reading["draft_id"], "target": str(reading.get("target") or "")[:8],
+                                "title": str(reading.get("title") or "")[:80]}
+        conversation.focus = focus
         named = re.search(r"\bAO\s*(\d{1,2}/\d{4})\b", message, flags=re.IGNORECASE)
         if named:
             focused = documents.dossier_by_ref(session, "AO " + named[1])
@@ -507,6 +515,8 @@ def reply(conversation_id, message, dossier=None, assistant="marches", *, sessio
                 'Prefer calling a tool to answering from memory: a dossier question goes to compute, a legal question to '
                 'legal.answer, a selected document to extract, extract_criteria or check_pieces with its id; offers and a '
                 'cahier des charges to compare_offers; an evaluation report and a cahier des charges to check_criteria. '
+                'focus.reading is the letter (and paragraph « §n ») on the user\'s screen: a request to shorten, rewrite, '
+                'complete or cite something in « ce paragraphe », « la lettre » or « §n » is edit_draft on it. '
                 'Questions about the assistant itself (architecture, choices, adding an assistant) are in scope: answer them '
                 'in "text" from "about" and "registry" only, in a few short paragraphs. '
                 'A need that belongs to another AFI activity in "registry" (for example a search for industrial land: '

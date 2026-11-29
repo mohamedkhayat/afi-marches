@@ -25,7 +25,7 @@ const srcText = s => (typeof s === 'string' ? s : s?.rule_id ? `règle ${s.rule_
 /** A drafted letter (B's draft: {id, modele, slots, status}) inside its modèle's paragraphs.
  *  Fields and paragraphs (« §n ») are edited by hand, or the agent proposes (B's /propose-edit) and the chargé
  *  accepts, modifies, refuses or regenerates (B's proposals, journalised). */
-export default function DraftSheet({ draft, lang = 'fr', onChange, dossierRef, docIds = [] }) {
+export default function DraftSheet({ draft, lang = 'fr', onChange, dossierRef, docIds = [], onReading }) {
   const t = L[lang] ?? L.fr;
   const [paras, setParas] = useState(null);
   const [edit, setEdit] = useState(null);  // { name, value, label, multi }
@@ -65,7 +65,7 @@ export default function DraftSheet({ draft, lang = 'fr', onChange, dossierRef, d
     const s = draft.slots[name] ?? {};
     const low = !s.confirmed || s.value == null;
     return <button key={k} type="button" className={`chip${low ? ' low' : ''}`} title={`${t.src} : ${srcText(s.source)}`}
-      onClick={() => !validated && setEdit({ name, value: s.value ?? '', label: `${name} · ${t.src} : ${srcText(s.source)}` })}>
+      onClick={() => { onReading?.(name); !validated && setEdit({ name, value: s.value ?? '', label: `${name} · ${t.src} : ${srcText(s.source)}` }); }}>
       {s.value ?? `[${name} · ${t.none}]`}</button>;
   };
   const line = (text, k) => text.split(SLOT).map((part, i) => (i % 2 ? chip(part, `${k}-${i}`) : part));
@@ -130,7 +130,7 @@ export default function DraftSheet({ draft, lang = 'fr', onChange, dossierRef, d
           return <p key={i} className="para-edit">
             {text.split('\n').map((ln, j) => <span key={j}>{j > 0 && <br />}{line(ln, `${i}-${j}`)}</span>)}
             {!validated && <button type="button" className="para-btn" title={`${t.para} ${key}`} aria-label={`${t.para} ${key}`}
-              onClick={() => setEdit({ name: key, value: text, label: `${t.para} ${key}`, multi: true })}>✎ {key}</button>}
+              onClick={() => { onReading?.(key); setEdit({ name: key, value: text, label: `${t.para} ${key}`, multi: true }); }}>✎ {key}</button>}
           </p>;
         })}
       </article>

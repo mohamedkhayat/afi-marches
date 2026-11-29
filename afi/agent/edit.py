@@ -56,21 +56,26 @@ def propose_edit(session, draft, slot, instruction, *, client=None, context=None
         if not replacement:
             raise ValueError(note or "Aucune valeur trouvée dans le dossier ni dans les documents choisis")
     else:
-        note = ""
+        note, cite = "", None
         masked, values = language.mask(current)
         result = request_json(client or default_client(),
             'Rewrite the selected passage following the instruction. Preserve protected markers and every {{field}} '
-            'placeholder exactly. Return {"text":""}.',
-            {"passage": masked, "instruction": instruction})
+            'placeholder exactly. Use only facts from the passage and the context documents. When the new text relies on '
+            'a context document, name it in "cite" with its filename and page. Return {"text":"", "cite":{"filename":"", "page":1}}.',
+            {"passage": masked, "instruction": instruction, "context": context or {}})
         if result.get("status") == "unavailable":
             raise RuntimeError("agent_indisponible")
         replacement = language.restore(result["text"], values)
         if sorted(MARKER.findall(replacement)) != sorted(MARKER.findall(current)):
             raise ValueError("La reformulation a changé les champs du modèle")
+        cited = result.get("cite") if isinstance(result.get("cite"), dict) else {}
+        given = {d.get("filename") for d in (context or {}).get("documents", [])}
+        if cited.get("filename") in given:  # a citation of a document the agent was not given is dropped
+            cite = {"filename": cited["filename"], "page": cited.get("page") if isinstance(cited.get("page"), int) else None}
     proposal = Proposal(dossier_id=draft.dossier_id, kind="edit", target=slot,
         current={"value": current}, proposed={"value": replacement},
         source={"draft_id": draft.id, "slot": slot, "quote": current or "", "instruction": instruction, "anchor": "draft", "page": 1,
-                "note": note},
+                "note": note, "cite": None if current in (None, "") else cite},
         confidence_reason="ambiguity")
     session.add(proposal)
     session.flush()

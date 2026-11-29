@@ -27,6 +27,8 @@ const labels = {
     propose:'Proposer', docx:'Word', pdf:'PDF', slotsLeft:'{n} champ(s) à compléter', draftEdit:'Brouillon',
     dropTitle:'Déposer les fichiers ici', dropSub:"Ils restent sur le serveur de l'AFI.", needDossier:'Choisissez un dossier avant de joindre un document.',
     footer:'Les propositions attendent votre validation.', remove:'Retirer', close:'Fermer',
+    scDoc:'Ce document', scAll:'Tout le dossier', allDocs:'Tous les documents du dossier ({n})', scope:'Portée',
+    logged:{pending:'à décider', accepted:'appliqué · journalisé', corrected:'modifié · journalisé', refused:'refusé · journalisé', regenerated:'remplacé · journalisé'},
   },
   ar: {
     title:'مساعد الصفقات العمومية', sees:'يطّلع المساعد على', global:'كل الملفات', docsPill:'الوثائق',
@@ -51,6 +53,8 @@ const labels = {
     propose:'اقتراح', docx:'Word', pdf:'PDF', slotsLeft:'{n} خانة يجب إكمالها', draftEdit:'مسودة',
     dropTitle:'أفلت الملفات هنا', dropSub:'تبقى على خادم الوكالة.', needDossier:'اختر ملفا قبل إرفاق وثيقة.',
     footer:'المقترحات في انتظار مصادقتك.', remove:'إزالة', close:'إغلاق',
+    scDoc:'هذه الوثيقة', scAll:'كامل الملف', allDocs:'كل وثائق الملف ({n})', scope:'النطاق',
+    logged:{pending:'في انتظار القرار', accepted:'طُبّق · مسجّل', corrected:'عُدّل · مسجّل', refused:'رُفض · مسجّل', regenerated:'استُبدل · مسجّل'},
   }
 };
 
@@ -109,7 +113,7 @@ const icons = {
   folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
   x:'<path d="M18 6 6 18M6 6l12 12"/>', check:'<path d="M20 6 9 17l-5-5"/>', alert:'<path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/>',
-  plus:'<path d="M5 12h14M12 5v14"/>', refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>', eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>', refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
   spark:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
 };
 
@@ -319,6 +323,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.5 ui-monospace,Con
 .diff del{display:block;color:var(--ink-3,#586E7F);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--late-line,#E94E1B) 60%,transparent);margin-bottom:6px;unicode-bidi:plaintext}
 .diff ins{display:block;text-decoration:none;background:color-mix(in srgb,var(--ok,#E2EFD9) 70%,transparent);border-radius:4px;padding:3px 6px;margin:0 -6px;unicode-bidi:plaintext}
 .edit .ea{padding:0 10px 10px}
+.pills .seg{display:inline-flex;border:1px solid var(--line,#D2DDE5);border-radius:6px;overflow:hidden}
+.pills .seg button{border:0;background:transparent;font:inherit;font-size:12px;padding:3px 9px;color:var(--ink-2,#435869);cursor:pointer}
+.pills .seg button[aria-pressed="true"]{background:var(--navy,#17598B);color:#fff}
 form.inline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;padding:8px;border-radius:8px;background:var(--sunk,#EFF3F6)}
 form.inline input{flex:1;min-width:110px}
 input[type=text],input:not([type]),select.field{height:30px;border:1px solid var(--line,#D2DDE5);border-radius:6px;padding:0 8px;background:var(--surface,#fff)}
@@ -364,6 +371,24 @@ export class AgentPanel extends HTMLElement {
     this.modelState = {status:'unknown'};
     this.documents = [];
     this.assistants = {};
+    this._reading = null;   // the letter and paragraph on screen, set by the dossier page
+    this.scope = 'doc';     // « Ce document » or « Tout le dossier »
+    this.greeted = new Set();
+  }
+
+  get reading() { return this._reading; }
+  set reading(value) {
+    const same = JSON.stringify(value || null) === JSON.stringify(this._reading);
+    this._reading = value || null;
+    if (same || !this.messages) return;
+    this.paintPills();
+    if (value?.note && !this.greeted.has(value.draft_id)) {  // the agent speaks first when a letter opens, once
+      this.greeted.add(value.draft_id);
+      this.messages.querySelector('.welcome')?.remove();
+      const message = node('div', undefined, 'msg');
+      message.append(node('div', this.t.agent, 'w'), node('div', value.note));
+      this.messages.append(message); this.scrollDown();
+    }
   }
 
   get language() { return document.documentElement.lang?.startsWith('ar') ? 'ar' : 'fr'; }
@@ -572,6 +597,25 @@ export class AgentPanel extends HTMLElement {
     dossier.append(this.dossierSelect);
     this.pills.append(dossier);
     this.fillOptions();
+    const reading = this._reading;
+    if (reading) {
+      const seg = node('span', undefined, 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', this.t.scope);
+      for (const [scope, label] of [['doc', this.t.scDoc], ['all', this.t.scAll]]) {
+        const b = node('button', label); b.type = 'button'; b.setAttribute('aria-pressed', String(this.scope === scope));
+        b.addEventListener('click', () => { this.scope = scope; this.paintPills(); });
+        seg.append(b);
+      }
+      this.pills.prepend(seg);
+    }
+    if (reading && this.scope === 'all') {
+      const pill = node('span', undefined, 'pill'); pill.append(icon('folder'), node('span', this.t.allDocs.replace('{n}', (this.documents || []).length)));
+      this.pills.append(pill);
+      return;
+    }
+    if (reading) {
+      const pill = node('span', undefined, 'pill live'); pill.append(icon('eye'), node('span', reading.title + (reading.target ? ' · ' + reading.target : '')));
+      this.pills.append(pill);
+    }
     for (const [id, filename] of this.selectedDocuments) {
       const pill = node('span', undefined, 'pill');
       const remove = node('button', undefined, 'x'); remove.type = 'button';
@@ -643,8 +687,10 @@ export class AgentPanel extends HTMLElement {
     const pending = this.typing();
     let turn;
     try {
-      turn = await this.post('/api/chat', {message, conversation_id:this.conversationId, dossier:this.context,
-        document_ids:Array.from(this.selectedDocuments.keys())});
+      const all = this._reading && this.scope === 'all';
+      const reading = this._reading && !all ? {draft_id:this._reading.draft_id, target:this._reading.target || '', title:this._reading.title || ''} : null;
+      turn = await this.post('/api/chat', {message, conversation_id:this.conversationId, dossier:this.context, reading,
+        document_ids:all ? (this.documents || []).map(d => d.id) : Array.from(this.selectedDocuments.keys())});
     } finally { pending.remove(); }
     this.conversationId = turn.conversation_id;
     this.renderTurn(turn);
@@ -678,6 +724,11 @@ export class AgentPanel extends HTMLElement {
       message.append(missing);
     }
     this.renderBlocks(message, turn.blocks || []);
+    for (const call of turn.tool_calls || []) {  // the agent's edit, decided right here in the conversation
+      const r = call.result || {};
+      if (call.name === 'edit_draft' && r.proposal_id) message.append(this.proposalRow({id:r.proposal_id, kind:'edit', target:r.target,
+        status:'pending', current:{value:r.current}, proposed:{value:r.proposed}, source:{cite:r.cite, draft_id:r.draft_id}}));
+    }
     if ((turn.citations || []).length) message.append(this.citations(turn.citations));
     const calls = turn.tool_calls?.length ? turn.tool_calls
       : ((turn.blocks || []).find(block => block.type === 'sources')?.content || []);
@@ -818,10 +869,11 @@ export class AgentPanel extends HTMLElement {
   }
 
   async decide(proposal, action, value=null, reason=null) {
-    await this.post('/api/proposals/' + proposal.id + '/' + action,
+    const result = await this.post('/api/proposals/' + proposal.id + '/' + action,
       {value, reason, document_ids:Array.from(this.selectedDocuments.keys())});
     await this.loadResources();
     this.dispatchEvent(new CustomEvent('afi-dossier-changed', {bubbles:true, composed:true}));
+    return result;
   }
 
   proposalRow(proposal) {
@@ -829,11 +881,19 @@ export class AgentPanel extends HTMLElement {
     if (proposal.kind === 'edit') {
       const card = node('div', undefined, 'edit');
       const head = node('div', undefined, 'eh');
-      head.append(icon('file'), node('span', this.t.draftEdit + ' · ' + humanise(proposal.target)),
-        node('span', states[this.language][proposal.status] || proposal.status, pending ? 'tag soon' : 'tag'));
+      head.append(icon('file'), node('span', proposal.target?.startsWith('§') ? proposal.target : this.t.draftEdit + ' · ' + humanise(proposal.target)),
+        node('span', this.t.logged[proposal.status] || proposal.status, pending ? 'tag soon' : proposal.status === 'accepted' || proposal.status === 'corrected' ? 'tag ok' : 'tag'));
       const diff = node('div', undefined, 'diff');
-      diff.append(node('del', proposal.current?.value || ''), node('ins', proposal.proposed?.value || ''));
+      if (proposal.current?.value) diff.append(node('del', proposal.current.value));
+      diff.append(node('ins', proposal.proposed?.value || ''));
       card.append(head, diff);
+      const cite = proposal.source?.cite;
+      if (cite?.filename || proposal.source?.note) {
+        const foot = node('div', undefined, 'cites'); foot.style.padding = '0 10px 8px';
+        if (cite?.filename) { const c = node('span', undefined, 'cite'); c.append(icon('file'), node('span', cite.filename + (cite.page ? ' · p. ' + cite.page : ''))); foot.append(c); }
+        if (proposal.source?.note) foot.append(node('small', proposal.source.note, 'meta'));
+        card.append(foot);
+      }
       if (pending) card.append(this.proposalActions(proposal, card));
       return card;
     }
@@ -854,17 +914,25 @@ export class AgentPanel extends HTMLElement {
 
   proposalActions(proposal, holder) {
     const bar = node('div', undefined, 'ea');
+    // the decided card stays where it was, with its logged status (a card in the resources list is rebuilt anyway)
+    const settle = async pending => {
+      const result = await pending;
+      if (!result?.proposal || !holder.isConnected) return;
+      const fresh = this.proposalRow({...proposal, ...result.proposal, source:{...proposal.source, ...result.proposal.source}});
+      holder.replaceWith(fresh);
+      if (result.replacement?.kind) fresh.after(this.proposalRow(result.replacement));
+    };
     bar.append(
-      this.button(this.t.accept, () => this.decide(proposal, 'accept'), 'btn sm primary', 'check'),
+      this.button(this.t.accept, () => settle(this.decide(proposal, 'accept')), 'btn sm primary', 'check'),
       this.button(this.t.correct, async () => {
         holder.querySelector('form.inline')?.remove();
         holder.append(this.inlineForm([
           {label:this.t.value, value:proposal.proposed?.value, placeholder:proposal.kind === 'edit' ? this.t.value : this.t.dateFormat, required:true},
           {label:this.t.reason, placeholder:this.t.reason}], this.t.save,
-          async ([value, reason]) => { if (value) await this.decide(proposal, 'correct', value, reason || null); }));
+          async ([value, reason]) => { if (value) await settle(this.decide(proposal, 'correct', value, reason || null)); }));
       }, 'btn sm'),
-      this.button(this.t.refuse, () => this.decide(proposal, 'refuse'), 'btn sm'),
-      this.button(this.t.regenerate, () => this.decide(proposal, 'regenerate'), 'btn sm ghost', 'refresh'));
+      this.button(this.t.refuse, () => settle(this.decide(proposal, 'refuse')), 'btn sm'),
+      this.button(this.t.regenerate, () => settle(this.decide(proposal, 'regenerate')), 'btn sm ghost', 'refresh'));
     return bar;
   }
 

@@ -296,3 +296,28 @@ def test_indicator_lines_keep_their_definitions_intact():
         {"label": "Montant suivi (TND)", "value": 4223500.0, "definition": "Somme des montants des lots, attribués ou estimés"}]}
     text = checked_facts([{"name": "portfolio_kpis", "result": result}], {})
     assert "Dossiers approuvés, hors infructueux" in text and "4\u202f223\u202f500 —" in text and "500.0" not in text
+
+
+def test_ce_paragraphe_means_the_letter_and_paragraph_on_screen():
+    from afi import store
+    from afi.agent import draft, edit
+    plain = next(f"§{i}" for i, p in enumerate(edit.modele_paragraphs("prorogation"), 1) if "{{" not in p)
+    sessions = make_sessionmaker("sqlite://")
+    message = "Raccourcis ce paragraphe."
+    fake = FakeModelClient([
+        detect(message), {"in_scope": True, "calls": [{"name": "edit_draft", "arguments": {"instruction": "plus court"}}]},
+        {"text": "Plus court."},
+        {"text": "Voici une proposition, à accepter ou refuser.", "blocks": []},
+    ])
+    with sessions() as session:
+        dossier = Dossier(ref="EXEMPLE", objet="Exemple")
+        session.add(dossier)
+        session.flush()
+        view = store.dossier_view(dossier, date(2026, 11, 28))
+        on_screen = draft.save(session, dossier.id, draft.draft("prorogation", view, today=date(2026, 11, 28)), "t")
+        draft.save(session, dossier.id, draft.draft("prorogation", view, today=date(2026, 11, 28)), "t")  # newer, not on screen
+        session.commit()
+        turn = reply(None, message, "EXEMPLE", session=session, client=fake, today=date(2026, 11, 28),
+                     reading={"draft_id": on_screen.id, "target": plain, "title": "Lettre"})
+        result = turn["tool_calls"][0]["result"]
+        assert result["draft_id"] == on_screen.id and result["target"] == plain and result["proposed"] == "Plus court."
