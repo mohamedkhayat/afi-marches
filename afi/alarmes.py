@@ -3,7 +3,7 @@
 These are internal reminders to AFI staff, never the notification of a marché: nothing here writes to a supplier or a
 commission. A message carries only the reference, the échéance, its date, the days left, its category and a link; the
 template takes no other field, so no supplier name or amount can enter it."""
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 import json
 from pathlib import Path
 
@@ -114,6 +114,34 @@ def plan(session, views, today, base_url="http://127.0.0.1:8000"):
                     queued.append(alarm)
     session.flush()
     return queued
+
+
+def schedule(view, contacts, sent, today):
+    """For one dossier: every open échéance that alerts, each level's date, channels and recipients, and what the outbox
+    already holds for it (status). `sent`: Alarme rows of this dossier. Roles nobody covers are listed, not guessed."""
+    table, out = rules(), []
+    for row in view["echeances"]:
+        rule = table.get(row["rule_id"])
+        if not rule or row["state"] == "done" or not row.get("alert", True):
+            continue
+        due = date.fromisoformat(row["due"])
+        key = f"{view['id']}:{row['rule_id']}:{row['due']}"
+        levels_out = []
+        for level in levels(rule):
+            name = level_name(level["offset_days"])
+            wanted = sorted({row.get("owner_role", "charge") if w == "owner" else w for w in level["destinataires"]})
+            people = recipients(level["destinataires"], row.get("owner_role", "charge"), contacts)
+            levels_out.append({
+                "level": name, "on": (due + timedelta(days=level["offset_days"])).isoformat(), "canaux": level["canaux"],
+                "roles": wanted, "people": [{"user": c.user, "role": c.role, "canaux": [k for k in level["canaux"] if k in (c.canaux or [])]}
+                                            for c in people],
+                "uncovered": [r for r in wanted if not any(c.role == r for c in people)],
+                "reached": (today - due).days >= level["offset_days"],
+                "outbox": [{"canal": a.canal, "user": a.user, "status": a.status, "sent_at": a.sent_at and a.sent_at.isoformat(timespec="minutes")}
+                           for a in sent if a.echeance_key == key and a.level == name]})
+        out.append({"rule_id": row["rule_id"], "label_fr": row["label_fr"], "label_ar": row["label_ar"], "due": row["due"],
+                    "days": row["days"], "state": row["state"], "category": row["category"], "levels": levels_out})
+    return out
 
 
 def in_hours(heures, now):

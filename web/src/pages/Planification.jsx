@@ -58,7 +58,7 @@ function Preparer({ prefillRef }) {
             <input className="input num" inputMode="numeric" placeholder="150 000" value={form.amount === '' ? '' : nf(+form.amount)} onChange={set('amount')}
               aria-invalid={missing.includes('amount_ttc') || undefined} /></label>
           <label className="field"><span>{t('pl_fin')}</span><input className="input" value={form.financement} onChange={set('financement')} /></label>
-          <label className="field"><span>{t('pl_start')}</span><input className="input" type="date" value={form.debut_souhaite} onChange={set('debut_souhaite')} /></label>
+          <label className="field"><span>{t('pl_start')}</span><input className="input" type="date" required value={form.debut_souhaite} onChange={set('debut_souhaite')} /></label>
           <label className="check"><input type="checkbox" checked={form.urgent} onChange={set('urgent')} /><span>{t('pa_urg')}</span></label>
           <button className="btn primary" type="submit" disabled={busy}>{busy ? t('loading') : t('pr_go')}</button>
         </div>
@@ -73,13 +73,16 @@ function Preparer({ prefillRef }) {
             <div><h2 className="prep-obj" dir="auto">{res.prep.object}</h2><div className="sub">{ar ? p.label_ar : p.label_fr}</div></div>
             <div><small>{t('pa_proc')}</small><span className="v">{ar ? p.procedure_ar : p.procedure}</span></div>
             <div><small>{t('pa_comm')}</small><span className="v">{(ar ? p.commission_ar : p.commission_fr) || t('pa_none')}<em>{p.commission_article}</em></span></div>
-            <div><small>{t('pa_range')}</small><span className={`v ${p.position === 'in' ? 'ok' : ''}`}>{t(`pa_${p.position}`, { a: nf(p.floor_ttc), b: nf(p.ceiling_ttc) })}<em>{p.article}</em></span></div>
+            <div><small>{t('pa_range')}</small><span className={`v ${p.position === 'in' ? 'ok' : ''}`}>{t(`pa_${p.position}`, { a: nf(p.floor_ttc), b: nf(p.ceiling_ttc) })}<em>{p.range_article}</em></span></div>
           </div>
-          <details className="clause law">
-            <summary>{t('pa_law')}</summary>
-            <q>{p.quote}</q>
-            <div className="src"><Icon name="file" />{p.article}</div>
-          </details>
+          <section className="panel" aria-labelledby="prep-law">
+            <div className="panel-h"><h2 id="prep-law">{t('pr_law')}</h2><span className="muted">{t('pr_law_sub')}</span></div>
+            <ul className="law-list">{p.basis.map((b, i) => (
+              <li key={b.id}><details open={i === 0}>
+                <summary><b>{b.label}</b>{b.path_fr[0] && <small className="muted">{b.path_fr[0]}</small>}</summary>
+                <q dir="auto">{ar && b.quote_ar ? b.quote_ar : b.quote}</q>
+              </details></li>))}</ul>
+          </section>
         </>}
         {line && <section className="panel" aria-labelledby="prep-cal">
           <div className="panel-h"><h2 id="prep-cal">{t('pa_cal')}</h2><span className="muted">{line.mode} · {line.procedure} · {kdt(line.cout_estime_kdt)}</span></div>

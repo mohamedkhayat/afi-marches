@@ -6,6 +6,7 @@ import { Crumb, Icon, Track, api, dmy, fmtAmt, inputStyle, useApp } from '../lib
 import Transmissions from '../components/Transmissions.jsx';
 import DossierDocuments from '../components/DossierDocuments.jsx';
 import DossierExecution from '../components/DossierExecution.jsx';
+import Rappels from '../components/Rappels.jsx';
 import { openAgent } from '../components/AgentDrawer.jsx';
 
 const DECISIONS = ['approuvé', 'approuvé avec réserves', 'ajourné', 'refusé'];
@@ -104,6 +105,7 @@ function Suivi({ d, changed }) {
         {d.phase >= 2 && <Transmissions dossierId={d.id} />}
       </div>
       <div className="stackcol">
+        <Rappels id={d.id} />
         <div className="panel"><div className="panel-h"><h2>{t('rail_refs')}</h2></div>
           {!d.dates.some(x => x.value) ? <p className="muted pad">{t('d_nodates')}</p>
             : <ul className="dls">{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>}
@@ -168,7 +170,18 @@ export default function Dossier({ id, tab }) {
           <div><small>{t('insp_owner')}</small><span className="v">{d.charge}<em>{t('ao_svc')}</em></span></div>
           <div><small>{t('ao_j120')}</small><span className="v">{j120 ? <>{dmy(j120.due)}<em>J120 · {relD(j120.days)}</em></> : '—'}</span></div>
         </div>
-        <Track steps={WHEN.map((k, i) => ({ k: `st_${i}`, d: k && dates[k] ? dmy(dates[k].value) : '', c: i === cur ? 'cur' : i > cur ? 'fut' : '' }))} />
+        <Track steps={WHEN.map((k, i) => {
+          const f = d.forecast?.[i];
+          return { k: `st_${i}`, d: k && dates[k] ? dmy(dates[k].value) : '', c: i === cur ? 'cur' : i > cur ? 'fut' : '',
+            e: f?.estimate && dmy(f.estimate), late: f?.late, warn: f?.after_j120, title: f?.source };
+        })} />
+        {d.forecast?.some(f => f.estimate) && <details className="track-why">
+          <summary>{t('fc_title')}</summary>
+          <ul>{d.forecast.filter(f => f.estimate).map(f => (
+            <li key={f.step}><b>{t(`st_${f.step}`)}</b> ≈ {dmy(f.estimate)}{f.late && <span className="st late"> · {t('fc_late')}</span>}
+              {f.after_j120 && <span className="st late"> · {t('fc_j120')}</span>}<small className="muted">{f.source}</small></li>))}</ul>
+          <p className="muted">{t('fc_note')}</p>
+        </details>}
       </div>
       <div className="dtabs">
         <nav className="tabs" aria-label={t('tab_label')}>

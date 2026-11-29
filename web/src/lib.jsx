@@ -91,7 +91,8 @@ export const Icon = ({ name, className = 'i', style }) => <svg className={classN
 export function Track({ steps }) {
   const { t } = useApp();
   return <div className="track">{steps.map((s, i) => (
-    <div key={i} className={`stp ${s.c || ''}`}><i /><b>{t(s.k)}</b><span>{s.d}</span></div>))}</div>;
+    <div key={i} className={`stp ${s.c || ''}`}><i /><b>{t(s.k)}</b><span>{s.d}</span>
+      {s.e && <span className={`est${s.late ? ' late' : ''}${s.warn ? ' warn' : ''}`} title={s.title}>≈ {s.e}</span>}</div>))}</div>;
 }
 
 export const Crumb = ({ children }) => {

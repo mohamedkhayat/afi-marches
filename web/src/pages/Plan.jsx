@@ -59,7 +59,7 @@ export default function PlanAnnuel() {
                     <td>{dmy(l.jalons?.publication)}</td><td>{dmy(l.jalons?.ouverture)}</td><td>{l.dossier_ref || '—'}{/à confirmer/.test(l.sources?.dossier_ref || '') && <>
                       <small className="muted" style={{ display: 'block' }}>{l.sources.dossier_ref}</small>
                       <button type="button" className="btn sm" onClick={() => api(`/api/plan/lignes/${l.id}/dossier`, {}).then(load)}>{t('pl_link_ok')}</button></>}</td>
-                    <td>{slip[l.numero]?.slippage_days ? <span className={`st ${slip[l.numero].slippage_days > 30 ? 'late' : 'soon'}`}>
+                    <td>{slip[l.numero]?.slippage_days > 0 ? <span className={`st ${slip[l.numero].slippage_days > 30 ? 'late' : 'soon'}`}>
                       {t('db_slip', { n: slip[l.numero].slippage_days })}</span> : '—'}</td></tr>))}</tbody></table>
             </div>
           </section>
@@ -91,48 +91,99 @@ function ImportPlan({ t, year, act }) {
   return <label className="btn sm"><Icon name="upload" />{t('pl_import', { y: year })}<input type="file" accept=".xlsx" hidden onChange={pick} /></label>;
 }
 
-/** Story 178: each line's nine planned jalons against the dossier's real dates, filterable by type, financing and state. */
+/** Story 178: each line's planned jalons against the dossier's real dates, on one month axis. A planned jalon (hollow
+ * square) is linked to its real date (filled dot) when it exists, so the slip of every milestone reads as a segment;
+ * the red line is today. Filters by type, financing and state; the figures are also given as a table. */
 function Timeline({ t, rows, todayIso }) {
   const [type, setType] = useState('');
   const [fin, setFin] = useState('');
   const [state, setState] = useState('');
+  const [tip, setTip] = useState(null);
   const types = [...new Set(rows.map(r => r.type).filter(Boolean))], fins = [...new Set(rows.map(r => r.financement).filter(Boolean))];
-  const stateOf = r => r.slippage_days > 30 ? 'late' : r.slippage_days > 0 ? 'soon' : r.launched ? 'ok' : 'wait';
+  const stateOf = r => (r.slippage_days > 30 ? 'late' : r.slippage_days > 0 ? 'soon' : r.launched ? 'ok' : 'wait');
   const shown = rows.filter(r => (!type || r.type === type) && (!fin || r.financement === fin) && (!state || stateOf(r) === state));
   const all = rows.flatMap(r => [...Object.values(r.jalons || {}), ...Object.values(r.reels || {})]).filter(Boolean).sort();
   if (!all.length) return null;
-  const start = new Date(all[0]), end = new Date(all[all.length - 1] > todayIso ? all[all.length - 1] : todayIso);
-  const span = Math.max(1, end - start), pos = d => `${((new Date(d) - start) / span) * 100}%`;
+  const day = d => new Date(`${d}T00:00:00`).getTime();
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const first = new Date(`${all[0]}T00:00:00`), lastIso = all[all.length - 1] > todayIso ? all[all.length - 1] : todayIso;
+  const start = new Date(first.getFullYear(), first.getMonth(), 1).getTime();
+  const lastD = new Date(`${lastIso}T00:00:00`), end = new Date(lastD.getFullYear(), lastD.getMonth() + 1, 1).getTime();
+  const LW = 230, RW = 64, W = 1100, PW = W - LW - RW, RH = 40, TOP = 28;
+  const x = d => LW + ((day(d) - start) / (end - start)) * PW;
+  const months = [];
+  for (let m = new Date(start); m.getTime() < end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) months.push(m);
+  const fmtM = m => m.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '') + (m.getMonth() === 0 || months[0] === m ? ` ${String(m.getFullYear()).slice(2)}` : '');
+  const H = TOP + shown.length * RH + 8;
+  const gap = (p, r) => Math.round((day(r) - day(p)) / 864e5);
+  const slipCls = n => (n > 30 ? 'late' : n > 0 ? 'soon' : 'ok');
+  const show = (e, row, m) => {
+    const box = e.currentTarget.ownerSVGElement.getBoundingClientRect();
+    setTip({ left: e.clientX - box.left, top: e.clientY - box.top, row, m });
+  };
   return (
     <section className="panel" aria-labelledby="pl-tl">
       <div className="panel-h"><h2 id="pl-tl">{t('pl_tl')}</h2>
-        <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <span className="tl-filters">
           <select className="input" aria-label={t('pl_type')} value={type} onChange={e => setType(e.target.value)}>
-            <option value="">{t('pl_type')} : {t('pl_tl_all')}</option>{types.map(x => <option key={x}>{x}</option>)}</select>
+            <option value="">{t('pl_type')} : {t('pl_tl_all')}</option>{types.map(v => <option key={v}>{v}</option>)}</select>
           <select className="input" aria-label={t('pl_fin')} value={fin} onChange={e => setFin(e.target.value)}>
-            <option value="">{t('pl_fin')} : {t('pl_tl_all')}</option>{fins.map(x => <option key={x}>{x}</option>)}</select>
+            <option value="">{t('pl_fin')} : {t('pl_tl_all')}</option>{fins.map(v => <option key={v}>{v}</option>)}</select>
           <select className="input" aria-label={t('pl_tl_state')} value={state} onChange={e => setState(e.target.value)}>
             <option value="">{t('pl_tl_state')} : {t('pl_tl_all')}</option>
-            {['late', 'soon', 'ok', 'wait'].map(x => <option key={x} value={x}>{t(`pl_tl_${x}`)}</option>)}</select></span></div>
-      <p className="muted" style={{ fontSize: 12, padding: '8px 16px 0', margin: 0 }}>{t('pl_tl_legend')}</p>
-      <ul className="dls">{shown.map(r => (
-        <li key={r.numero} style={{ display: 'block' }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><span className={`sw ${stateOf(r) === 'wait' ? '' : stateOf(r)}`} />
-            <b>{r.dossier_ref || `L${r.numero}`}</b><small dir="auto" style={{ flex: 1 }}>{r.objet}</small>
-            {r.slippage_days ? <span className={`st ${stateOf(r)}`}>{t('db_slip', { n: r.slippage_days })}</span> : null}</div>
-          <div style={{ position: 'relative', height: 26, margin: '6px 0 2px', borderBottom: '1px solid var(--hair)' }}
-            role="img" aria-label={MILESTONES.map(m => `${t(`ms_${m}`)} ${dmy(r.jalons?.[m])}${r.reels?.[m] ? ' / ' + dmy(r.reels[m]) : ''}`).join(' · ')}>
-            <span style={{ position: 'absolute', insetInlineStart: pos(todayIso), top: 0, bottom: 0, borderInlineStart: '1px dashed var(--late-line)' }} />
-            {MILESTONES.map(m => r.jalons?.[m] && (
-              <span key={m} title={`${t(`ms_${m}`)} : ${dmy(r.jalons[m])}`}
-                style={{ position: 'absolute', insetInlineStart: pos(r.jalons[m]), top: 4, width: 8, height: 8, marginInlineStart: -4, borderRadius: 2, background: 'var(--line)', border: '1px solid var(--ink-3)' }} />))}
-            {Object.entries(r.reels || {}).map(([m, d]) => d && (
-              <span key={`r${m}`} title={`${t(`ms_${m}`)} (${t('pl_tl_real')}) : ${dmy(d)}`}
-                style={{ position: 'absolute', insetInlineStart: pos(d), top: 14, width: 9, height: 9, marginInlineStart: -4.5, borderRadius: '50%', background: 'var(--navy)' }} />))}
-          </div>
-        </li>))}</ul>
+            {['late', 'soon', 'ok', 'wait'].map(v => <option key={v} value={v}>{t(`pl_tl_${v}`)}</option>)}</select></span></div>
+      <div className="tl-legend" aria-hidden="true">
+        <span><i className="k-planned" />{t('tl_planned')}</span><span><i className="k-real" />{t('tl_real')}</span>
+        <span><i className="k-slip soon" />{t('tl_slip_s')}</span><span><i className="k-slip late" />{t('tl_slip_l')}</span>
+        <span><i className="k-today" />{t('tl_today')}</span></div>
+      {!shown.length ? <p className="muted pad">{t('tk_none')}</p> : (
+        <div className="tl-chart" onMouseLeave={() => setTip(null)}>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('pl_tl')} style={{ minWidth: 760 }}>
+            {months.map(m => <g key={m.getTime()}>
+              <line className="tl-grid" x1={x(iso(m))} x2={x(iso(m))} y1={TOP - 6} y2={H} />
+              <text className="tl-ax" x={x(iso(new Date(m.getFullYear(), m.getMonth(), 16)))} y={14} textAnchor="middle">{fmtM(m)}</text></g>)}
+            {shown.map((r, i) => {
+              const y = TOP + i * RH + RH / 2, planned = MILESTONES.filter(m => r.jalons?.[m]);
+              const ends = planned.map(m => r.jalons[m]).sort();
+              return <g key={r.numero} className="tl-row">
+                <rect className="tl-band" x="0" y={TOP + i * RH} width={W} height={RH} />
+                <text className="tl-ref" x="8" y={y - 3}>{r.dossier_ref || `L${r.numero}`}</text>
+                <text className="tl-obj" x="8" y={y + 12}>{(r.objet || '').length > 34 ? `${r.objet.slice(0, 33)}…` : r.objet}</text>
+                {ends.length > 1 && <line className="tl-span" x1={x(ends[0])} x2={x(ends[ends.length - 1])} y1={y} y2={y} />}
+                {planned.map(m => {
+                  const real = r.reels?.[m], n = real ? gap(r.jalons[m], real) : 0;
+                  return <g key={m} onMouseMove={e => show(e, r, m)} tabIndex="0" onFocus={e => show(e, r, m)}>
+                    {real && <line className={`tl-slip ${slipCls(n)}`} x1={x(r.jalons[m])} x2={x(real)} y1={y} y2={y} />}
+                    <rect className="tl-planned" x={x(r.jalons[m]) - 4} y={y - 4} width="8" height="8" />
+                    {real && <circle className="tl-real" cx={x(real)} cy={y} r="4.5" />}
+                    <rect className="tl-hit" x={Math.min(x(r.jalons[m]), real ? x(real) : x(r.jalons[m])) - 7} y={y - 10}
+                      width={Math.abs((real ? x(real) : x(r.jalons[m])) - x(r.jalons[m])) + 14} height="20" />
+                  </g>;
+                })}
+                <text className={`tl-badge ${stateOf(r)}`} x={W - 8} y={y + 4} textAnchor="end">
+                  {r.slippage_days > 0 ? t('db_slip', { n: r.slippage_days }) : r.slippage_days < 0 ? t('tl_ahead', { n: -r.slippage_days }) : t(`pl_tl_${stateOf(r)}`)}</text>
+              </g>;
+            })}
+            <line className="tl-today" x1={x(todayIso)} x2={x(todayIso)} y1={TOP - 8} y2={H} />
+          </svg>
+          {tip && <div className="tip" style={{ left: tip.left + 12, top: tip.top + 12 }}>
+            <b>{tip.row.dossier_ref || `L${tip.row.numero}`} · {t(`ms_${tip.m}`)}</b>
+            <div className="row"><span>{t('tl_planned')}</span><span>{dmy(tip.row.jalons[tip.m])}</span></div>
+            <div className="row"><span>{t('tl_real')}</span><span>{tip.row.reels?.[tip.m] ? dmy(tip.row.reels[tip.m]) : t('tl_none')}</span></div>
+            {tip.row.reels?.[tip.m] && <div className="row"><span>{t('tl_gap')}</span>
+              <span className={`st ${slipCls(gap(tip.row.jalons[tip.m], tip.row.reels[tip.m]))}`}>{gap(tip.row.jalons[tip.m], tip.row.reels[tip.m])} j</span></div>}
+          </div>}
+        </div>)}
+      <details className="pad"><summary className="muted">{t('ch_table')}</summary>
+        <div className="tscroll"><table className="data">
+          <thead><tr><th>{t('pl_dossier')}</th>{MILESTONES.map(m => <th key={m}>{t(`ms_${m}`)}</th>)}</tr></thead>
+          <tbody>{shown.map(r => <tr key={r.numero}><td className="ref">{r.dossier_ref || `L${r.numero}`}</td>
+            {MILESTONES.map(m => <td key={m}>{dmy(r.jalons?.[m])}{r.reels?.[m] && <small className="muted" style={{ display: 'block' }}>{t('tl_real')} {dmy(r.reels[m])}</small>}</td>)}</tr>)}</tbody>
+        </table></div>
+      </details>
     </section>);
 }
+
 
 function DraftPanel({ t, data, draft, diff, act, role }) {
   const fin = data.financement;

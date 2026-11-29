@@ -112,9 +112,9 @@ function PlanChart({ months, lignes }) {
         <table className="data"><thead><tr><th>{t('ch_month')}</th><th className="num">{t('ch_planned')}</th><th className="num">{t('ch_launched')}</th></tr></thead>
           <tbody>{months.map(m => <tr key={m.mois}><td>{m.mois.slice(5)}/{m.mois.slice(0, 4)}</td><td className="num">{m.prevues}</td><td className="num">{m.lancees}</td></tr>)}</tbody></table>
       </details>
-      {lignes.some(l => l.slippage_days) && <>
+      {lignes.some(l => l.slippage_days > 0) && <>
         <h3 className="sub-h">{t('ch_slips')}</h3>
-        <ul className="rows">{lignes.filter(l => l.slippage_days).slice(0, 5).map(l => (
+        <ul className="rows">{lignes.filter(l => l.slippage_days > 0).slice(0, 5).map(l => (
           <li key={l.numero}><a href={idOf(l.dossier_ref) ? `#dossier/${idOf(l.dossier_ref)}` : '#planification/plan'}>
             <span className={`sw ${l.slippage_days > 30 ? 'late' : 'soon'}`} /><span className="ref">{l.dossier_ref || `L${l.numero}`}</span>
             <span className="obj" dir="auto">{l.objet}</span>

@@ -104,3 +104,20 @@ def test_routes_save_a_contact_and_test_the_channels(tmp_path, monkeypatch):
     assert [(row["canal"], row["status"]) for row in delivered] == [("email", "preview")]
     outbox = client.get("/api/alarmes").json()
     assert outbox["counts"]["preview"] == 1 and outbox["channels"] == {"email": False, "sms": False}
+
+
+def test_a_dossier_shows_when_each_reminder_goes_and_to_whom(tmp_path, monkeypatch):
+    monkeypatch.delenv("AFI_SMTP_HOST", raising=False)
+    monkeypatch.delenv("AFI_SMS_GATEWAY_URL", raising=False)
+    url, sessions = setup(tmp_path)
+    today = date(2026, 12, 6)
+    with sessions() as session:
+        alarmes.plan(session, views(session, today), today)
+        alarmes.deliver(session, datetime(2026, 12, 6, 9, 0))
+        session.commit()
+    with TestClient(create_app(url, today=today)) as c:
+        rows = {e["rule_id"]: e for e in c.get("/api/dossiers/1/rappels").json()["echeances"]}
+    levels = {lv["level"]: lv for lv in rows["j120"]["levels"]}
+    assert levels["J-7"]["on"] == "2026-12-02" and levels["J-3"]["canaux"] == ["email", "sms"]
+    assert {o["status"] for o in levels["J-3"]["outbox"]} == {"preview"}  # channels not configured: stored as previews
+    assert levels["J+1"]["roles"] == ["chef_service"] and not levels["J+1"]["reached"]
