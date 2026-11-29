@@ -14,11 +14,14 @@ export default function Execution() {
   const [error, setError] = useState(null);
   const [clauseOk, setClauseOk] = useState(false);
   const [toast, setToast] = useState(null);
+  // story 124: ordres d'arrêt / de reprise tried here only; the real marché is not changed
+  const [simOs, setSimOs] = useState([]);
+  const [osForm, setOsForm] = useState({ from: '', to: '' });
   useEffect(() => {
     if (!(phys >= 0 && phys <= 100)) return;
     setError(null);
-    api('/api/execution/analyse', { ...MARCHE, physical_pct: phys }).then(setA).catch(e => { setA(null); setError(e.message); });
-  }, [phys]);
+    api('/api/execution/analyse', { ...MARCHE, physical_pct: phys, suspensions: [...MARCHE.suspensions, ...simOs] }).then(setA).catch(e => { setA(null); setError(e.message); });
+  }, [phys, simOs]);
   useEffect(() => { if (!toast) return undefined; const h = setTimeout(() => setToast(null), 2600); return () => clearTimeout(h); }, [toast]);
   const row = (k, v) => [<span key={`${k}l`}>{t(k)}</span>, <b key={`${k}v`}>{v}</b>];
   const late = d => (d == null ? '—' : relD(-d));
@@ -81,7 +84,19 @@ export default function Execution() {
                 <div className="calc">
                   {row('xa_time', `${pc(a.time_pct)} %`)}{row('xa_physl', `${pc(a.physical_pct)} %`)}
                   {a.financial_pct != null && row('xa_fin', `${pc(a.financial_pct)} %`)}{row('xa_gap', `${pc(a.gap_pts)} ${t('xa_pts')}`)}
-                  <span className="line" />{row('xa_end', dmy(a.projected_end))}{row('xa_late', late(a.delay_days))}
+                  <span className="line" />{row('xa_cend', `${dmy(a.contractual_end)}${a.suspended_days ? ` (+${a.suspended_days} j)` : ''}`)}{row('xa_end', dmy(a.projected_end))}{row('xa_late', late(a.delay_days))}
+                </div>
+                <div className="sim">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><b>{t('os_title')}</b><span className="tag">{t('sim_tag')}</span></div>
+                  {simOs.map((s, i) => <div key={i} className="muted" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <span>{t('os_line', { a: dmy(s.from), b: dmy(s.to) })}</span>
+                    <button type="button" className="btn sm ghost" onClick={() => setSimOs(l => l.filter((_, j) => j !== i))}>{t('os_rm')}</button></div>)}
+                  <form style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}
+                    onSubmit={e => { e.preventDefault(); if (osForm.from && osForm.to > osForm.from) { setSimOs(l => [...l, osForm]); setOsForm({ from: '', to: '' }); } }}>
+                    <label className="field"><span>{t('os_from')}</span><input className="input" type="date" required value={osForm.from} onChange={e => setOsForm({ ...osForm, from: e.target.value })} /></label>
+                    <label className="field"><span>{t('os_to')}</span><input className="input" type="date" required min={osForm.from} value={osForm.to} onChange={e => setOsForm({ ...osForm, to: e.target.value })} /></label>
+                    <button type="submit" className="btn sm">{t('os_add')}</button>
+                  </form>
                 </div>
                 <div><b>{t('xa_actions')}</b><ul style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>{a.actions.map(x => <li key={x}>{x}</li>)}</ul></div>
                 <details><summary className="muted">{t('xa_steps')}</summary><ol style={{ margin: '6px 0 0', paddingInlineStart: 18, fontSize: 13 }}>{a.steps.map(x => <li key={x}>{x}</li>)}</ol></details>

@@ -122,6 +122,22 @@ def router(db, now) -> APIRouter:
         today = now()
         return [store.dossier_view(d, today) for d in s.scalars(select(Dossier).order_by(Dossier.id))]
 
+    DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+    @r.get("/referentiel.docx")
+    def referentiel_docx():
+        """Stories 126–127: the delay reference as a Word document generated from the rules."""
+        from . import referentiel as ref
+        return Response(ref.referentiel_docx(now()), media_type=DOCX,
+                        headers={"Content-Disposition": f'attachment; filename="referentiel-delais-{now()}.docx"'})
+
+    @r.get("/simulate.docx")
+    def simulation_docx(meeting: date, s=Depends(db)):
+        """Story 125: the simulation saved as a dated document (assumptions, rules used, results)."""
+        from . import referentiel as ref
+        return Response(ref.simulation_docx(simulate.simulate(views(s), meeting, now())), media_type=DOCX,
+                        headers={"Content-Disposition": f'attachment; filename="simulation-reunion-{meeting}.docx"'})
+
     @r.get("/referentiel")
     def referentiel():
         """Delay reference (§13.2 #4), generated from the same rules the engine computes with."""

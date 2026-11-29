@@ -15,6 +15,10 @@ def analyse(marche: dict, today: date) -> dict:
     off = {start + timedelta(days=i) for s in marche.get("suspensions") or []
            for i in range((max(s["from"], start) - start).days, (min(s["to"], today) - start).days)}
     suspended = len(off)
+    # every suspended day pushes the contractual end, future ones included (ordre d'arrêt then ordre de reprise)
+    stopped = {start + timedelta(days=i) for s in marche.get("suspensions") or []
+               for i in range((max(s["from"], start) - start).days, (s["to"] - start).days)}
+    contractual_end = start + timedelta(days=duration + len(stopped))
     elapsed = (today - start).days - suspended
     time_pct = round(elapsed / duration * 100, 1)
     gap = round(time_pct - phys, 1)
@@ -38,7 +42,8 @@ def analyse(marche: dict, today: date) -> dict:
     paid = marche.get("paid_ttc")
     return dict(time_pct=time_pct, physical_pct=phys,
                 financial_pct=round(paid / marche["amount_ttc"] * 100, 1) if paid is not None else None,
-                gap_pts=gap, projected_end=projected_end, delay_days=delay, penalty_rate=rate,
+                gap_pts=gap, projected_end=projected_end, contractual_end=contractual_end, suspended_days=len(stopped),
+                delay_days=delay, penalty_rate=rate,
                 penalty_indicative=penalty, penalty_capped=capped, risk=risk, actions=RISK["actions"][risk],
                 difficulties=marche.get("difficulties") or [], steps=steps,
                 status="indicatif, jamais appliqué automatiquement")

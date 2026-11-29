@@ -13,7 +13,8 @@ export default function Referentiel() {
   return (
     <div className="dz">
       <Crumb><span>{t('nav_ref')}</span></Crumb>
-      <div className="pagehead"><h1>{t('ref_title')}</h1><p>{t('ref_sub2')}</p></div>
+      <div className="pagehead"><h1>{t('ref_title')}</h1><p>{t('ref_sub2')}</p>
+        <a className="btn sm" href="/api/referentiel.docx" download><Icon name="down" />{t('ref_docx')}</a></div>
       <label className="fsearch" style={{ maxWidth: 420, marginBottom: 14 }}><Icon name="search" /><span className="sr">{t('ref_filter')}</span>
         <input type="search" placeholder={t('ref_filter')} value={q} onChange={e => setQ(e.target.value)} /></label>
       {error && <div className="disc"><Icon name="info" /><span>{error}</span></div>}

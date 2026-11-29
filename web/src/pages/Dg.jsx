@@ -26,6 +26,7 @@ function Simulation() {
               <span className="st soon" style={{ whiteSpace: 'nowrap' }}>{by(x.prorogation_by)}</span></li>))}</ul>
           <p className="muted" style={{ fontSize: 12.5, padding: '0 16px 14px', margin: 0 }}>{sim.assumptions.join(' · ')}</p>
         </>)}
+        {sim && <p style={{ padding: '0 16px 8px', margin: 0 }}><a className="btn sm" href={`/api/simulate.docx?meeting=${sim.meeting}`} download><Icon name="down" />{t('sim_docx')}</a></p>}
         <p className="muted" style={{ fontSize: 12, padding: '0 16px 14px', margin: 0 }}>{t('sim_tag')}</p>
       </div>
     </div>);

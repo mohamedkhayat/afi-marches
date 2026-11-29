@@ -77,3 +77,17 @@ def test_publication_may_come_before_the_planned_date():
     d = c.post("/api/passation/dossiers", json={"object": "x", "category": "travaux", "amount_ttc": 300_000}).json()
     r = c.post(f"/api/dossiers/{d['id']}/events", json={"kind": "tunepsInsertion", "value": "2026-11-27"})
     assert r.status_code == 200 and r.json()["phase"] == 1
+
+
+def test_a_simulated_ordre_d_arret_moves_the_contractual_end_and_the_delay():
+    from datetime import date
+    from afi import execution
+    base = {"start": date(2026, 1, 1), "duration_days": 200, "physical_pct": 40, "amount_ttc": 1_000_000,
+            "penalty_per_day": 0.001, "penalty_cap": 0.05}
+    today = date(2026, 5, 11)  # 130 days in
+    plain = execution.analyse(base, today)
+    stopped = execution.analyse({**base, "suspensions": [{"from": date(2026, 3, 1), "to": date(2026, 3, 31)},
+                                                         {"from": date(2026, 6, 1), "to": date(2026, 6, 11)}]}, today)
+    assert plain["contractual_end"] == date(2026, 7, 20) and plain["suspended_days"] == 0
+    assert stopped["contractual_end"] == date(2026, 8, 29) and stopped["suspended_days"] == 40  # the future stop counts too
+    assert (plain["delay_days"], stopped["delay_days"]) == (125, 50) and stopped["time_pct"] < plain["time_pct"]
