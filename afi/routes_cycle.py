@@ -138,6 +138,35 @@ def router(db, now) -> APIRouter:
         return Response(ref.simulation_docx(simulate.simulate(views(s), meeting, now())), media_type=DOCX,
                         headers={"Content-Disposition": f'attachment; filename="simulation-reunion-{meeting}.docx"'})
 
+    @r.get("/portfolio.xlsx")
+    def portfolio_xlsx(s=Depends(db)):
+        """Story 20: the portfolio as the Excel sheet reporting already uses (one row per dossier)."""
+        from io import BytesIO
+        from openpyxl import Workbook
+        today = now()
+        pf = store.portfolio(s, today)
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "Portefeuille"
+        sheet.append([f"Portefeuille des marchés au {today:%d/%m/%Y} (calculé par les règles)"])
+        sheet.append(["Référence", "Objet", "Phase", "État", "Prochaine échéance", "Date", "Jours", "Montant (TND)", "Lots",
+                      "Infructueux", "Hors plan", "Dates provisoires"])
+        phases = ["Programmé", "Publication", "Évaluation", "Contrôle", "Signature", "Exécution"]
+        states = {"late": "en retard", "soon": "sous 14 jours", "ok": "à jour", "wait": "en attente"}
+        for i in pf["items"]:
+            n = i["next"] or {}
+            due = n.get("due")
+            sheet.append([i["ref"], i["objet"], phases[i["phase"]] if 0 <= i["phase"] < len(phases) else i["phase"],
+                          states.get(i["state"], i["state"]), n.get("label_fr"),
+                          date.fromisoformat(due) if due else None, n.get("days"), i["amount"], i["lots"],
+                          "oui" if i["infructueux"] else "", "oui" if i["hors_plan"] else "", "oui" if i["provisional"] else ""])
+        for row in sheet.iter_rows(min_row=3, min_col=6, max_col=6):
+            row[0].number_format = "DD/MM/YYYY"
+        out = BytesIO()
+        book.save(out)
+        return Response(out.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f'attachment; filename="portefeuille-{today}.xlsx"'})
+
     @r.get("/referentiel")
     def referentiel():
         """Delay reference (§13.2 #4), generated from the same rules the engine computes with."""

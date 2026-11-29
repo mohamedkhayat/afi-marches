@@ -48,6 +48,18 @@ def router(db, now):
         s.commit()
         return {"queued": len(queued), "delivered": [alarmes.view(row) for row in delivered]}
 
+    @r.get("/dossiers/{id_}/rappels")
+    def rappels(id_: int, s=Depends(db)):
+        """The SMS and email reminders of one dossier: when each level goes, to whom, and its status in the outbox."""
+        dossier = s.get(Dossier, id_)
+        if dossier is None:
+            raise HTTPException(404, "Dossier introuvable")
+        today = now()
+        view = store.dossier_view(dossier, today)
+        sent = list(s.scalars(select(alarmes.Alarme).where(alarmes.Alarme.dossier_id == id_)))
+        return {"channels": {"email": alarmes.canaux.email_configured(), "sms": alarmes.canaux.sms_configured()},
+                "echeances": alarmes.schedule(view, list(s.scalars(select(alarmes.Contact))), sent, today)}
+
     @r.get("/contacts")
     def contacts(s=Depends(db)):
         return [alarmes.contact_view(row) for row in s.scalars(select(alarmes.Contact).order_by(alarmes.Contact.user))]

@@ -107,3 +107,5 @@ from .agent import studio  # noqa: E402,F401 — register the courriel table (mo
 from . import sweep  # noqa: E402,F401 — register the sweep tables (module 14)
 from . import transmissions  # noqa: E402,F401 — register the transmissions log (story 113)
 from . import veille  # noqa: E402,F401 — register the veille, questions and reports tables (module 17)
+from . import library  # noqa: E402,F401 — register the texts added to the legal library (story 70)
+from . import suivi_execution  # noqa: E402,F401 — register the execution data saved per lot (story 85)

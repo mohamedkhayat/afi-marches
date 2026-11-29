@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+// A dossier (v3): its summary, then three tabs (« Suivi et délais », « Documents et brouillons », « Exécution ») and its
+// history. Amine opens on demand with this dossier selected; documents are managed here only.
+import { useEffect, useState } from 'react';
 import { onLive } from '../live.js';
 import { Crumb, Icon, Track, api, dmy, fmtAmt, inputStyle, useApp } from '../lib.jsx';
-import DraftSheet from '../components/DraftSheet.jsx';
-import Chat from '../components/Chat.jsx';
-import CriteriaCompare from '../components/CriteriaCompare.jsx';
 import Transmissions from '../components/Transmissions.jsx';
+import DossierDocuments from '../components/DossierDocuments.jsx';
+import DossierExecution from '../components/DossierExecution.jsx';
+import Rappels from '../components/Rappels.jsx';
+import { openAgent } from '../components/AgentDrawer.jsx';
 
 const DECISIONS = ['approuvé', 'approuvé avec réserves', 'ajourné', 'refusé'];
+const TABS = [['suivi', 'tab_suivi'], ['documents', 'tab_docs'], ['execution', 'tab_exec']];
 
 /** The event that moves the dossier to its next phase, recorded by the chargé. */
 function NextStep({ d, onChange }) {
@@ -25,79 +29,17 @@ function NextStep({ d, onChange }) {
     <div className="panel">
       <div className="panel-h"><h2>{t('ne_title')}</h2><span className="muted">{t(`ph_${d.phase}`)} → {t(`ph_${Math.min(d.phase + 1, 5)}`)}</span></div>
       {d.next_events.map(kind => (
-        <form key={kind} className="pen" onSubmit={submit(kind)} style={{ borderBottom: '1px solid var(--hair)' }}>
-          <div><b>{t(`dk_${kind}`)}</b><div className="muted" style={{ fontSize: 13 }}>{t(`ne_${kind}`)}</div></div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
+        <form key={kind} className="pen ne" onSubmit={submit(kind)}>
+          <div><b>{t(`dk_${kind}`)}</b><div className="muted">{t(`ne_${kind}`)}</div></div>
+          <div className="ne-f">
             <label className="field"><span>{t('pa_date')}</span><input className="input" name="value" type="date" required defaultValue={iso} max={kind === 'opening' ? undefined : iso} /></label>
             {kind === 'cm_date' && <label className="field"><span>{t('ne_decision')}</span>
               <select className="input" name="decision" required>{DECISIONS.map(x => <option key={x} value={x}>{t(`dec_${x}`)}</option>)}</select></label>}
             <button className="btn primary" type="submit" disabled={busy}>{t('ne_record')}</button>
           </div>
         </form>))}
-      {error && <div className="pen"><span className="st late">{error}</span></div>}
+      {error && <div className="pen"><span className="st late" role="alert">{error}</span></div>}
     </div>);
-}
-
-const PL = {
-  fr: { pieces: 'Pièces du dossier', none: 'Aucune pièce pour l’instant : joignez-en depuis l’agent.', draft: 'projet', valid: 'validé',
-    conf: 'confidentiel', newd: 'Préparer un brouillon', pick: 'Modèle…', go: 'Créer', sel: 'Choisissez une pièce ou un brouillon à gauche.',
-    m: { prorogation: 'Lettre de prorogation', convocation: 'Convocation de la commission', relance_evaluation: 'Relance de la commission d’évaluation', synthese_dg: 'Synthèse pour la DG' } },
-  ar: { pieces: 'وثائق الملف', none: 'لا توجد وثائق بعد: أرفقها من المساعد.', draft: 'مشروع', valid: 'مصادق عليه',
-    conf: 'سرّي', newd: 'إعداد مسودّة', pick: 'النموذج…', go: 'إنشاء', sel: 'اختر وثيقة أو مسودّة على اليمين.',
-    m: { prorogation: 'رسالة التمديد', convocation: 'استدعاء اللجنة', relance_evaluation: 'تذكير لجنة التقييم', synthese_dg: 'ملخّص للإدارة العامة' } },
-};
-
-/** Left column: uploaded pieces (B's documents) and drafted letters (B's drafts); the selected draft opens in the centre. */
-function Pieces({ docs, drafts, sel, onSel, dossierRef, onCreated }) {
-  const { lang } = useApp();
-  const p = PL[lang] ?? PL.fr;
-  const [err, setErr] = useState(null);
-  const create = e => {
-    e.preventDefault(); setErr(null);
-    api(`/api/dossiers/${dossierRef}/drafts`, { modele: new FormData(e.target).get('modele') }).then(onCreated).catch(x => setErr(x.message));
-  };
-  return (
-    <div className="panel"><div className="panel-h"><h3>{p.pieces}</h3><span className="muted">{docs.length + drafts.length || ''}</span></div>
-      <ul className="pieces">
-        {drafts.map(x => (
-          <li key={`d${x.id}`}><button type="button" aria-current={sel === x.id} onClick={() => onSel(x.id)}>
-            <Icon name="edit" /><span><b>{p.m[x.modele] ?? x.modele}</b><small>{x.status === 'validated' ? p.valid : p.draft} · #{x.id}</small></span></button></li>))}
-        {docs.map(x => (
-          <li key={`f${x.id}`}><span className="pc"><Icon name={x.confidential ? 'lock' : 'file'} />
-            <span><b>{x.filename}</b><small>{x.page_count ? `${x.page_count} p.` : ''}{x.confidential ? ` · ${p.conf}` : ''}</small></span></span></li>))}
-        {!docs.length && !drafts.length && <li className="muted" style={{ padding: '4px 4px 8px', fontSize: 12.5 }}>{p.none}</li>}
-      </ul>
-      <form className="pen" onSubmit={create} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-        <label className="field" style={{ flex: 1 }}><span>{p.newd}</span>
-          <select className="input" name="modele" required defaultValue=""><option value="" disabled>{p.pick}</option>
-            {Object.entries(p.m).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <button className="btn sm" type="submit"><Icon name="plus" />{p.go}</button>
-      </form>
-      {err && <div className="pen"><div className="disc"><Icon name="info" /><span>{err}</span></div></div>}
-    </div>);
-}
-
-/** What the docked agent sees of the open letter, and what it says first when the letter opens (counted, no model). */
-function readingOf(letter, target, j120, lang) {
-  const p = PL[lang] ?? PL.fr;
-  const title = p.m[letter.modele] ?? letter.modele;
-  const left = Object.entries(letter.slots).filter(([k, s]) => !k.startsWith('§') && (!s.confirmed || s.value == null)).length;
-  const days = letter.modele === 'prorogation' && j120 && j120.days > 0 ? j120.days : null;
-  const note = lang === 'ar'
-    ? `${days ? `تنتهي صلوحية العروض بعد ${days} يوما. ` : ''}أعددتُ «${title}»؛ ${left ? `${left} قيم للتحقق، مؤطرة بالبرتقالي.` : 'كل القيم مؤكدة.'}`
-    : `${days ? `La validité des offres expire dans ${days} jours. ` : ''}J’ai préparé « ${title} » ; ${left ? `${left} valeur(s) restent à vérifier, encadrées en pointillé orange.` : 'toutes les valeurs sont confirmées.'}`;
-  return { draft_id: letter.id, target, title, note };
-}
-
-/** Right column: Amine's panel docked with this dossier in context (the drawer launcher hides meanwhile). */
-function DockedAgent({ dossierRef, onChanged, reading }) {
-  useEffect(() => {
-    const ctx = ref => window.dispatchEvent(new CustomEvent('afi-dossier-context', { detail: { ref } }));
-    ctx(dossierRef);
-    document.body.classList.add('agent-docked');
-    return () => { document.body.classList.remove('agent-docked'); ctx(null); };
-  }, [dossierRef]);
-  return <aside className="agent-dock"><Chat dossierRef={dossierRef} onChanged={onChanged} reading={reading} /></aside>;
 }
 
 const TRACK_AT = [0, 1, 3, 4, 6, 7];  // dossier phase → current step of the 8-step track
@@ -120,10 +62,10 @@ function DateRow({ x, onChange }) {
         {x.doubt && !x.confirmed && <small className="muted" style={{ display: 'block' }}>{x.doubt}</small>}
         {fixing ? (
           <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-            <input name="value" type="date" required defaultValue={x.value} style={inputStyle} autoFocus />
-            <input name="reason" placeholder={t('d_reason')} style={inputStyle} />
+            <input name="value" type="date" required defaultValue={x.value} style={inputStyle} autoFocus aria-label={t(`dk_${x.kind}`)} />
+            <input name="reason" placeholder={t('d_reason')} style={inputStyle} aria-label={t('d_reason')} />
             <button className="btn sm primary" type="submit" disabled={busy}>{t('d_save')}</button>
-            <button className="btn sm ghost" type="button" onClick={() => setFixing(false)}><Icon name="x" /></button>
+            <button className="btn sm ghost" type="button" aria-label={t('ex_cancel')} onClick={() => setFixing(false)}><Icon name="x" /></button>
           </form>
         ) : (
           <span style={{ display: 'flex', gap: 6, marginTop: 6 }}>
@@ -135,89 +77,124 @@ function DateRow({ x, onChange }) {
     </li>);
 }
 
-export default function Dossier({ id }) {
-  const { t, lang, relD, today, reload } = useApp();
+function Suivi({ d, changed }) {
+  const { t, lang, relD } = useApp();
+  const [open, setOpen] = useState(new Set());
+  const toggle = k => setOpen(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  const ech = d.echeances.filter(e => e.alert || e.rule_id === 'j120').sort((a, b) => a.days - b.days);
+  return (
+    <div className="twocol">
+      <div className="stackcol">
+        <NextStep d={d} onChange={changed} />
+        <div className="panel"><div className="panel-h"><h2>{t('rail_dl')}</h2><span className="muted">{t('d_tap')}</span></div>
+          {!ech.length ? <p className="muted pad">{t('d_noech')}</p> : <ul className="dls">{ech.map(e => {
+            const st = e.state === 'done' ? 'ok' : e.state, isOpen = open.has(e.rule_id);
+            return [
+              <li key={e.rule_id} tabIndex="0" role="button" aria-expanded={isOpen} style={{ cursor: 'pointer' }}
+                onClick={() => toggle(e.rule_id)} onKeyDown={k => (k.key === 'Enter' || k.key === ' ') && (k.preventDefault(), toggle(e.rule_id))}>
+                <span className={`sw ${e.provisional && e.state !== 'done' ? 'prov' : st}`} />
+                <span><b>{lang === 'ar' ? e.label_ar : (e.note_fr || e.label_fr)}</b><small>{dmy(e.due)} · {t(`cat_${e.category}`)}{e.provisional ? ` · ${t('d_prov')}` : ''}</small></span>
+                <span className={`st ${st}`}>{e.state === 'done' ? '✓' : relD(e.days)}</span>
+              </li>,
+              isOpen && <li key={`${e.rule_id}-steps`} className="steps-li">
+                <small className="muted">{t('d_steps')}</small>
+                <ol>{e.steps.map((x, i) => <li key={i}>{x.text} → <strong>{x.date}</strong></li>)}</ol>
+              </li>];
+          })}</ul>}
+        </div>
+        {d.phase >= 2 && <Transmissions dossierId={d.id} />}
+      </div>
+      <div className="stackcol">
+        <Rappels id={d.id} />
+        <div className="panel"><div className="panel-h"><h2>{t('rail_refs')}</h2></div>
+          {!d.dates.some(x => x.value) ? <p className="muted pad">{t('d_nodates')}</p>
+            : <ul className="dls">{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>}
+        </div>
+        {d.flags.filter(f => f.level === 'info').map((f, i) => (
+          <div key={`i${i}`} className="disc"><Icon name="info" /><span>{f.text}<small className="muted" style={{ display: 'block' }}>{f.source}</small></span></div>))}
+        {d.flags.some(f => f.level !== 'info') && <div className="panel"><div className="panel-h"><h2>{t('fl_title')}</h2></div>
+          <ul className="dls">{d.flags.filter(f => f.level !== 'info').map((f, i) => <li key={i}><span className="sw late" /><span><b>{f.text}</b><small>{f.source}</small></span><span /></li>)}</ul>
+        </div>}
+      </div>
+    </div>);
+}
+
+/** Every change made to this dossier (audit log, append-only). */
+function History({ id }) {
+  const { t } = useApp();
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => { api(`/api/dossiers/${id}/history`).then(setRows).catch(e => setError(e.message)); }, [id]);
+  if (error) return <div className="disc"><Icon name="info" /><span>{error}</span></div>;
+  if (!rows) return <p className="muted">{t('loading')}</p>;
+  return (
+    <div className="panel">
+      <div className="panel-h"><h2>{t('h_title')}</h2><span className="muted">{t('h_sub')}</span></div>
+      {!rows.length ? <p className="muted pad">{t('h_none')}</p> : (
+        <div className="tscroll"><table className="data">
+          <thead><tr><th>{t('h_at')}</th><th>{t('h_who')}</th><th>{t('h_what')}</th><th>{t('h_change')}</th></tr></thead>
+          <tbody>{[...rows].reverse().map((r, i) => (
+            <tr key={i}><td className="nowrap">{r.at.slice(0, 16).replace('T', ' ')}</td><td>{r.actor}</td>
+              <td><b>{r.action}</b><small className="muted" style={{ display: 'block' }} dir="auto">{r.target}</small></td>
+              <td dir="auto" className="h-chg">{r.before != null && <del>{r.before}</del>}{r.after != null && <ins>{r.after}</ins>}
+                {r.reason && <small className="muted" style={{ display: 'block' }}>« {r.reason} »</small>}</td></tr>))}</tbody>
+        </table></div>)}
+    </div>);
+}
+
+export default function Dossier({ id, tab }) {
+  const { t, relD, today, reload } = useApp();
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
-  const [open, setOpen] = useState(new Set());
   useEffect(() => { api(`/api/dossiers/${id}`).then(setD).catch(e => setError(e.message)); }, [id]);
-  // module 29: a change anywhere (a colleague, the tick) refetches this dossier
+  // module 29: a change anywhere (a colleague, the tick, Amine) refetches this dossier
   useEffect(() => onLive(() => { api(`/api/dossiers/${id}`).then(setD).catch(() => {}); }), [id]);
-  const [docs, setDocs] = useState([]);
-  const [drafts, setDrafts] = useState([]);
-  const [sel, setSel] = useState(null);
-  const [target, setTarget] = useState('');
-  useEffect(() => setTarget(''), [sel]);
-  const ref = d?.ref;
-  const loadPieces = useCallback(() => {
-    if (!ref) return;
-    api(`/api/dossiers/${ref}/documents`).then(setDocs).catch(() => setDocs([]));
-    api(`/api/dossiers/${ref}/drafts`).then(setDrafts).catch(() => setDrafts([]));
-  }, [ref]);
-  useEffect(loadPieces, [loadPieces]);
-  useEffect(() => onLive(loadPieces), [loadPieces]);
   if (error) return <div className="dz"><div className="disc"><Icon name="info" /><span>{error}</span></div></div>;
-  if (!d) return <div className="dz" />;
+  if (!d) return <div className="dz"><p className="muted">{t('loading')}</p></div>;
 
   const changed = v => { setD(v); reload(); };
   const dates = Object.fromEntries(d.dates.filter(x => x.value).map(x => [x.kind, x]));
   const since = SINCE[d.phase] && dates[SINCE[d.phase]];
   const j120 = d.echeances.find(e => e.rule_id === 'j120');
   const cur = TRACK_AT[d.phase];
-  const toggle = k => setOpen(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
-  const ech = d.echeances.filter(e => e.alert || e.rule_id === 'j120').sort((a, b) => a.days - b.days);
-  const letter = drafts.find(x => x.id === sel);
-  const reading = letter && readingOf(letter, target, j120, lang);
+  const current = TABS.some(([k]) => k === tab) || tab === 'historique' ? tab : 'suivi';
 
   return (
     <div className="dz">
       <Crumb>{[<span key="p">{t(`ph_${d.phase}`)}</span>, <span key="r">{d.ref}</span>]}</Crumb>
       <div className="dcart">
         <div className="dcart-top">
-          <div><span className="refbig">{d.ref}</span><div className="obj" dir="auto">{d.objet}</div></div>
+          <div><h1 className="refbig">{d.ref}</h1><div className="obj" dir="auto">{d.objet}</div></div>
           <div><small>{t('insp_phase')}</small><span className={`v ${d.state}`}>{t(`ph_${d.phase}`)}{since && <em>{t('d_since', { n: Math.round((today - new Date(`${since.value}T00:00:00`)) / 864e5) })}</em>}</span></div>
           <div><small>{t('insp_amt')}</small><span className="v">{d.amount == null ? t('d_noamt') : <>{fmtAmt(d.amount / 1e6)} <span>{t('mdt')}</span></>}<em>{t('d_lots', { n: d.lots.length })}</em></span></div>
           <div><small>{t('insp_owner')}</small><span className="v">{d.charge}<em>{t('ao_svc')}</em></span></div>
           <div><small>{t('ao_j120')}</small><span className="v">{j120 ? <>{dmy(j120.due)}<em>J120 · {relD(j120.days)}</em></> : '—'}</span></div>
         </div>
-        <Track steps={WHEN.map((k, i) => ({ k: `st_${i}`, d: k && dates[k] ? dmy(dates[k].value) : '', c: i === cur ? 'cur' : i > cur ? 'fut' : '' }))} />
+        <Track steps={WHEN.map((k, i) => {
+          const f = d.forecast?.[i];
+          return { k: `st_${i}`, d: k && dates[k] ? dmy(dates[k].value) : '', c: i === cur ? 'cur' : i > cur ? 'fut' : '',
+            e: f?.estimate && dmy(f.estimate), late: f?.late, warn: f?.after_j120, title: f?.source };
+        })} />
+        {d.forecast?.some(f => f.estimate) && <details className="track-why">
+          <summary>{t('fc_title')}</summary>
+          <ul>{d.forecast.filter(f => f.estimate).map(f => (
+            <li key={f.step}><b>{t(`st_${f.step}`)}</b> ≈ {dmy(f.estimate)}{f.late && <span className="st late"> · {t('fc_late')}</span>}
+              {f.after_j120 && <span className="st late"> · {t('fc_j120')}</span>}<small className="muted">{f.source}</small></li>))}</ul>
+          <p className="muted">{t('fc_note')}</p>
+        </details>}
       </div>
-
-      <div className="dgrid">
-        <div className="xcol">
-          <Pieces docs={docs} drafts={drafts} sel={sel} onSel={setSel} dossierRef={d.ref} onCreated={x => { loadPieces(); setSel(x.id); }} />
-          <div className="panel"><div className="panel-h"><h3>{t('rail_dl')}</h3></div>
-            <ul className="dls" style={{ paddingTop: 12 }}>{ech.map(e => {
-              const st = e.state === 'done' ? 'ok' : e.state, isOpen = open.has(e.rule_id);
-              return [
-                <li key={e.rule_id} tabIndex="0" role="button" aria-expanded={isOpen} style={{ cursor: 'pointer' }}
-                  onClick={() => toggle(e.rule_id)} onKeyDown={k => k.key === 'Enter' && toggle(e.rule_id)}>
-                  <span className={`sw ${e.provisional && e.state !== 'done' ? 'prov' : st}`} />
-                  <span><b>{lang === 'ar' ? e.label_ar : (e.note_fr || e.label_fr)}</b><small>{dmy(e.due)} · {t(`cat_${e.category}`)}{e.provisional ? ` · ${t('d_prov')}` : ''}</small></span>
-                  <span className={`st ${st}`}>{e.state === 'done' ? '✓' : relD(e.days)}</span>
-                </li>,
-                isOpen && <li key={`${e.rule_id}-steps`} style={{ display: 'block', paddingInlineStart: 18 }}>
-                  <small className="muted">{t('d_steps')}</small>
-                  <ol style={{ margin: '4px 0 0', paddingInlineStart: 16 }}>{e.steps.map((x, i) => <li key={i} style={{ display: 'list-item' }}>{x.text} → <strong>{x.date}</strong></li>)}</ol>
-                </li>];
-            })}</ul>
-          </div>
-        </div>
-        <div className="xcol">
-          {letter && <DraftSheet draft={letter} lang={lang} onChange={loadPieces} dossierRef={d.ref} docIds={docs.map(x => x.id)} onReading={setTarget} />}
-          <NextStep d={d} onChange={changed} />
-          <CriteriaCompare key={docs.length} dossierId={d.id} docs={docs} />
-          {d.phase >= 2 && <Transmissions dossierId={d.id} />}
-          <div className="panel"><div className="panel-h"><h3>{t('rail_refs')}</h3></div>
-            <ul className="dls" style={{ paddingTop: 12 }}>{d.dates.filter(x => x.value).map(x => <DateRow key={x.id} x={x} onChange={changed} />)}</ul>
-          </div>
-          {d.flags.filter(f => f.level === 'info').map((f, i) => (
-            <div key={`i${i}`} className="disc"><Icon name="info" /><span>{f.text}<small className="muted" style={{ display: 'block' }}>{f.source}</small></span></div>))}
-          {d.flags.some(f => f.level !== 'info') && <div className="panel"><div className="panel-h"><h3>{t('fl_title')}</h3></div>
-            <ul className="dls" style={{ paddingTop: 12 }}>{d.flags.filter(f => f.level !== 'info').map((f, i) => <li key={i}><span className="sw late" /><span><b>{f.text}</b><small>{f.source}</small></span><span /></li>)}</ul>
-          </div>}
-        </div>
-        <DockedAgent dossierRef={d.ref} reading={reading} onChanged={() => { loadPieces(); api(`/api/dossiers/${id}`).then(setD).catch(() => {}); }} />
+      <div className="dtabs">
+        <nav className="tabs" aria-label={t('tab_label')}>
+          {TABS.map(([k, label]) => <a key={k} href={`#dossier/${d.id}/${k}`} aria-current={current === k ? 'page' : undefined}>{t(label)}</a>)}
+          <a href={`#dossier/${d.id}/historique`} className="tab-aside" aria-current={current === 'historique' ? 'page' : undefined}><Icon name="redo" />{t('tab_hist')}</a>
+        </nav>
+        <button type="button" className="btn sm" onClick={openAgent}><Icon name="quote" />{t('ask_amine')}</button>
+      </div>
+      <div className="dtab">
+        {current === 'suivi' && <Suivi d={d} changed={changed} />}
+        {current === 'documents' && <DossierDocuments d={d} />}
+        {current === 'execution' && <DossierExecution d={d} />}
+        {current === 'historique' && <History id={d.id} />}
       </div>
     </div>);
 }

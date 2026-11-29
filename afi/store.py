@@ -5,7 +5,7 @@ from datetime import date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import rules
+from . import forecast, rules
 from .db import Audit, DateRef, Dossier, Flag, ImportBatch, Lot
 
 FACT_KINDS = ("opening", "eval_sent", "eval_received", "dossier_complet")
@@ -129,7 +129,9 @@ def dossier_view(dos: Dossier, today: date) -> dict:
                     corrected=d.corrected, reason=d.reason) for d in dos.dates],
         echeances=[{**asdict(e), "due": e.due.isoformat(), "days": (e.due - today).days} for e in ev["echeances"]],
         next_events=[] if dos.infructueux else [k for k in NEXT_EVENTS[ev["phase"]] if not any(d.kind == k and d.value for d in dos.dates)],
-        flags=[dict(kind=f.kind, level=f.level, text=f.text, source=f.source) for f in dos.flags])
+        flags=[dict(kind=f.kind, level=f.level, text=f.text, source=f.source) for f in dos.flags],
+        forecast=forecast.track({d.kind: d.value for d in dos.dates if d.value}, today,
+                                next((e.due for e in ev["echeances"] if e.rule_id == "j120"), None)))
 
 
 def confirm_date(s: Session, d: DateRef, actor: str) -> None:

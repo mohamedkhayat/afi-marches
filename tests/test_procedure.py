@@ -91,3 +91,20 @@ def test_a_simulated_ordre_d_arret_moves_the_contractual_end_and_the_delay():
     assert plain["contractual_end"] == date(2026, 7, 20) and plain["suspended_days"] == 0
     assert stopped["contractual_end"] == date(2026, 8, 29) and stopped["suspended_days"] == 40  # the future stop counts too
     assert (plain["delay_days"], stopped["delay_days"]) == (125, 50) and stopped["time_pct"] < plain["time_pct"]
+
+
+def test_every_phase_not_reached_gets_an_estimate_from_the_law_or_the_afi_hypotheses():
+    from afi import forecast
+    rows = forecast.track({"plan": date(2026, 12, 15)}, date(2026, 11, 28))
+    est = [r["estimate"] for r in rows]
+    assert rows[0]["real"] == "2026-12-15" and est[1] == "2026-12-15"  # publication planned in the plan
+    assert est[2] == "2027-01-14" and "art. 53" in rows[2]["source"]  # + 30 j de publicité
+    assert est[4] == "2027-02-18" and "art. 72" in rows[4]["source"]  # report + 20 j
+    late = forecast.track({"plan": date(2026, 1, 5)}, date(2026, 11, 28))
+    assert late[1]["late"] and late[2]["estimate"] == "2026-12-28"  # the next phases start from today
+
+
+def test_a_phase_before_a_recorded_one_gets_no_estimate():
+    from afi import forecast
+    rows = forecast.track({"plan": date(2026, 3, 3), "cm_date": date(2026, 7, 14), "signature": date(2026, 11, 28)}, date(2026, 11, 28))
+    assert rows[5]["estimate"] is None and rows[7]["estimate"] == "2026-12-05"

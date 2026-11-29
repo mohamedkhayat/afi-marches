@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Icon, ddmm, fmtAmt, squash, useApp } from '../lib.jsx';
+import { Icon, fmtAmt, squash, useApp } from '../lib.jsx';
 
 const PER = 15;
 const SEV = { late: 0, soon: 1, ok: 2, wait: 3 };
@@ -72,8 +72,8 @@ function Board({ lots, visible, query, sel, setSel, open }) {
           return (
             <g key={r.ref} className={`lot${visible(r) ? '' : ' dim'}${query && visible(r) ? ' hit' : ''}`} tabIndex="0" role="button" data-ref={r.ref}
               aria-label={`${r.ref}, ${r.objet}, ${amt}, ${t(`s_${r.s}`)}${r.prov ? `, ${t('prov')}` : ''}`}
-              onClick={() => setSel(r.ref)} onDoubleClick={() => open(r)}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sel === r.ref ? open(r) : setSel(r.ref); } }}
+              onClick={() => open(r)} onFocus={() => setSel(r.ref)} onBlur={() => setSel(null)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(r); } }}
               onMouseMove={e => { const b = box.current.getBoundingClientRect(); let tx = e.clientX - b.left + 14, ty = e.clientY - b.top + 14; if (tx + 270 > b.width) tx -= 290; if (ty + 140 > b.height) ty -= 150; setTip({ l: r, x: tx, y: ty }); }}
               onMouseLeave={() => setTip(null)}>
               <rect className="body" x={rx} y={y} width={w} height={h} fill={r.s === 'late' ? 'url(#hatch)' : `var(--${r.s})`} />
@@ -109,47 +109,9 @@ function Board({ lots, visible, query, sel, setSel, open }) {
     </div>);
 }
 
-const tagOf = c => (c === 'reglementaire' ? 'r' : c === 'contractuel' ? 'c' : 'i');
-
-function Side({ lots, sel, setSel, open }) {
-  const { t, lang, relD, role } = useApp();
-  const tag = g => (g === 'r' ? <span className="tag legal">{lang === 'ar' ? 'ترتيبي' : 'réglementaire'}</span> : g === 'c' ? <span className="tag legal">{t('tag_c')}</span> : <span className="tag int">{t('tag_i')}</span>);
-  const l = sel && lots.find(x => x.ref === sel);
-  if (l) {
-    return (
-      <aside className="side" aria-live="polite"><div className="insp">
-        <button className="btn sm ghost" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => setSel(null)}><Icon name="back" className="i flip" />{t('insp_back')}</button>
-        <div><div className="refbig">{l.ref}</div><div className="obj" dir="auto">{l.objet}</div></div>
-        <div className="kv">
-          <div><small>{t('insp_phase')}</small><b>{t(`ph_${l.ph}`)}</b></div>
-          <div><small>{t('insp_amt')}</small><b>{fmtAmt(l.amt)} {t('mdt')}</b></div>
-          <div><small>{t('insp_owner')}</small><b>{t('user_chg')}</b></div>
-          <div><small>{t('th_state')}</small><b className={`st ${l.s}`}><span className={`sw ${l.s}${l.prov ? ' prov' : ''}`} />{t(`s_${l.s}`)}</b></div>
-        </div>
-        <div className="nextbox"><small>{t('insp_next')}</small><b>{l.next}</b><span className={`st ${l.s}`}>{l.dueLabel}{l.due ? ` · ${ddmm(l.due)}` : ''}</span>{l.prov && <span className="muted"> · {t('prov')}</span>}</div>
-        <button className="btn primary" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => open(l)}>{t('open_dos')}<Icon name="arrow" className="i flip" /></button>
-      </div></aside>);
-  }
-  const todo = lots.filter(x => x.item.next && x.item.next.days != null && (x.s === 'late' || x.s === 'soon')).sort((a, b) => a.d - b.d);
-  const items = role === 'dg' ? todo.filter(x => x.s === 'late') : todo;
-  return (
-    <aside className="side" aria-live="polite">
-      <div className="side-h"><h2>{t(role === 'dg' ? 'esc' : 'todo')}</h2><span>{items.length} {t('items')}</span></div>
-      <div className="sub">{t(role === 'dg' ? 'esc_s' : 'todo_s')}</div>
-      <ul className="todo">{items.map(x => (
-        <li key={x.ref} tabIndex="0" onClick={() => setSel(x.ref)} onKeyDown={e => e.key === 'Enter' && setSel(x.ref)}>
-          <span className={`sw ${x.s}`} />
-          <div><b>{x.ref} · {x.next}</b><p dir="auto">{x.objet} {tag(tagOf(x.item.next.category))}</p></div>
-          <div className="d"><span className={`st ${x.s}`}>{relD(x.d)}</span><em>{role === 'dg' ? t('esc_on', { d: ddmm(x.due) }) : ddmm(x.due)}</em></div>
-          <div className="act"><button className={`btn sm ${x.item.j120_expired ? 'primary' : ''}`} type="button" onClick={e => { e.stopPropagation(); open(x); }}>{t(x.item.j120_expired ? 'b_relance' : 'b_open')}</button></div>
-        </li>))}</ul>
-      <div className="foot"><Icon name="info" /><span>{t('foot')}</span></div>
-    </aside>);
-}
-
 export default function Portfolio() {
   const { t, lang, relD, pf, today, go } = useApp();
-  const [mode, setMode] = useState('plan');
+  const [mode, setMode] = useState('table');
   const [state, setState] = useState('all');
   const [phase, setPhase] = useState('all');
   const [q, setQ] = useState('');
@@ -170,7 +132,6 @@ export default function Portfolio() {
   useEffect(() => {
     const k = e => {
       if (e.key === '/' && !e.target.closest('input,textarea,[contenteditable="true"]')) { e.preventDefault(); qref.current?.focus(); }
-      if (e.key === 'Escape') setSel(null);
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
@@ -192,15 +153,13 @@ export default function Portfolio() {
   const k = pf?.kpi;
 
   return (
-    <div className="pf">
+    <div className="dz pf-page">
+      <div className="pagehead">
+        <div><h1>{t('cart_title')}</h1>
+          <p>{t('pf_sub', { n: lots.length, a: fmtAmt((k?.amount ?? 0) / 1e6), d: today.toLocaleDateString('fr-FR') })}</p></div>
+        <a className="btn sm" href="/api/portfolio.xlsx" download><Icon name="down" /><span>{t('pf_xlsx')}</span></a>
+      </div>
       <div className="pf-main">
-        <div className="cart">
-          <div><h1>{t('cart_title')}</h1><div className="sub">{t('cart_sub2', { d: today.toLocaleDateString('fr-FR') })}</div></div>
-          <div><small>{t('k_late')}</small><span className="n late" id="k-late">{k?.late ?? '–'}</span></div>
-          <div><small>{t('k_soon')}</small><span className="n soon">{k?.soon ?? '–'}</span></div>
-          <div><small>{t('k_prov')}</small><span className="n">{k?.provisional ?? '–'}</span></div>
-          <div><small>{t('k_amt')}</small><span className="n">{fmtAmt((k?.amount ?? 0) / 1e6)}<em>{t('mdt')}</em></span></div>
-        </div>
         <div className="tools">
           <div className="seg" role="group" aria-label="Affichage" id="pfmode">
             <button type="button" data-m="plan" aria-pressed={mode === 'plan'} onClick={() => setMode('plan')}><Icon name="plan" /><span>{t('seg_plan')}</span></button>
@@ -228,8 +187,8 @@ export default function Portfolio() {
               <tbody id="tbody">{!rows.length
                 ? <tr className="empty"><td colSpan="6">{t('empty')}<button className="btn sm" type="button" onClick={clear}>{t('clear')}</button></td></tr>
                 : rows.map(l => (
-                  <tr key={l.ref} data-ref={l.ref} tabIndex="0" onClick={() => setSel(l.ref)} onDoubleClick={() => open(l)} onKeyDown={e => e.key === 'Enter' && open(l)}>
-                    <td className="ref">{l.ref}</td><td dir="auto">{l.objet}</td><td>{t(`ph_${l.ph}`)}</td><td className="num">{fmtAmt(l.amt)}</td>
+                  <tr key={l.ref} data-ref={l.ref} onClick={() => open(l)}>
+                    <td className="ref"><a href={`#dossier/${l.id}`} onClick={e => e.stopPropagation()}>{l.ref}</a></td><td dir="auto">{l.objet}</td><td>{t(`ph_${l.ph}`)}</td><td className="num">{fmtAmt(l.amt)}</td>
                     <td>{l.next}{l.prov && <> <span className="sw prov" title={t('prov')} /></>}</td>
                     <td><span className={`st ${l.s}`}><span className={`sw ${l.s}`} />{l.dueLabel}</span></td></tr>))}</tbody>
             </table></div>
@@ -242,6 +201,5 @@ export default function Portfolio() {
             </nav>}
           </div>)}
       </div>
-      <Side lots={lots} sel={sel} setSel={setSel} open={open} />
     </div>);
 }

@@ -35,7 +35,7 @@ export default function Import() {
         <li key={k} className={n < stage ? 'done' : n === stage ? 'cur' : ''}><b>{n + 1}</b><span>{t(k)}</span></li>))}</ol>
       {(done || error) && <div className="okmsg"><Icon name={error ? 'info' : 'check'} />
         <span>{error || t('imp_done', { d: done.dossiers, l: done.lots, c: done.confirmed, p: done.provisional })}</span>
-        {done && <a className="btn sm" href="#plan">{t('im_see')}</a>}</div>}
+        {done && <a className="btn sm" href="#portefeuille">{t('im_see')}</a>}</div>}
       <div className="imp">
         <div className="panel">
           <label className="file" style={{ cursor: 'pointer' }}><span className="ic"><Icon name="sheet" /></span>

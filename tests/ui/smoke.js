@@ -8,13 +8,14 @@ const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 
   const page = async (w, scheme = 'light') => {
     const p = await b.newPage({ viewport: { width: w, height: w < 600 ? 860 : 900 }, colorScheme: scheme });
     p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && p.errs.push(m.text()));
-    await p.goto(base + '#plan'); await p.waitForFunction(() => window.LOTS === undefined || document.querySelectorAll('.lot').length > 0);
+    await p.goto(base + '#portefeuille'); await p.waitForSelector('#pfmode');
     await p.waitForTimeout(300); return p;
   };
   const rows = p => p.$$eval('#tbody tr[data-ref]', r => r.map(x => x.dataset.ref));
   let p = await page(1440);
+  await p.click('#pfmode [data-m=plan]'); await p.waitForSelector('.lot');  // v3: the list is the default, the plan a view
   assert(await p.$$eval('.lot', l => l.length) === 38, 'plan draws 38 real dossiers');
-  assert(await p.$eval('#k-late', e => e.textContent) === '16', 'KPI late = 16');
+  assert(await p.$eval('#legend [data-s=late] .ct', e => e.textContent) === '16', 'late = 16');
   await p.screenshot({ path: `${out}/app-plan.png` });
   await p.click('#pfmode [data-m=table]');
   assert((await rows(p)).length === 15, 'table page 1 shows 15 rows');

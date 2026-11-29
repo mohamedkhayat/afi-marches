@@ -42,3 +42,12 @@ def test_checks_answer_unavailable_until_the_agent_lands():
 def test_arabic_criteria_keep_their_own_keys():
     r = compare_criteria([C("السعر", 60), C("القيمة الفنية", 40)], [C("السعر", 60), C("القيمة الفنية", 30), C("الآجال", 10)])
     assert [c["name"] for c in r["added"]] == ["الآجال"] and r["changed"][0]["fields"] == ["weight"]
+
+
+def test_offer_checks_come_in_administrative_technical_financial_sections():
+    from afi.agent.checks import sections
+    result = {"offers": [{"supplier_label": "A"}], "table": [{"supplier_label": "A", "price": 100, "below_threshold": ["Technique"], "missing": []}],
+              "arithmetic": [{"supplier_label": "A"}], "low_offers": []}
+    s = sections(result)
+    assert list(s) == ["administrative", "technique", "financiere"]
+    assert s["technique"][0]["below_threshold"] == ["Technique"] and s["financiere"]["erreurs_arithmetiques"]
