@@ -33,3 +33,23 @@ def test_a_role_whose_model_is_not_served_is_named(monkeypatch):
     assert [m["role"] for m in providers.unserved()] == ["ocr"]
     monkeypatch.setattr(providers, "list_models", lambda pid, timeout=5.0: {"ok": False, "models": [], "ms": None, "error": "délai dépassé"})
     assert providers.unserved() is None
+
+
+def test_the_servers_key_never_goes_to_another_providers_address(monkeypatch):
+    """A provider without a key (an Ollama on the network) gets no key, not the server's AFI_LLM_API_KEY."""
+    from afi.agent.client import Settings
+    monkeypatch.setenv("AFI_LLM_API_KEY", "sk-server-variables")
+    pid = providers.upsert({"nom": "Ollama", "kind": "openai", "base_url": "http://10.0.0.5:11434/v1"})["id"]
+    providers.activate(pid)
+    s = Settings()
+    assert (s.base_url, s.api_key, s.kind) == ("http://10.0.0.5:11434/v1", "", "openai")
+
+
+def test_only_the_afis_own_tailnet_is_accepted(monkeypatch):
+    from afi.agent.client import private_endpoint
+    monkeypatch.delenv("AFI_TAILNET", raising=False)
+    assert not private_endpoint("https://anyone.tail9999.ts.net/v1")  # could be a public Funnel on someone else's tailnet
+    monkeypatch.setenv("AFI_TAILNET", "tail1234.ts.net")
+    assert private_endpoint("https://gpu.tail1234.ts.net/v1")
+    assert not private_endpoint("https://gpu.tail9999.ts.net/v1")
+    assert private_endpoint("http://100.80.43.34:8080/v1")

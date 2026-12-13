@@ -39,16 +39,36 @@ def _chosen(key, env, default):
     return os.getenv(env, default) if env else default
 
 
+def _endpoint():
+    """The active provider's address, key and kind, read together: a key is only ever sent to its own provider's address. The
+    environment's key applies only through the server provider (providers.env_provider), never to another address."""
+    try:
+        from . import providers
+        r = providers.resolve()
+        return r["base_url"], r["api_key"], r["kind"]
+    except Exception:  # a broken providers file: the environment, address and key together
+        return os.getenv("AFI_LLM_BASE_URL", BASE_URL), os.getenv("AFI_LLM_API_KEY", ""), "llama-swap"
+
+
 @dataclass(frozen=True)
 class Settings:
-    base_url: str = field(default_factory=lambda: _chosen("base_url", "AFI_LLM_BASE_URL", BASE_URL))
+    base_url: str | None = None
     model: str = field(default_factory=lambda: _chosen("main", "AFI_LLM_MAIN", DEFAULTS["main_model"]))
     judge: str = field(default_factory=lambda: _chosen("judge", "AFI_LLM_JUDGE", DEFAULTS["judge_model"]))
     ocr: str = field(default_factory=lambda: _chosen("ocr", "AFI_LLM_OCR", DEFAULTS["ocr_model"]))
-    api_key: str = field(default_factory=lambda: _chosen("api_key", "AFI_LLM_API_KEY", ""), repr=False)
-    kind: str = field(default_factory=lambda: _chosen("kind", None, "llama-swap"))  # llama-swap: the shared GPU is checked first
+    api_key: str | None = field(default=None, repr=False)
+    kind: str | None = None  # llama-swap: the shared GPU is checked first
     timeout: float = DEFAULTS["timeout_seconds"]
     check_timeout: float = DEFAULTS["check_timeout_seconds"]
+
+    def __post_init__(self):
+        if self.base_url is None and self.api_key is None and self.kind is None:
+            url, key, kind = _endpoint()
+        else:  # given by the caller (tests, a one-off check): what is missing is empty, never borrowed from the environment
+            url, key, kind = self.base_url or BASE_URL, self.api_key or "", self.kind or "llama-swap"
+        object.__setattr__(self, "base_url", url)
+        object.__setattr__(self, "api_key", key)
+        object.__setattr__(self, "kind", kind)
 
 
 def private_endpoint(url):
@@ -57,8 +77,11 @@ def private_endpoint(url):
         host = (parsed.hostname or "").lower()
         if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password or parsed.query or parsed.fragment:
             return False
-        if host == "localhost" or host.endswith(".ts.net"):
+        if host == "localhost":
             return True
+        tailnet = os.getenv("AFI_TAILNET", "").strip(".").lower()  # e.g. tail1234.ts.net: any other *.ts.net may be a public Funnel
+        if host.endswith(".ts.net"):
+            return bool(tailnet) and host.endswith("." + tailnet)
         address = ipaddress.ip_address(host)
         networks = ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "::1/128")
         return any(address in ipaddress.ip_network(network) for network in networks)
