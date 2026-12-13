@@ -243,6 +243,13 @@ export default function Chat({ dossierRef = null, closable = false, onClose, onC
     return turn;
   };
 
+  const sendRef = useRef(send); sendRef.current = send;
+  useEffect(() => {  // ⌘K « Demander à Amine : … » hands its query here
+    const ask = e => { if (e.detail) action(() => sendRef.current(e.detail)); };
+    addEventListener('afi-agent-ask', ask);
+    return () => removeEventListener('afi-agent-ask', ask);
+  }, [action]);
+
   const upload = async file => {
     if (!context) throw new Error(t.needDossier);
     if (!file) return;

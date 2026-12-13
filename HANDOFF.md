@@ -106,7 +106,7 @@ Not from Drive:
   - derja and arabizi: the main model itself (SPEC module 19). There is no separate derja service and no `AFI_DERJA_URL`;
   - later, maybe: a `gemma-4-12B-it` LoRA distilled from both projects' traces. It replaces the 31B at H18–H19 only if it passes the gate, by changing `AFI_LLM_MAIN`. Project 2 supplies traces (SPEC module 25) and does no training;
   - judge: `d1-3b` (not a chat model: `POST /v1/systemone` with `"model": "d1-3b"`);
-  - OCR: `minicpm-v-4.7-1b`;
+  - OCR: `gemma4-31b-no-think` (its vision input; `minicpm-v-4.7-1b` is no longer in llama-swap);
   - speech: CPU only, no Whisper in llama-swap. Reuse Project 1's `dalila/voice` (repo `afi-dalila`, a sibling folder of this one): faster-whisper `small`, then `TheBiggyBang/whisper-small-tunisian-derja-ct2` for Arabic and derja; Piper TTS with Amine's male voices (`fr_FR-upmc-medium` speaker pierre, `en_US-joe-medium`, `ar_JO-clartts-medium`). B copies the module; it doesn't call Project 1's route (SPEC module 26).
 - **The main model and d1-3b need a shared llama-swap group** with `swap: false`, otherwise every judge call unloads the main model. Only the GPU owner's human changes the llama-swap config.
 - **A never needs the GPU.** A develops against the fake client. B tests on the fake client and uses the real model whenever the GPU check passes.

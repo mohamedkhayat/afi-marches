@@ -1,0 +1,234 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* AFI Marchés: shadcn tokens dressed in the AFI charte. Navy carries action and selection, the charte orange carries
+   "late", cadastral tints carry state. Every state has tint (fill), line (edge) and fg (text-safe) tokens. */
+:root {
+  --radius: 0.625rem;
+  --background: #f3f6f9;
+  --foreground: #0f2a40;
+  --card: #ffffff;
+  --card-foreground: #0f2a40;
+  --popover: #ffffff;
+  --popover-foreground: #0f2a40;
+  --primary: #17598b;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0f5;
+  --secondary-foreground: #0f2a40;
+  --muted: #eef3f6;
+  --muted-foreground: #576d7e;
+  --accent: #e7f0f7;
+  --accent-foreground: #0f3f66;
+  --destructive: #b8360c;
+  --destructive-foreground: #ffffff;
+  --border: #dce5eb;
+  --input: #cfdbe3;
+  --ring: #0a6fa9;
+
+  --chart-1: #17598b;
+  --chart-2: #1aa3cf;
+  --chart-3: #e94e1b;
+  --chart-4: #2f8a4f;
+  --chart-5: #d9a400;
+  --chart-6: #8a9faf;
+
+  --late: #fce2d7;
+  --late-line: #e94e1b;
+  --late-fg: #ae370e;
+  --soon: #fff3ae;
+  --soon-line: #c29e00;
+  --soon-fg: #715800;
+  --ok: #e2efd9;
+  --ok-line: #2f8a4f;
+  --ok-fg: #00702b;
+  --wait: #eaf0f4;
+  --wait-line: #8a9faf;
+  --wait-fg: #4a5f70;
+  --info: #e7f0f7;
+  --info-line: #0a6fa9;
+  --info-fg: #0f5a8a;
+
+  --sidebar: #0d2436;
+  --sidebar-foreground: #c3d2de;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0d2436;
+  --sidebar-accent: #17344a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1c3a51;
+  --sidebar-ring: #62b4ea;
+
+  --sheet: #ffffff;
+  --sheet-ink: #1a2b38;
+  --shadow-float: 0 1px 2px rgb(15 42 64 / 0.05), 0 12px 32px -10px rgb(15 42 64 / 0.18);
+}
+
+.dark {
+  --background: #07131d;
+  --foreground: #e3ecf2;
+  --card: #0d1e2c;
+  --card-foreground: #e3ecf2;
+  --popover: #0f2232;
+  --popover-foreground: #e3ecf2;
+  --primary: #2a73ad;
+  --primary-foreground: #ffffff;
+  --secondary: #142a3b;
+  --secondary-foreground: #e3ecf2;
+  --muted: #122636;
+  --muted-foreground: #94aabb;
+  --accent: #15324a;
+  --accent-foreground: #cfe5f7;
+  --destructive: #f2733f;
+  --destructive-foreground: #1a0a03;
+  --border: #1c3346;
+  --input: #26445d;
+  --ring: #62b4ea;
+
+  --chart-1: #4f9bd9;
+  --chart-2: #38c3ec;
+  --chart-3: #f2733f;
+  --chart-4: #4db37b;
+  --chart-5: #e2c43a;
+  --chart-6: #5f7b91;
+
+  --late: #3d1d0e;
+  --late-line: #f2733f;
+  --late-fg: #ffa17b;
+  --soon: #33300f;
+  --soon-line: #e2c43a;
+  --soon-fg: #f0da72;
+  --ok: #12341f;
+  --ok-line: #4db37b;
+  --ok-fg: #8ad8a9;
+  --wait: #15293a;
+  --wait-line: #5f7b91;
+  --wait-fg: #a8bbca;
+  --info: #13304a;
+  --info-line: #62b4ea;
+  --info-fg: #9ccbf0;
+
+  --sidebar: #050e16;
+  --sidebar-foreground: #a9bccb;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #050e16;
+  --sidebar-accent: #102435;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #13283a;
+  --sidebar-ring: #62b4ea;
+
+  --sheet: #f4f6f8;
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 36px -10px rgb(0 0 0 / 0.55);
+}
+
+/* The pre-shadcn variables, for the components still rendered with their old markup (scoped in legacy.css). */
+:root, .dark {
+  --f: var(--font-sans);
+  --paper: var(--background); --plan: var(--card); --surface: var(--card); --sunk: var(--muted);
+  --ink: var(--foreground); --ink-2: var(--muted-foreground); --ink-3: var(--muted-foreground);
+  --line: var(--border); --hair: var(--border); --grid: var(--muted);
+  --bar: var(--sidebar); --bar-ink: #fff; --bar-ink-2: var(--sidebar-foreground); --bar-hi: rgb(255 255 255 / 0.1);
+  --navy: var(--primary); --navy-2: var(--accent-foreground); --blue: var(--ring); --on-primary: var(--primary-foreground);
+  --accent-bg: var(--accent);
+  --ok-t: var(--ok-fg); --soon-t: var(--soon-fg); --late-t: var(--late-fg); --wait-t: var(--wait-fg);
+  --road: var(--muted); --road-mark: var(--card);
+  --sel: rgb(10 111 169 / 0.2);
+  --sh-1: 0 1px 2px rgb(15 42 64 / 0.06); --sh-2: var(--shadow-float);
+  --amine: linear-gradient(135deg, #1f6fa8 0%, #17598b 45%, #0f3f66 100%);
+  --accent-soft: color-mix(in srgb, var(--primary) 12%, transparent);
+  --r-card: var(--radius-xl); --r-ctl: var(--radius-md);
+  --sh-card: 0 1px 2px rgb(16 42 67 / 0.04); --sh-pop: var(--shadow-float);
+  --draft-band: #fdf1ec; --draft-band-text: #9e3209;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", "IBM Plex Sans Arabic", Arial, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-late: var(--late);
+  --color-late-line: var(--late-line);
+  --color-late-fg: var(--late-fg);
+  --color-soon: var(--soon);
+  --color-soon-line: var(--soon-line);
+  --color-soon-fg: var(--soon-fg);
+  --color-ok: var(--ok);
+  --color-ok-line: var(--ok-line);
+  --color-ok-fg: var(--ok-fg);
+  --color-wait: var(--wait);
+  --color-wait-line: var(--wait-line);
+  --color-wait-fg: var(--wait-fg);
+  --color-info: var(--info);
+  --color-info-line: var(--info-line);
+  --color-info-fg: var(--info-fg);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --shadow-float: var(--shadow-float);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+  ::selection {
+    background: rgb(10 111 169 / 0.22);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+/* Late is drawn the way the plan draws it: 45° hatching on the tint. */
+@utility hatch-late {
+  background-color: var(--late);
+  background-image: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--late-line) 38%, transparent) 4px 5.5px);
+}
+@utility num {
+  font-variant-numeric: tabular-nums;
+}

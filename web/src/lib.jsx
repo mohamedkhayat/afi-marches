@@ -1,7 +1,9 @@
 // Shared helpers: translations, formats, API calls, icons, the app context.
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { onLive } from './live.js';
 import { I18N } from './i18n.js';
 import { V3 } from './i18n-v3.js';
+import { UI } from './i18n-ui.js';
 
 // Keys the React port adds to the prototype's strings.
 Object.assign(I18N.fr, {
@@ -63,6 +65,8 @@ Object.assign(I18N.ar, {
 
 Object.assign(I18N.fr, V3.fr);
 Object.assign(I18N.ar, V3.ar);
+Object.assign(I18N.fr, UI.fr);
+Object.assign(I18N.ar, UI.ar);
 
 export const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -104,3 +108,14 @@ export const Crumb = ({ children }) => {
 export const CatTag = ({ c }) => { const { t } = useApp(); return <span className={`tag ${c === 'interne' ? 'int' : 'legal'}`}>{t(`cat_${c}`)}</span>; };
 
 export const inputStyle = { font: 'inherit', padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 6, background: 'var(--surface)', color: 'var(--ink)' };
+
+/** GET a URL, refetch on live events; returns { data, error, reload }. */
+export function useFetch(url, { live = true } = {}) {
+  const [state, setState] = useState({ data: null, error: null });
+  const reload = useCallback(() => (url ? api(url).then(data => setState({ data, error: null })).catch(e => setState(s => ({ ...s, error: e.message }))) : Promise.resolve()), [url]);
+  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => (live ? onLive(() => { reload(); }) : undefined), [reload, live]);
+  return { ...state, reload };
+}
+
+export const mdt = a => (a == null ? '—' : (a / 1e6).toLocaleString('fr-FR', { minimumFractionDigits: a < 1e6 ? 3 : 1, maximumFractionDigits: a < 1e6 ? 3 : 1 }));

@@ -436,7 +436,7 @@ The grid has no weights, so every line counts. Each line is tested by a question
   - main: `google/gemma-4-31B-it` (Apache-2.0, QAT Q4_0 GGUF, about 18 GB of weights), chosen for its multilingual strength. In llama-swap as `gemma4-31b`, with `gemma4-31b-no-think` for faster extraction (checked 28/11; its vision input works on scanned pages). Project 1 serves the same model, so the card holds one main model for both projects, not two. Fallbacks already in llama-swap: `basalt-inkling-2-mini`, `basalt-qwen3.8-27b`;
   - candidate replacement: one LoRA of `google/gemma-4-12B-it` distilled from the 31B's traces on both projects (Project 1's ADR 0002). It replaces the 31B at H18–H19 only if it scores at least about 90 % of the 31B on this project's grid questions and Project 1's derja test set, with 100 % of figures preserved. Otherwise the demo stays on the 31B. For this app the swap is a change to `AFI_LLM_MAIN` only;
   - judge: `d1-3b` (about 4 GB; not a chat model, `POST /v1/systemone`);
-  - OCR: `minicpm-v-4.7-1b`;
+  - OCR: `gemma4-31b-no-think` (its vision input; `minicpm-v-4.7-1b` is no longer in llama-swap);
   - speech: faster-whisper `small` is cached locally, but no Whisper model is in llama-swap.
 
   The main model and d1-3b are not in a shared llama-swap group yet, so every judge call would unload the main model. A shared group (`swap: false`) is set up by the GPU owner's human, never by an agent (see [GPU sharing](#gpu-sharing-with-project-1)).

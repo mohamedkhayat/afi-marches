@@ -27,13 +27,26 @@ def unavailable(code):
     return ModelResult("unavailable", code=code, message="Agent indisponible pour le moment.")
 
 
+def _chosen(key, env, default):
+    """Administration › Modèles first (the active provider and its models), then the environment, then data/agent.json."""
+    try:
+        from . import providers
+        value = providers.resolve().get(key)
+        if value:
+            return value
+    except Exception:  # a broken providers file never stops the agent
+        pass
+    return os.getenv(env, default) if env else default
+
+
 @dataclass(frozen=True)
 class Settings:
-    base_url: str = field(default_factory=lambda: os.getenv("AFI_LLM_BASE_URL", BASE_URL))
-    model: str = field(default_factory=lambda: os.getenv("AFI_LLM_MAIN", DEFAULTS["main_model"]))
-    judge: str = field(default_factory=lambda: os.getenv("AFI_LLM_JUDGE", DEFAULTS["judge_model"]))
-    ocr: str = field(default_factory=lambda: os.getenv("AFI_LLM_OCR", DEFAULTS["ocr_model"]))
-    api_key: str = field(default_factory=lambda: os.getenv("AFI_LLM_API_KEY", ""), repr=False)
+    base_url: str = field(default_factory=lambda: _chosen("base_url", "AFI_LLM_BASE_URL", BASE_URL))
+    model: str = field(default_factory=lambda: _chosen("main", "AFI_LLM_MAIN", DEFAULTS["main_model"]))
+    judge: str = field(default_factory=lambda: _chosen("judge", "AFI_LLM_JUDGE", DEFAULTS["judge_model"]))
+    ocr: str = field(default_factory=lambda: _chosen("ocr", "AFI_LLM_OCR", DEFAULTS["ocr_model"]))
+    api_key: str = field(default_factory=lambda: _chosen("api_key", "AFI_LLM_API_KEY", ""), repr=False)
+    kind: str = field(default_factory=lambda: _chosen("kind", None, "llama-swap"))  # llama-swap: the shared GPU is checked first
     timeout: float = DEFAULTS["timeout_seconds"]
     check_timeout: float = DEFAULTS["check_timeout_seconds"]
 
@@ -93,6 +106,8 @@ class ModelClient:
         if not config.api_key:
             return {"status": "unconfigured", "code": "missing_api_key", "model": config.model}
         parsed = urlsplit(config.base_url)
+        if config.kind != "llama-swap":  # another provider on the AFI's network: no shared GPU to protect
+            return {"status": "ready", "code": None, "model": config.model}
         try:
             with httpx.Client(transport=self.transport, follow_redirects=False, trust_env=False) as client:
                 check = client.get(f"{parsed.scheme}://{parsed.netloc}/running",
@@ -111,23 +126,26 @@ class ModelClient:
         selected = model or config.model
         if not private_endpoint(config.base_url):
             return unavailable("endpoint_not_private")
-        if not config.api_key:
+        if not config.api_key and config.kind == "llama-swap":  # an Ollama or vLLM on the network may need no key
             return unavailable("missing_api_key")
         if not 0 < config.timeout <= 120 or not 0 < config.check_timeout <= 10:
             return unavailable("invalid_timeout")
         parsed = urlsplit(config.base_url)
-        headers = {"Authorization": f"Bearer {config.api_key}"}
+        headers = {"Authorization": f"Bearer {config.api_key}"} if config.api_key else {}
         stage = "gpu_check"
+        llama_swap = config.kind == "llama-swap"
         try:
             with httpx.Client(transport=self.transport, follow_redirects=False, trust_env=False) as client:
-                check = client.get(f"{parsed.scheme}://{parsed.netloc}/running", headers=headers, timeout=config.check_timeout)
-                check.raise_for_status()
-                running = loaded_models(check.json())
+                running = set()
+                if llama_swap:
+                    check = client.get(f"{parsed.scheme}://{parsed.netloc}/running", headers=headers, timeout=config.check_timeout)
+                    check.raise_for_status()
+                    running = loaded_models(check.json())
                 # Send when our model is loaded (others beside it are fine) or nothing is (llama-swap loads it, team choice 28/11);
                 # never when only other models are loaded: that would unload someone else's work.
                 if running and loaded_variant(selected, running) is None:
                     return unavailable("gpu_busy")
-                endpoint = "/systemone" if selected == config.judge else "/chat/completions"
+                endpoint = "/systemone" if llama_swap and selected == config.judge else "/chat/completions"
                 stage = "completion"
                 served = loaded_variant(selected, running) or selected  # nothing loaded: llama-swap loads the configured one
                 payload = {"model": served, "messages": messages, "temperature": 0,
